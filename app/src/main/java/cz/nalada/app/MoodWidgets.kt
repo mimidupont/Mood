@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,6 +83,35 @@ fun MoodPills(shares: List<MoodShare>, modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+}
+
+/**
+ * What a spot on the orb means: its name (one of the six moods, a blend of two neighbouring moods, or an even mix at
+ * the centre), how intense it is (distance from the centre), and the top-3 pills.
+ */
+@Composable
+fun MoodReadout(point: OrbPoint, modifier: Modifier = Modifier, textColor: Color = Ink, mutedColor: Color = Muted) {
+    val shade = Shade.of(point)
+    val intensity = Intensity.of(point)
+    val dot = MoodBlend.top3(point).first().mood.color
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(shade.label), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = textColor)
+        // the dots are decoration; TalkBack reads the merged row as the intensity text
+        Row(
+            Modifier.padding(top = 2.dp, bottom = 10.dp).semantics(mergeDescendants = true) {},
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            repeat(3) { i ->
+                Box(
+                    Modifier.padding(horizontal = 2.dp).size(7.dp).clip(CircleShape)
+                        .background(if (i < intensity.dots) dot else mutedColor.copy(alpha = 0.25f)),
+                )
+            }
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(intensity.label), fontSize = 13.sp, color = mutedColor)
+        }
+        MoodPills(MoodBlend.top3(point))
     }
 }
 

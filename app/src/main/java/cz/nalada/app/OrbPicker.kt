@@ -1,6 +1,7 @@
 package cz.nalada.app
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -13,6 +14,9 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -46,11 +50,17 @@ fun OrbPicker(
     val description = stringResource(R.string.orb_description)
     // TalkBack users cannot drag: they get the current mood as state and one custom action per mood.
     val moodLabels = Mood.entries.map { stringResource(it.label) }
-    val state = "${moodLabels[dominant.ordinal]} ${MoodBlend.top3(point).first().percent} %"
+    val shadeName = stringResource(Shade.of(point).label)
+    val intensityName = stringResource(Intensity.of(point).label)
+    val state = "$shadeName, $intensityName. ${moodLabels[dominant.ordinal]} ${MoodBlend.top3(point).first().percent} %"
     val actions = Mood.entries.mapIndexed { i, m ->
         CustomAccessibilityAction(moodLabels[i]) { latest(OrbPoint(m.ax, m.ay)); true }
     }
     val halo by animateColorAsState(dominant.color, tween(400), label = "halo")
+    // Faint intensity rings (mild | moderate | strong) fade in only while the finger is on the orb,
+    // so the gradient stays clean the rest of the time.
+    var dragging by remember { mutableStateOf(false) }
+    val ringAlpha by animateFloatAsState(if (dragging) 1f else 0f, tween(if (dragging) 250 else 700), label = "rings")
     val breathing = rememberInfiniteTransition(label = "breathing")
     val breathe by breathing.animateFloat(
         initialValue = 1f, targetValue = 1.05f,
@@ -72,17 +82,22 @@ fun OrbPicker(
                         latest(OrbPoint(o.x / size.width, o.y / size.height).clampedToCircle())
 
                     val down = awaitFirstDown()
+                    dragging = true
                     emit(down.position)
                     down.consume()
-                    do {
-                        val event = awaitPointerEvent()
-                        event.changes.forEach {
-                            if (it.pressed) {
-                                emit(it.position)
-                                it.consume()
+                    try {
+                        do {
+                            val event = awaitPointerEvent()
+                            event.changes.forEach {
+                                if (it.pressed) {
+                                    emit(it.position)
+                                    it.consume()
+                                }
                             }
-                        }
-                    } while (event.changes.any { it.pressed })
+                        } while (event.changes.any { it.pressed })
+                    } finally {
+                        dragging = false // also when the gesture is cancelled
+                    }
                 }
             },
     ) {
@@ -108,6 +123,11 @@ fun OrbPicker(
                 radius = size.minDimension * 0.42f,
                 center = g,
             )
+        }
+        if (ringAlpha > 0.01f) {
+            for (f in listOf(Intensity.MODERATE_FROM, Intensity.STRONG_FROM)) {
+                drawCircle(Color.White.copy(alpha = 0.45f * ringAlpha), radius = r * f, center = center, style = Stroke(width = 1.5.dp.toPx()))
+            }
         }
         drawCircle(Color.White.copy(alpha = 0.85f), radius = r, center = center, style = Stroke(width = 3.dp.toPx()))
         val knob = Offset(point.x * size.width, point.y * size.height)

@@ -94,4 +94,14 @@
     <string name="prev_star">Predchádzajúca hviezda</string>
     <string name="next_star">Ďalšia hviezda</string>
     <string name="sky_newest">Najnovšia</string>
+    <string name="shade_joy_calm">Spokojnosť</string>
+    <string name="shade_calm_tired">Uvoľnenie</string>
+    <string name="shade_tired_sad">Skľúčenosť</string>
+    <string name="shade_sad_anxious">Bezradnosť</string>
+    <string name="shade_anxious_angry">Napätie</string>
+    <string name="shade_angry_joy">Zápal</string>
+    <string name="shade_mixed">Zmiešané pocity</string>
+    <string name="intensity_mild">mierna intenzita</string>
+    <string name="intensity_moderate">stredná intenzita</string>
+    <string name="intensity_strong">silná intenzita</string>
 </resources>

@@ -493,7 +493,7 @@ private fun StarCard(star: Star, hasPrev: Boolean, hasNext: Boolean, onPrev: () 
                     Text("›", fontSize = 24.sp, color = if (hasNext) SkyText else SkyText.copy(alpha = 0.3f))
                 }
             }
-            MoodPills(MoodBlend.top3(star.entry.point()))
+            MoodReadout(star.entry.point(), textColor = SkyText, mutedColor = SkyMuted)
             if (names.isNotEmpty()) {
                 Text(names.joinToString(" · "), fontSize = 13.sp, color = SkyMuted, modifier = Modifier.padding(top = 8.dp))
             }

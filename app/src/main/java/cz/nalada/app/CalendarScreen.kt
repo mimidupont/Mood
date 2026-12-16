@@ -116,7 +116,7 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale),
             )
             Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
-            MoodPills(MoodBlend.top3(sel.point()))
+            MoodReadout(sel.point())
             val names = sel.triggerSet().map { stringResource(it.label) }
             if (names.isNotEmpty()) {
                 Text(names.joinToString(" · "), fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))

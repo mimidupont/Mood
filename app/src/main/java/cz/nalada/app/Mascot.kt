@@ -1,18 +1,19 @@
 package cz.nalada.app
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
+import android.provider.Settings
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -24,9 +25,14 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sin
 
 private val FaceInk = Color(0xFF2B2550)
 private val BlushPink = Color(0xFFFF8FAF)
@@ -39,31 +45,67 @@ private val DropBlue = Color(0xFF8FC7FF)
  */
 private const val FACE_SHARPNESS = 1f
 
-/** The mascot follows the orb's exact position, so its face shifts even when the mix changes by a few percent. */
+/**
+ * How quickly the body movement follows a new mood, in seconds (time constant). Larger = softer, lazier changes.
+ * The face itself follows the orb's spring; the movement eases in on top of that.
+ */
+private const val MOTION_EASE_S = 0.6f
+
+private const val TAU = 2f * PI.toFloat()
+
+/**
+ * The mascot follows the orb's exact position: its face AND the way it moves are blended over all six moods
+ * (joy hops, calm breathes slowly, tiredness sinks and sways, sadness hangs low, worry trembles softly, anger puffs up).
+ */
 @Composable
 fun Mascot(point: OrbPoint, modifier: Modifier = Modifier) {
-    // Spring-smoothed position: fast drags still glide instead of jumping.
-    val ax = animateFloatAsState(point.x, spring(stiffness = Spring.StiffnessMediumLow), label = "mascotX")
-    val ay = animateFloatAsState(point.y, spring(stiffness = Spring.StiffnessMediumLow), label = "mascotY")
-    val bobAnim = rememberInfiniteTransition(label = "mascotBob")
-    val bob by bobAnim.animateFloat(
-        initialValue = -1f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1300, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "bob",
-    )
+    val ctx = LocalContext.current
+    // Spring-smoothed position: fast drags still glide instead of jumping. Slightly under-critical for a soft settle.
+    val glide = spring<Float>(dampingRatio = 0.85f, stiffness = Spring.StiffnessLow)
+    val ax = animateFloatAsState(point.x, glide, label = "mascotX")
+    val ay = animateFloatAsState(point.y, glide, label = "mascotY")
+    // Respect "remove animations" in the phone's accessibility settings: the mascot then holds a calm still pose.
+    val motionOn = remember { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
+    val anim = remember { MascotAnim() }
+    if (motionOn) {
+        LaunchedEffect(anim) {
+            var last = withFrameNanos { it }
+            while (true) withFrameNanos { now ->
+                // Clamp the step so a long pause (app in background) does not make the animation jump.
+                val dt = ((now - last) / 1e9f).coerceIn(0f, 0.05f)
+                last = now
+                val p = OrbPoint(ax.value, ay.value)
+                anim.step(dt, motionOf(MoodBlend.weights(p, FACE_SHARPNESS)).withIntensity(Intensity.amount(p)))
+            }
+        }
+    }
     // State is read inside the draw block, so animation frames only redraw; they do not recompose.
     Canvas(modifier.aspectRatio(1f).clearAndSetSemantics { }) {
         val face = blendFace(MoodBlend.weights(OrbPoint(ax.value, ay.value), FACE_SHARPNESS))
         val s = size.minDimension
-        translate(top = bob * s * 0.025f) {
-            drawSprout(s, face.droop)
-            drawCircle(face.body, radius = s * 0.40f, center = Offset(s * 0.5f, s * 0.57f))
-            val hl = Offset(s * 0.38f, s * 0.42f)
-            drawCircle(
-                Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent), center = hl, radius = s * 0.28f),
-                radius = s * 0.28f, center = hl,
-            )
-            drawFace(face, s)
+        val m = anim.motion
+        val ph = anim.phase
+        val wave = sin(ph)
+        // soft tremble: two slow-beating sines instead of random noise, so it shivers without jittering
+        val tx = m.tremble * s * (sin(anim.fast * 1.0f) * 0.6f + sin(anim.fast * 1.37f + 1f) * 0.4f)
+        val ty = m.tremble * s * 0.5f * sin(anim.fast * 1.21f + 2f)
+        val feet = Offset(s * 0.5f, s * 0.97f)
+        translate(left = tx, top = (m.sink - m.bob * wave) * s + ty) {
+            // body leans gently around its feet, at half the bob speed so it reads as a rocking, not a wobble
+            rotate(m.sway * sin(ph * 0.5f), pivot = feet) {
+                // squash and stretch: taller on the way up, wider on the way down; anger adds a steady puff
+                val stretch = m.breathe * wave
+                scale(scaleX = 1f + m.puff - stretch * 0.6f, scaleY = 1f + m.puff * 0.5f + stretch, pivot = feet) {
+                    drawSprout(s, face.droop, wiggle = m.leafWiggle * sin(ph + 0.9f))
+                    drawCircle(face.body, radius = s * 0.40f, center = Offset(s * 0.5f, s * 0.57f))
+                    val hl = Offset(s * 0.38f, s * 0.42f)
+                    drawCircle(
+                        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent), center = hl, radius = s * 0.28f),
+                        radius = s * 0.28f, center = hl,
+                    )
+                    drawFace(face, s, eyeOpen = anim.eyeOpen)
+                }
+            }
         }
     }
 }
@@ -71,6 +113,103 @@ fun Mascot(point: OrbPoint, modifier: Modifier = Modifier) {
 /** Fixed expression, for places without an orb (welcome screen, empty states). */
 @Composable
 fun Mascot(mood: Mood, modifier: Modifier = Modifier) = Mascot(OrbPoint(mood.ax, mood.ay), modifier)
+
+// ---- Motion model: like the face, every movement is a number blended over the six moods ---------------
+
+/** How one pure mood moves. Lengths are fractions of the mascot size, angles in degrees, speeds in cycles/second. */
+internal class Motion(
+    val speed: Float,       // breathing / bobbing rhythm
+    val bob: Float,         // up-down travel
+    val breathe: Float,     // squash and stretch
+    val sway: Float,        // rocking angle
+    val sink: Float,        // resting lower (heavy moods)
+    val tremble: Float,     // soft shiver
+    val puff: Float,        // steady inflation
+    val leafWiggle: Float,  // sprout leaves flutter (degrees)
+    val blinkEvery: Float,  // seconds between blinks
+    val blinkLen: Float,    // seconds a blink takes
+) {
+    companion object {
+        /** Neutral starting point and the still pose used when animations are off. */
+        val Still = Motion(0.3f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 4f, 0.2f)
+    }
+}
+
+internal fun motionOf(m: Mood) = when (m) {
+    Mood.JOY -> Motion(speed = 0.95f, bob = 0.030f, breathe = 0.035f, sway = 3.0f, sink = 0f, tremble = 0f, puff = 0f, leafWiggle = 9f, blinkEvery = 3.2f, blinkLen = 0.16f)
+    Mood.CALM -> Motion(speed = 0.28f, bob = 0.012f, breathe = 0.030f, sway = 2.5f, sink = 0f, tremble = 0f, puff = 0f, leafWiggle = 4f, blinkEvery = 4.5f, blinkLen = 0.22f)
+    Mood.TIRED -> Motion(speed = 0.20f, bob = 0.008f, breathe = 0.020f, sway = 4.0f, sink = 0.020f, tremble = 0f, puff = 0f, leafWiggle = 1.5f, blinkEvery = 5.5f, blinkLen = 0.45f)
+    Mood.SAD -> Motion(speed = 0.24f, bob = 0.008f, breathe = 0.015f, sway = 1.5f, sink = 0.025f, tremble = 0f, puff = 0f, leafWiggle = 1f, blinkEvery = 4.0f, blinkLen = 0.30f)
+    Mood.ANXIOUS -> Motion(speed = 0.70f, bob = 0.006f, breathe = 0.012f, sway = 1.0f, sink = 0.005f, tremble = 0.006f, puff = 0f, leafWiggle = 5f, blinkEvery = 2.2f, blinkLen = 0.12f)
+    Mood.ANGRY -> Motion(speed = 0.55f, bob = 0.005f, breathe = 0.020f, sway = 0.8f, sink = 0f, tremble = 0.002f, puff = 0.03f, leafWiggle = 2f, blinkEvery = 3.5f, blinkLen = 0.14f)
+}
+
+/** Weighted average of every mood's motion, using the same weights as the face. */
+internal fun motionOf(w: FloatArray): Motion {
+    val ms = Mood.entries.map { motionOf(it) }
+    fun avg(f: (Motion) -> Float) = ms.indices.fold(0f) { acc, i -> acc + w[i] * f(ms[i]) }
+    return Motion(
+        avg { it.speed }, avg { it.bob }, avg { it.breathe }, avg { it.sway }, avg { it.sink },
+        avg { it.tremble }, avg { it.puff }, avg { it.leafWiggle }, avg { it.blinkEvery }, avg { it.blinkLen },
+    )
+}
+
+/**
+ * Intensity (0 = orb centre, 1 = rim) scales how much the mascot moves: quiet and small near the centre, livelier at
+ * the rim. A mood's own anchor (0.6) is left almost exactly as tuned in [motionOf].
+ */
+internal fun Motion.withIntensity(amount: Float): Motion {
+    val k = 0.46f + 0.9f * amount.coerceIn(0f, 1f)
+    val pace = 0.85f + 0.25f * amount.coerceIn(0f, 1f)
+    return Motion(speed * pace, bob * k, breathe * k, sway * k, sink * k, tremble * k, puff * k, leafWiggle * k, blinkEvery, blinkLen)
+}
+
+/** Eases every motion value toward [target] with time constant [tau] seconds (frame-rate independent). */
+internal fun Motion.easeToward(target: Motion, dt: Float, tau: Float = MOTION_EASE_S): Motion {
+    val k = 1f - exp(-dt / tau)
+    fun e(a: Float, b: Float) = a + (b - a) * k
+    return Motion(
+        e(speed, target.speed), e(bob, target.bob), e(breathe, target.breathe), e(sway, target.sway), e(sink, target.sink),
+        e(tremble, target.tremble), e(puff, target.puff), e(leafWiggle, target.leafWiggle),
+        e(blinkEvery, target.blinkEvery), e(blinkLen, target.blinkLen),
+    )
+}
+
+/** Smooth blink curve: 1 = open, dips to 0 and back over [len] seconds, eased at both ends. */
+internal fun blinkOpenness(t: Float, len: Float): Float {
+    if (t < 0f || t >= len) return 1f
+    val u = t / len
+    val closed = sin(u * PI.toFloat())
+    return 1f - closed * closed
+}
+
+/**
+ * Animation clock. Phases ACCUMULATE (phase += speed * dt) instead of being computed as speed * time, so when the
+ * mood changes the rhythm speeds up or slows down smoothly, without the body jumping to a new spot in its cycle.
+ */
+private class MascotAnim {
+    var motion by mutableStateOf(Motion.Still)
+    var phase by mutableFloatStateOf(0f)
+    var fast by mutableFloatStateOf(0f)
+    var eyeOpen by mutableFloatStateOf(1f)
+    private var sinceBlink = 0f
+    private var blinkT = -1f
+
+    fun step(dt: Float, target: Motion) {
+        val m = motion.easeToward(target, dt)
+        motion = m
+        phase = (phase + TAU * m.speed * dt) % (TAU * 2f) // 2 turns: sway runs at half speed and must not jump either
+        // wraps after 100 turns: the tremble multipliers (1, 1.37, 1.21) x 100 are whole turns, so no visible jump
+        fast = (fast + TAU * 2.2f * dt) % (TAU * 100f)
+        sinceBlink += dt
+        if (blinkT < 0f && sinceBlink >= m.blinkEvery) { blinkT = 0f; sinceBlink = 0f }
+        if (blinkT >= 0f) {
+            blinkT += dt
+            eyeOpen = blinkOpenness(blinkT, m.blinkLen)
+            if (blinkT >= m.blinkLen) { blinkT = -1f; eyeOpen = 1f }
+        }
+    }
+}
 
 // ---- Face model: every feature is a number, so any mix of moods is just a weighted average ----------
 
@@ -146,11 +285,11 @@ private fun blendFace(w: FloatArray): Face {
 
 // ---- Drawing -----------------------------------------------------------------------------------------
 
-private fun DrawScope.drawSprout(s: Float, droop: Float) {
+private fun DrawScope.drawSprout(s: Float, droop: Float, wiggle: Float = 0f) {
     val leaf = Color(0xFF8DD6A0)
     val w = s * 0.16f
     val h = s * 0.08f
-    val tilt = 28f - 58f * droop.coerceIn(0f, 1f) // 28 deg up ... -30 deg hanging down
+    val tilt = 28f - 58f * droop.coerceIn(0f, 1f) + wiggle // 28 deg up ... -30 deg hanging down, plus a little flutter
     drawLine(Color(0xFF6DBB86), Offset(s * 0.5f, s * 0.21f), Offset(s * 0.5f, s * 0.15f), strokeWidth = s * 0.02f, cap = StrokeCap.Round)
     rotate(-tilt, pivot = Offset(s * 0.47f, s * 0.16f)) {
         drawOval(leaf, topLeft = Offset(s * 0.47f - w, s * 0.16f - h / 2), size = Size(w, h))
@@ -160,7 +299,7 @@ private fun DrawScope.drawSprout(s: Float, droop: Float) {
     }
 }
 
-private fun DrawScope.drawFace(f: Face, s: Float) {
+private fun DrawScope.drawFace(f: Face, s: Float, eyeOpen: Float = 1f) {
     val ink = FaceInk
     val sw = s * 0.035f
     val line = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -173,12 +312,15 @@ private fun DrawScope.drawFace(f: Face, s: Float) {
     drawCircle(cheek, s * 0.055f, Offset(s * 0.26f, s * 0.63f))
     drawCircle(cheek, s * 0.055f, Offset(s * 0.74f, s * 0.63f))
 
-    // eyes: round dots fade into curved lines as the mix changes; the curve itself bends continuously
+    // eyes: round dots fade into curved lines as the mix changes; the curve itself bends continuously.
+    // Round eyes blink by squashing vertically (a closed eye keeps a thin line, so it never vanishes).
     val dotA = f.eyeDot.coerceIn(0f, 1f)
     if (dotA > 0.01f) {
+        val er = s * 0.032f
+        val eh = er * (0.15f + 0.85f * eyeOpen.coerceIn(0f, 1f))
         listOf(lx, rx).forEach { x ->
-            drawCircle(ink.copy(alpha = dotA), s * 0.032f, Offset(x, ey))
-            drawCircle(Color.White.copy(alpha = dotA), s * 0.011f, Offset(x + s * 0.01f, ey - s * 0.012f))
+            drawOval(ink.copy(alpha = dotA), Offset(x - er, ey - eh), Size(er * 2f, eh * 2f))
+            if (eyeOpen > 0.6f) drawCircle(Color.White.copy(alpha = dotA * (eyeOpen - 0.6f) / 0.4f), s * 0.011f, Offset(x + s * 0.01f, ey - s * 0.012f))
         }
     }
     val lineA = (1f - dotA).coerceIn(0f, 1f)
