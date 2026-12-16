@@ -45,7 +45,7 @@ private const val APACHE_2_URL = "https://www.apache.org/licenses/LICENSE-2.0"
  */
 private val OPEN_SOURCE_LIBRARIES = listOf(
     "AndroidX Activity" to "The Android Open Source Project",
-    "AndroidX Core" to "The Android Open Source Project",
+    "AndroidX Core, Core SplashScreen" to "The Android Open Source Project",
     "AndroidX Lifecycle" to "The Android Open Source Project",
     "AndroidX Room" to "The Android Open Source Project",
     "AndroidX WorkManager" to "The Android Open Source Project",

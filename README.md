@@ -227,6 +227,18 @@ Everything stays on the phone; the app has no internet access. Czech by default,
 - The disclaimer uses the plan's two sentences in both languages (the store text in `docs/Nalada-marketing-input.md`
   also has "Při ohrožení života volej 112", which the help dialog already covers). New Slovak strings are marked
   `TODO: SK proofread`.
+- **Launcher icon, splash, no white flash** (T7). The manifest now has `android:icon` / `android:roundIcon`: an adaptive
+  icon (`mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml`) with background, foreground and **monochrome**
+  layers, so Android 13+ can show it as a themed icon. The artwork is a **placeholder** (a soft lavender-to-peach orb
+  with a gloss, vectors in `drawable/ic_launcher_background.xml`, `ic_launcher_foreground.xml`,
+  `ic_launcher_monochrome.xml`); the designer's files can replace them under the same names (keep the foreground inside
+  the 66 dp safe zone).
+- Splash: `androidx.core:core-splashscreen:1.2.0` (the only new library; no permissions). `res/values/themes.xml` has
+  `Theme.Nalada.Splash` (lavender `launch_background` from `colors.xml`, the orb icon) and `Theme.Nalada`, the previous
+  `Theme.Material.Light.NoActionBar` with a lavender window background, as the post-splash theme. `MainActivity` calls
+  `installSplashScreen()` before `super.onCreate`. The merged release manifest has the same permissions as in T1.
+- NOT done: the optional rounded font (Nunito) — it needs the font files downloaded into `res/font/` first. Not checked
+  on a device: the icon in the launcher, the themed icon, and the splash (no emulator on the build machine).
 
 ## Next steps
-Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, an app icon.
+Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, the final icon artwork.
