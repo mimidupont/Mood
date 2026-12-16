@@ -192,6 +192,12 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   or TalkBack mood action (both set `orbTouched` in `HomeScreen.kt`; adding tags or a note alone does not). Before, an
   untouched Save recorded the starting point next to Klid. Same height and place; disabled colour `SAVE_DISABLED_BG` with Muted text (about 5.2:1). Re-saving a
   saved day works as before.
+- **The savouring note is stored at once** (T3): in "Vychutnat si to", "PÅ™idat do dneÅ¡nÃ­ poznÃ¡mky" now writes the
+  moment straight into today's saved entry (`MoodDao.updateDetails`, an UPDATE of note and tags only, no schema change;
+  `MoodViewModel.updateTodayDetails`, which reads the date at the moment of the call). Before, it only went into the
+  in-memory draft and was lost on a new day or when the app was closed. The append rule (new line, trailing blank
+  lines dropped, capped at `NOTE_MAX`) is `appendToNote` in `DetailsSheet.kt`, tested in `NoteTest`.
+  `updateDetails` also refreshes `updatedAt`, so a later backup merge (T9) sees the edit as newer.
 
 ## Next steps
 Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, an app icon.

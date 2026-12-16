@@ -226,8 +226,10 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             initial = toolChoice?.let { Tool.valueOf(it) } ?: Tool.forShade(Shade.of(point)),
             onDismiss = { showTool = false; toolChoice = null },
             onAddToNote = { moment ->
-                note = (if (note.isBlank()) moment else note.trimEnd() + "\n" + moment).take(NOTE_MAX)
-                touched = true
+                note = appendToNote(note, moment)
+                // Once today is saved, the moment is stored at once: the user believes it was added, and a draft is lost
+                // on a new day or when the app is closed. Before that it waits in the draft (shown in the details count).
+                if (hasSaved) vm.updateTodayDetails(note, triggerStr) else touched = true
             },
         )
     }

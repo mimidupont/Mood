@@ -28,6 +28,16 @@ import androidx.compose.ui.unit.sp
 
 const val NOTE_MAX = 500
 
+/**
+ * Adds [moment] to [note] as a new line (or as the whole note if it is empty), capped at [NOTE_MAX].
+ * Trailing blank lines of the note are dropped first, so the moment never ends up after an empty line.
+ */
+internal fun appendToNote(note: String, moment: String): String {
+    val m = moment.trim()
+    if (m.isEmpty()) return note
+    return (if (note.isBlank()) m else note.trimEnd() + "\n" + m).take(NOTE_MAX)
+}
+
 /** Bottom sheet for today's trigger tags and a short note. Edits are applied live; saving is on the Home screen. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
