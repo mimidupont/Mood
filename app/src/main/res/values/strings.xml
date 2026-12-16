@@ -273,4 +273,17 @@
         <item quantity="many">Obnoveno %d dne.</item>
         <item quantity="other">Obnoveno %d dní.</item>
     </plurals>
+    <!-- Mazání (T10) -->
+    <string name="delete_day">Smazat tento den</string>
+    <string name="delete_day_confirm_title">Smazat tento den?</string>
+    <string name="delete_day_body">Záznam z %1$s se smaže i se štítky a poznámkou. Vrátit to nejde.</string>
+    <string name="delete_day_confirm">Smazat</string>
+    <string name="delete_all_title">Smazat data</string>
+    <string name="delete_all">Smazat všechna data</string>
+    <string name="delete_all_confirm_title">Smazat všechna data?</string>
+    <string name="delete_all_body">Smažou se všechny dny s poznámkami a štítky, jméno a doplněk společníka a nastavení připomenutí. Vrátit to nejde.</string>
+    <string name="delete_all_backup_hint">Chceš si je nejdřív uložit do zálohy?</string>
+    <string name="delete_all_backup_first">Nejdřív uložit zálohu</string>
+    <string name="delete_all_confirm">Smazat vše</string>
+    <string name="delete_all_done">Všechna data jsou smazaná.</string>
 </resources>

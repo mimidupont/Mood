@@ -37,6 +37,7 @@ sealed interface BackupNotice {
     data object BackupSaved : BackupNotice
     data object CsvSaved : BackupNotice
     data class Imported(val days: Int) : BackupNotice
+    data object DataDeleted : BackupNotice
 }
 
 class MoodViewModel(app: Application) : AndroidViewModel(app) {
@@ -175,6 +176,32 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
             reloadCompanion()
             MoodWidget.update(ctx)
             _backupNotice.value = BackupNotice.Imported(written)
+        }
+    }
+
+    // ---- Deleting (T10): always behind a confirmation dialog in the UI ----
+
+    /** Deletes one saved day; the companion count, sky and widget follow from the database. */
+    fun deleteDay(date: String) {
+        viewModelScope.launch {
+            dao.delete(date)
+            MoodWidget.update(getApplication())
+        }
+    }
+
+    /**
+     * "Smazat všechna data": every entry, the companion's name and accessory, and the reminder (settings and the
+     * scheduled job). Language, onboarding and the privacy switch stay (see [DELETE_ALL_PREF_KEYS]).
+     */
+    fun deleteAllData() {
+        viewModelScope.launch {
+            val ctx = getApplication<Application>()
+            dao.deleteAll()
+            clearUserPrefs(ctx)
+            ReminderScheduler.cancel(ctx)
+            reloadCompanion()
+            MoodWidget.update(ctx)
+            _backupNotice.value = BackupNotice.DataDeleted
         }
     }
 

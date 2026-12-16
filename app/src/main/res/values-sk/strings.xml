@@ -275,4 +275,17 @@
         <item quantity="many">Obnoveného %d dňa.</item>
         <item quantity="other">Obnovených %d dní.</item>
     </plurals>
+    <!-- Mazanie (T10). TODO: SK proofread (delete_*) -->
+    <string name="delete_day">Zmazať tento deň</string>
+    <string name="delete_day_confirm_title">Zmazať tento deň?</string>
+    <string name="delete_day_body">Záznam z %1$s sa zmaže aj so štítkami a poznámkou. Vrátiť to nejde.</string>
+    <string name="delete_day_confirm">Zmazať</string>
+    <string name="delete_all_title">Zmazať dáta</string>
+    <string name="delete_all">Zmazať všetky dáta</string>
+    <string name="delete_all_confirm_title">Zmazať všetky dáta?</string>
+    <string name="delete_all_body">Zmažú sa všetky dni s poznámkami a štítkami, meno a doplnok spoločníka a nastavenia pripomenutia. Vrátiť to nejde.</string>
+    <string name="delete_all_backup_hint">Chceš si ich najprv uložiť do zálohy?</string>
+    <string name="delete_all_backup_first">Najprv uložiť zálohu</string>
+    <string name="delete_all_confirm">Zmazať všetko</string>
+    <string name="delete_all_done">Všetky dáta sú zmazané.</string>
 </resources>

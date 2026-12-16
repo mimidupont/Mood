@@ -66,6 +66,13 @@ interface MoodDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(entries: List<MoodEntry>)
 
+    /** Deletes one day. Returns the number of rows removed (0 if the day had no entry). */
+    @Query("DELETE FROM mood_entries WHERE date = :date")
+    suspend fun delete(date: String): Int
+
+    @Query("DELETE FROM mood_entries")
+    suspend fun deleteAll()
+
     /**
      * Changes only the note and tags of an existing day; the orb stays as saved. Returns the number of rows changed
      * (0 if the day has no entry, so nothing is created by accident).

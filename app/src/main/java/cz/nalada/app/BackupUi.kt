@@ -6,6 +6,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,6 +17,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -74,6 +79,27 @@ fun BackupCard(vm: MoodViewModel) {
         }
     }
 
+    // Kept apart from the backup actions and in a warning colour, so it is never tapped by mistake.
+    var confirmDeleteAll by rememberSaveable { mutableStateOf(false) }
+    SoftCard {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
+            CardTitle(stringResource(R.string.delete_all_title))
+            TextButton(onClick = { confirmDeleteAll = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(
+                    stringResource(R.string.delete_all), fontSize = 16.sp, color = DANGER, fontWeight = FontWeight.Medium,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+    if (confirmDeleteAll) {
+        DeleteAllDialog(
+            onBackupFirst = { confirmDeleteAll = false; saveBackup.launch(backupFileName(LocalDate.now())) },
+            onConfirm = { confirmDeleteAll = false; vm.deleteAllData() },
+            onCancel = { confirmDeleteAll = false },
+        )
+    }
+
     pending?.let { ImportConfirmDialog(it, onConfirm = vm::confirmImport, onCancel = vm::cancelImport) }
 
     // Successes are a short toast; problems get a dialog, so the reason can be read in full.
@@ -85,7 +111,7 @@ fun BackupCard(vm: MoodViewModel) {
             BackupError.FUTURE_FORMAT -> R.string.backup_error_future
             BackupError.NO_ENTRIES -> R.string.backup_error_empty
         }
-        BackupNotice.BackupSaved, BackupNotice.CsvSaved, is BackupNotice.Imported -> null
+        BackupNotice.BackupSaved, BackupNotice.CsvSaved, is BackupNotice.Imported, BackupNotice.DataDeleted -> null
     }
     if (problem != null) {
         AlertDialog(
@@ -103,12 +129,39 @@ fun BackupCard(vm: MoodViewModel) {
         is BackupNotice.Imported ->
             if (n.days == 0) stringResource(R.string.backup_nothing_new)
             else pluralStringResource(R.plurals.backup_imported, n.days, n.days)
+        BackupNotice.DataDeleted -> stringResource(R.string.delete_all_done)
         BackupNotice.SaveFailed, is BackupNotice.Error -> ""
     }
     LaunchedEffect(n) {
         Toast.makeText(ctx, text, Toast.LENGTH_LONG).show()
         vm.clearBackupNotice()
     }
+}
+
+/** A deep red for destructive actions (about 6.5:1 on white). */
+internal val DANGER = Color(0xFFB3261E)
+
+/** Everything that will go, a way to save a backup first, and a clearly worded confirm. */
+@Composable
+private fun DeleteAllDialog(onBackupFirst: () -> Unit, onConfirm: () -> Unit, onCancel: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        containerColor = Color.White,
+        title = { Text(stringResource(R.string.delete_all_confirm_title), fontWeight = FontWeight.Bold, color = Ink) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.delete_all_body), fontSize = 15.sp, lineHeight = 22.sp, color = Ink)
+                Text(stringResource(R.string.delete_all_backup_hint), fontSize = 14.sp, lineHeight = 20.sp, color = Muted)
+                TextButton(onClick = onBackupFirst, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.delete_all_backup_first), color = Indigo, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.delete_all_confirm), color = DANGER, fontWeight = FontWeight.SemiBold) }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel), color = Indigo) } },
+    )
 }
 
 /** The summary before an import writes anything: how many days, how many overlap (the newer one wins), what is skipped. */

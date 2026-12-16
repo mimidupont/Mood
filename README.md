@@ -274,6 +274,18 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   - New Slovak strings are marked `TODO: SK proofread`. NOT done: the device A -> device B check (export, import,
     compare calendar, Obloha, companion stage, Vzorce) and a release-build export/import on a device; the privacy texts
     (`ob3_p1`, `ob3_note`, `privacy_promise`) still say nothing about backups until T12.
+- **Delete a day, delete everything** (T10). Kalendář: under a tapped day's detail, "Smazat tento den" asks first
+  ("Smazat tento den?", the date, "Vrátit to nejde.") and then removes that one entry (`MoodDao.delete`). Nastavení: a
+  separate "Smazat data" card with "Smazat všechna data" in a warning red (`DANGER` in `BackupUi.kt`). Its dialog lists
+  what goes, offers "Nejdřív uložit zálohu" (the T9 save) and only then "Smazat vše". It deletes every entry
+  (`deleteAll`), the companion's name and accessory and the reminder settings, cancels the scheduled reminder and
+  updates the widget and companion. The language, the finished onboarding and the privacy switch stay
+  (`DELETE_ALL_PREF_KEYS` in `DataReset.kt`, tested in `DataResetTest`; a new prefs object with personal data must
+  add its keys there). The companion and reminder prefs keys are now named constants (`CompanionPrefs.KEYS`,
+  `ReminderPrefs.KEYS`).
+- If today is deleted, Dnes starts a fresh draft, so a later Save can't bring the deleted note or tags back.
+- New Slovak strings are marked `TODO: SK proofread`. NOT checked on a device: both deletions with the widget on the
+  home screen, and the companion stage dropping back after "Smazat všechna data".
 
 ## Next steps
 Privacy texts for backups (T12), database encryption and an app lock, the final icon artwork.

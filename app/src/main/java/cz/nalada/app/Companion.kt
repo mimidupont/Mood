@@ -61,22 +61,26 @@ data class CompanionSettings(val name: String, val accessory: Accessory)
 object CompanionPrefs {
     private const val FILE = "settings"
     const val NAME_MAX = 20
+    private const val KEY_NAME = "companion_name"
+    private const val KEY_ACCESSORY = "companion_accessory"
+    /** Everything this object stores; cleared by "Smazat všechna data". */
+    val KEYS = listOf(KEY_NAME, KEY_ACCESSORY)
 
     private fun p(ctx: Context) = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     fun load(ctx: Context): CompanionSettings {
         val localized = LanguagePrefs.localized(ctx)
-        val name = p(ctx).getString("companion_name", null)?.takeIf { it.isNotBlank() }
+        val name = p(ctx).getString(KEY_NAME, null)?.takeIf { it.isNotBlank() }
             ?: localized.getString(R.string.companion_default_name)
-        return CompanionSettings(name, Accessory.parse(p(ctx).getString("companion_accessory", null)))
+        return CompanionSettings(name, Accessory.parse(p(ctx).getString(KEY_ACCESSORY, null)))
     }
 
     /** The raw stored values for a backup: name is null while the companion has its default name. */
     fun stored(ctx: Context) = BackupCompanion(
-        name = p(ctx).getString("companion_name", null)?.takeIf { it.isNotBlank() },
-        accessory = Accessory.parse(p(ctx).getString("companion_accessory", null)).name,
+        name = p(ctx).getString(KEY_NAME, null)?.takeIf { it.isNotBlank() },
+        accessory = Accessory.parse(p(ctx).getString(KEY_ACCESSORY, null)).name,
     )
 
-    fun setName(ctx: Context, name: String) = p(ctx).edit().putString("companion_name", name.trim().take(NAME_MAX)).apply()
-    fun setAccessory(ctx: Context, a: Accessory) = p(ctx).edit().putString("companion_accessory", a.name).apply()
+    fun setName(ctx: Context, name: String) = p(ctx).edit().putString(KEY_NAME, name.trim().take(NAME_MAX)).apply()
+    fun setAccessory(ctx: Context, a: Accessory) = p(ctx).edit().putString(KEY_ACCESSORY, a.name).apply()
 }
