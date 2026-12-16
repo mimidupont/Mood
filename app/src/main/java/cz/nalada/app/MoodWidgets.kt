@@ -1,0 +1,107 @@
+package cz.nalada.app
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+val Ink = Color(0xFF1D1B3A)
+val Muted = Color(0xFF5B5878)
+val Indigo = Color(0xFF4B3FD6)
+val Ground = Color(0xFFF5F4FA)
+
+/** App-wide soft background: lavender at the top fading to peach. */
+val AppGradient = Brush.verticalGradient(listOf(Color(0xFFEAE6FF), Color(0xFFFBF3F6), Color(0xFFFFF4EC)))
+
+/** White rounded card with a soft, lavender-tinted shadow instead of a hard outline. */
+@Composable
+fun SoftCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    Surface(
+        shape = shape,
+        color = Color.White,
+        modifier = modifier.fillMaxWidth().shadow(8.dp, shape, ambientColor = Color(0x224B3FD6), spotColor = Color(0x334B3FD6)),
+    ) { content() }
+}
+
+/** The "Nálada dnes" pill row: top 3 moods with percentages. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun MoodPills(shares: List<MoodShare>, modifier: Modifier = Modifier) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        shares.filter { it.percent > 0 }.forEach { s ->
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Color.White,
+                border = BorderStroke(2.dp, s.mood.color),
+            ) {
+                Row(
+                    Modifier.height(36.dp).padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(14.dp).clip(CircleShape).background(s.mood.color))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "${stringResource(s.mood.label)} ${s.percent} %",
+                        fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Ink,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Small orb for a saved day: dominant color with the 2nd and 3rd moods bleeding in. */
+@Composable
+fun MoodThumb(point: OrbPoint, modifier: Modifier = Modifier) {
+    val shares = MoodBlend.top3(point)
+    Canvas(modifier) {
+        val r = size.minDimension
+        val circle = Path().apply { addOval(Rect(center, r / 2f)) }
+        clipPath(circle) {
+            drawRect(shares[0].mood.color)
+            listOf(shares[1] to Offset(0.28f, 0.28f), shares[2] to Offset(0.75f, 0.75f)).forEach { (s, o) ->
+                val c = Offset(o.x * size.width, o.y * size.height)
+                val col = s.mood.color
+                drawCircle(
+                    brush = Brush.radialGradient(listOf(col, col.copy(alpha = 0f)), center = c, radius = r * 0.7f),
+                    radius = r * 0.7f,
+                    center = c,
+                )
+            }
+        }
+    }
+}

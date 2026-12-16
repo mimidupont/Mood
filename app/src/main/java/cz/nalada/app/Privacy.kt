@@ -1,0 +1,97 @@
+package cz.nalada.app
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ApplicationInfo
+import android.view.Window
+import android.view.WindowManager
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+fun isDebuggable(ctx: Context): Boolean = (ctx.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+/**
+ * "Hide content in screenshots and the recent-apps screen" (FLAG_SECURE).
+ * On by default in release builds, off in debug builds so you can take screenshots while developing.
+ */
+object PrivacyPrefs {
+    private const val FILE = "settings"
+    private const val KEY = "secure_screens"
+
+    fun secure(ctx: Context): Boolean =
+        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(KEY, !isDebuggable(ctx))
+
+    fun set(ctx: Context, on: Boolean) {
+        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(KEY, on).apply()
+    }
+
+    fun apply(window: Window, on: Boolean) {
+        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
+}
+
+@Composable
+fun PrivacyCard() {
+    val ctx = LocalContext.current
+    var on by remember { mutableStateOf(PrivacyPrefs.secure(ctx)) }
+    SoftCard {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
+            Text(
+                stringResource(R.string.privacy_title),
+                fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink, modifier = Modifier.padding(top = 10.dp),
+            )
+            Text(
+                stringResource(R.string.privacy_promise),
+                fontSize = 13.sp, lineHeight = 19.sp, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+            )
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                    value = on, role = Role.Switch,
+                    onValueChange = { v ->
+                        on = v
+                        PrivacyPrefs.set(ctx, v)
+                        ctx.findActivity()?.window?.let { PrivacyPrefs.apply(it, v) }
+                    },
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(stringResource(R.string.secure_label), fontSize = 16.sp, color = Ink, modifier = Modifier.weight(1f))
+                Switch(checked = on, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Indigo))
+            }
+            Text(
+                stringResource(R.string.secure_desc),
+                fontSize = 13.sp, lineHeight = 19.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp),
+            )
+        }
+    }
+}

@@ -1,1 +1,87 @@
-# Mood
+# Nálada – native prototype (Kotlin + Jetpack Compose)
+
+What it does: the "Dnes" screen with a draggable multicolor orb. Drag anywhere on the orb; the top-3 mood
+mix (percent, sums to 100) updates live and the phone gives a light haptic tick when the dominant mood changes.
+Czech by default, Slovak when the phone language is Slovak.
+
+## Run on your phone
+1. Open this folder in Android Studio (Ladybug or newer). Accept the Gradle sync / wrapper download prompt.
+2. On the phone: Settings > About phone > tap Build number 7x > Developer options > enable USB debugging
+   (or Wireless debugging).
+3. Connect the phone, pick it in the device dropdown, press Run.
+
+## Where to tune the feel
+- `MoodBlend.kt`: mood anchor positions (`ax`, `ay`), `SPREAD` (smaller = sharper regions).
+- `OrbPicker.kt`: gradient reach (`reach`), knob size.
+
+## v0.2
+- Room database: one orb per day (`MoodEntry`: date, x, y). Saving again on the same day replaces it.
+- Bottom navigation: Dnes / Kalendář. The calendar draws each saved day as a small orb; tap one for its mood mix.
+- Reopening the app restores today's saved orb.
+
+## v0.3
+- **Vzorce** tab: this week as stacked mood-mix bars, last-30-days insight (most frequent mood) and a weekday pattern
+  (only shown when a weekday clearly differs from the overall mood). Needs at least 7 recorded days.
+- Crisis help dialog (112 + CZ and SK helplines) with a call button that opens the dialer.
+  Numbers verified Dec 2026 - re-verify before each release (`Helplines.kt`).
+- Debug builds only: "Debug: generate sample data" at the bottom of Vzorce fills the last 29 days.
+
+## v0.4
+- In-app language (Czech / Slovak), independent of the phone's language: chosen on first launch
+  (suggests Slovak only if the phone is Slovak) and changeable in the new Nastavení tab.
+  It drives all strings AND month/weekday names. Implemented in `MainActivity.attachBaseContext`.
+- To re-test the first-launch screen: clear the app's storage (Settings > Apps > Nálada > Storage).
+
+## v0.5
+- Each day can carry trigger tags (sleep, work/school, people, exercise, family, health, money, weather) and a note
+  (max 500 chars). Open it with "Poznámka a souvislosti" on the Dnes screen; it is saved with the orb.
+- The Calendar shows tags and note for a tapped day. Vzorce adds a "Souvislost" line (a tag that clearly goes with one mood).
+- Database v2 with a migration: entries from v0.2-v0.4 are kept. Notes stay on the device (backup is disabled).
+
+## v0.6
+- Daily reminder (Nastavení tab): on/off and a time (default 20:00). Notification text follows the in-app language.
+  No notification if today's orb is already saved. Asks for the notification permission on Android 13+.
+- Built on WorkManager (survives reboot/update, may be a few minutes late under battery optimisation).
+  `ReminderWorker` re-schedules itself for the next day as its last step.
+
+## v0.7 - softness
+- Mascot (`Mascot.kt`): a round creature with a sprout whose color and face follow the dominant mood
+  (happy, content, sleepy, sad, worried, grumpy). It sits next to the greeting and in empty states.
+- Orb: breathing halo in the current mood color, soft gloss and rim. Pastel mood colors.
+- Soft cards with tinted shadows, lavender-to-peach background, a short supportive phrase per mood after you drag.
+- Tip: a rounded typeface (e.g. Nunito) would add more softness. Download the .ttf files, put them in `res/font/`
+  and tell me; I will wire them into the theme.
+
+## v0.8 - review fixes
+- A save after midnight can no longer overwrite the previous day; Dnes starts a fresh draft on a new day.
+- Debug sample data never overwrites existing entries (and is blocked outside debug builds).
+- Reminders: a failed run no longer ends the chain; reminders more than 3 h late are skipped; time zone / clock change
+  re-schedules; lock screen shows a neutral line only.
+- Status/navigation bar icons stay dark in the phone's dark mode.
+- Privacy switch (Nastavení): hides content in screenshots/recent apps (FLAG_SECURE). Default ON in release, OFF in debug.
+- TalkBack: the orb exposes the current mood and one action per mood; weekday bars use full names. "0 %" pills are hidden.
+- Release build: R8 + resource shrinking enabled (test a release build before shipping), Room schema export on.
+- NOT done: database encryption and an app lock (needs a tested migration of existing data).
+
+## v0.9 - living face
+- The mascot now follows the orb's exact position instead of the dominant mood: every face feature (eye shape,
+  brows, mouth curve/width, cheeks, sprout droop, tear / sweat drop / zzz) is a number blended over all six moods,
+  so a few percent of change moves the face a little. Body color is blended too, and a spring smooths fast drags.
+- Tuning: `FACE_SHARPNESS` in `Mascot.kt` (1 = same mix as the pills, 1.5-2 = more distinct faces).
+
+## v1.0 - onboarding
+- First launch: language -> 3 short pages (welcome, live orb demo with the mascot, privacy promise) -> app.
+  Existing installs see the intro once on the next launch. Settings has "Zobrazit úvod" to replay it.
+- The privacy text is true for this build: no INTERNET permission, no analytics/ads/network libraries, backup off.
+  **If you ever add sync, analytics, crash reporting or any network access, these texts (ob3_*, privacy_promise,
+  both languages) and the Play Store data-safety form must change first.**
+
+## v1.1 - night sky (Obloha tab)
+- Every saved orb is a star in a night-sky window: x = time, y = a stable wave plus per-date jitter. Drag to move,
+  pinch to zoom, tap a star for date / mood mix / tags / note, arrows step to the previous/next star ("Dnes" jumps to the newest).
+- Days in a row are joined into constellations (the line blends the two stars' colours); bigger stars = days with a note or tags.
+- Month ticks along the bottom, slow twinkle (off when the phone's animations are off), drifting background stars.
+- Debug build: "generate sample data" on Vzorce gives you 29 days of stars to fly through.
+
+## Next steps
+Notes and triggers per entry, reminders (WorkManager), onboarding, backup/export.

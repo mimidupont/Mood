@@ -1,0 +1,77 @@
+package cz.nalada.app
+
+import android.content.Context
+import androidx.room.ColumnInfo
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.flow.Flow
+
+/** One orb per day. [date] is an ISO local date ("2026-12-15"). The mix is always derived from (x, y). */
+@Entity(tableName = "mood_entries")
+data class MoodEntry(
+    @PrimaryKey val date: String,
+    val x: Float,
+    val y: Float,
+    val updatedAt: Long,
+    @ColumnInfo(defaultValue = "") val note: String = "",
+    /** Comma-separated [Trigger] names, in canonical order. */
+    @ColumnInfo(defaultValue = "") val triggers: String = "",
+) {
+    fun point() = OrbPoint(x, y)
+    fun triggerSet() = parseTriggers(triggers)
+}
+
+@Dao
+interface MoodDao {
+    /** [monthPrefix] is "yyyy-MM". */
+    @Query("SELECT * FROM mood_entries WHERE date LIKE :monthPrefix || '%' ORDER BY date")
+    fun observeMonth(monthPrefix: String): Flow<List<MoodEntry>>
+
+    @Query("SELECT * FROM mood_entries ORDER BY date")
+    fun observeAll(): Flow<List<MoodEntry>>
+
+    /** Inclusive range of ISO dates. */
+    @Query("SELECT * FROM mood_entries WHERE date BETWEEN :from AND :to ORDER BY date")
+    fun observeRange(from: String, to: String): Flow<List<MoodEntry>>
+
+    @Query("SELECT * FROM mood_entries WHERE date = :date")
+    fun observeDay(date: String): Flow<MoodEntry?>
+
+    @Query("SELECT * FROM mood_entries WHERE date = :date")
+    suspend fun getDay(date: String): MoodEntry?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entry: MoodEntry)
+}
+
+@Database(entities = [MoodEntry::class], version = 2, exportSchema = true)
+abstract class NaladaDb : RoomDatabase() {
+    abstract fun moods(): MoodDao
+
+    companion object {
+        @Volatile private var instance: NaladaDb? = null
+
+        fun get(context: Context): NaladaDb = instance ?: synchronized(this) {
+            instance ?: Room.databaseBuilder(context.applicationContext, NaladaDb::class.java, "nalada.db")
+                .addMigrations(MIGRATION_1_2)
+                .build().also { instance = it }
+        }
+    }
+}
+
+/** v1 -> v2: adds a note and trigger tags per entry. Existing entries keep their data. */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE mood_entries ADD COLUMN note TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE mood_entries ADD COLUMN triggers TEXT NOT NULL DEFAULT ''")
+    }
+}
