@@ -38,6 +38,10 @@ internal fun appendToNote(note: String, moment: String): String {
     return (if (note.isBlank()) m else note.trimEnd() + "\n" + m).take(NOTE_MAX)
 }
 
+/** True if the draft [note] / [triggers] differ from what is stored for [saved] (nothing to store if they match). */
+internal fun detailsChanged(saved: MoodEntry, note: String, triggers: String): Boolean =
+    saved.note != note.trim() || saved.triggers != triggers
+
 /** Bottom sheet for today's trigger tags and a short note. Edits are applied live; saving is on the Home screen. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable

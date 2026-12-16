@@ -198,6 +198,11 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   in-memory draft and was lost on a new day or when the app was closed. The append rule (new line, trailing blank
   lines dropped, capped at `NOTE_MAX`) is `appendToNote` in `DetailsSheet.kt`, tested in `NoteTest`.
   `updateDetails` also refreshes `updatedAt`, so a later backup merge (T9) sees the edit as newer.
+- **Tags and note save themselves once today is saved** (T4): closing "PoznÃ¡mka a souvislosti" (Hotovo, back or a
+  swipe down) stores changed tags and note via `updateTodayDetails` (`detailsChanged` in `DetailsSheet.kt` skips the
+  write when nothing changed). The button now compares only the orb, so it keeps saying "UloÅ¾eno" after a details-only
+  change; an orb move still needs Save, as before. Before the first save of the day, details wait in the draft.
+  NOT covered: if the app is killed while the sheet is still open, those edits stay in the draft only.
 
 ## Next steps
 Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, an app icon.

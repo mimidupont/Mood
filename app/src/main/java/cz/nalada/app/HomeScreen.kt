@@ -79,7 +79,9 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
 
     val point = OrbPoint(x, y)
     val shares = MoodBlend.top3(point)
-    val isSaved = savedEntry?.let { it.x == x && it.y == y && it.note.trim() == note.trim() && it.triggers == triggerStr } == true
+    // Once today is saved, tags and note are stored on their own (when the details sheet closes), so only an orb move
+    // still waits for Save: the button keeps saying "Uloženo" after a details-only change.
+    val isSaved = savedEntry?.let { it.x == x && it.y == y } == true
     val detailCount = parseTriggers(triggerStr).size + if (note.isNotBlank()) 1 else 0
     val haptic = LocalHapticFeedback.current
     val today = dateKey.format(
@@ -206,7 +208,12 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             note = note,
             onTriggersChange = { triggerStr = serializeTriggers(it); touched = true },
             onNoteChange = { note = it; touched = true },
-            onDismiss = { showDetails = false },
+            onDismiss = {
+                showDetails = false
+                // On a saved day the edits are stored right away; before the first save they wait in the draft for Save.
+                val saved = savedEntry
+                if (saved != null && detailsChanged(saved, note, triggerStr)) vm.updateTodayDetails(note, triggerStr)
+            },
         )
     }
     if (showCompanion) {
