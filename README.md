@@ -1,8 +1,11 @@
 # Nálada – native prototype (Kotlin + Jetpack Compose)
 
-What it does: the "Dnes" screen with a draggable multicolor orb. Drag anywhere on the orb; the top-3 mood
-mix (percent, sums to 100) updates live and the phone gives a light haptic tick when the dominant mood changes.
-Czech by default, Slovak when the phone language is Slovak.
+What it does: a private daily mood check-in. On "Dnes" you drag a multicolour orb to your shade of the day (named
+shade, intensity and top-3 mood mix update live, with a light haptic tick on every change) and save it; once saved,
+a swipe left opens "Chvilka pro tebe" (a 60-second tool and crisis lines). The companion Klíček grows with every saved
+day. Kalendář, Vzorce (patterns), Obloha (a planetarium of your days) and a home-screen widget complete it.
+Everything stays on the phone; the app has no internet access. Czech by default, Slovak when the phone language is Slovak
+(or chosen in the app).
 
 ## Run on your phone
 1. Open this folder in Android Studio (Ladybug or newer). Accept the Gradle sync / wrapper download prompt.
@@ -12,7 +15,12 @@ Czech by default, Slovak when the phone language is Slovak.
 
 ## Where to tune the feel
 - `MoodBlend.kt`: mood anchor positions (`ax`, `ay`), `SPREAD` (smaller = sharper regions).
-- `OrbPicker.kt`: gradient reach (`reach`), knob size.
+- `OrbPicker.kt`: gradient reach (`reach`), knob size, glow size (`ORB_GLOW`).
+- `HomeScreen.kt`: the orb's size cap on Dnes (`minOf(360.dp, ...)`).
+- `MoodBlend.kt`: intensity thresholds (`MODERATE_FROM`, `STRONG_FROM`) and shade slices (`PURE_HALF_DEG`, `MIXED_BELOW`).
+- `Companion.kt`: growth stages (`Growth.fromDays`) and accessory unlocks (`Accessory.unlockDays`).
+- `Tools.kt`: the 60-second tools' steps and seconds, and which tool fits which shade (`Tool.forShade`).
+- `Mascot.kt`: how the companion moves per mood (`Motion`).
 
 ## v0.2
 - Room database: one orb per day (`MoodEntry`: date, x, y). Saving again on the same day replaces it.
@@ -144,17 +152,19 @@ Czech by default, Slovak when the phone language is Slovak.
   the orb on Dnes sizes itself to the free space so its glow no longer runs over the text (`ORB_GLOW`).
 - No database schema change (only a COUNT query).
 
-## v1.6 - calmer Dnes
-- The orb is the centre of Dnes again: it takes all the free space (up to 300 dp). Removed the "Nálada dnes" label and
-  the side-by-side link row; only "Poznámka a souvislosti" and the save button remain under the readout.
+## v1.6 - calmer Dnes (versionName 1.6)
+- The orb is the centre of Dnes again: it takes all the free space. Removed the "Nálada dnes" label; under the readout
+  there is only one row of links and the save button.
 - **Chvilka pro tebe**, a second page of Dnes (no new tab), reached by swiping left - but only once today is saved.
   It holds the 60-second tool suggested for today's shade (others as chips) and "Potřebuješ s někým mluvit?" with the
-  crisis lines. After saving, a quiet "Chvilka pro tebe ›" link with page dots appears under the save button (also
-  the way in for TalkBack). Dragging on the orb never turns the page (`ForYouPage.kt`, `HomeScreen.kt`).
+  crisis lines. After saving, a quiet "Pro tebe ›" link with page dots appears next to "Poznámka a souvislosti"
+  (also the way in for TalkBack, which reads it as "Chvilka pro tebe"). Dragging on the orb never turns the page
+  (`ForYouPage.kt`, `HomeScreen.kt`). The "60 s pro tebe" button from v1.5 moved here.
 - Crisis lines stay available on Vzorce at any time, saved or not.
 - Bigger orb: the header is one line (24 sp title, 64 dp mascot), the readout pills are compact (one row on most
   phones), and "Poznámka a souvislosti" shares a row with "Pro tebe ›". The orb box spans the full screen width so
-  only its soft glow reaches the edges. On a 392 x 740 dp screen the orb grew from about 220 to 306 dp.
+  only its soft glow reaches the edges, and its size cap is 360 dp. On a 392 x 740 dp screen the orb grew from about
+  220 to 306 dp.
 - The orb no longer changes size while dragging: everything under it has a fixed height (the phrase is one line that
   shrinks to fit, the pills are always one row of three equal slots, `FitText` picks its size in one pass and keeps
   its height). Before, 2 vs 3 pills or a wrapped phrase changed the leftover height and the orb jumped.
