@@ -1,6 +1,11 @@
 package cz.nalada.app
 
 import android.app.Application
+import android.net.Uri
+import androidx.room.withTransaction
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,8 +27,21 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlin.random.Random
 
+/** What an import would do, shown to the user before anything is written. */
+data class ImportPreview(val backup: Backup, val skipped: Int, val plan: MergePlan)
+
+/** One-off results of a backup action, shown once by the Záloha card and then cleared. */
+sealed interface BackupNotice {
+    data class Error(val error: BackupError) : BackupNotice
+    data object SaveFailed : BackupNotice
+    data object BackupSaved : BackupNotice
+    data object CsvSaved : BackupNotice
+    data class Imported(val days: Int) : BackupNotice
+}
+
 class MoodViewModel(app: Application) : AndroidViewModel(app) {
-    private val dao = NaladaDb.get(app).moods()
+    private val db = NaladaDb.get(app)
+    private val dao = db.moods()
 
     private val _todayDate = MutableStateFlow(LocalDate.now())
 
@@ -68,6 +86,95 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
     fun updateTodayDetails(note: String, triggers: String) {
         viewModelScope.launch {
             dao.updateDetails(LocalDate.now().toString(), note.trim(), triggers)
+        }
+    }
+
+    // ---- Backup (T9): export and import through files the user picks; the app itself sends nothing ----
+
+    private val _pendingImport = MutableStateFlow<ImportPreview?>(null)
+    /** A read and checked backup waiting for the user's confirmation (kept here so it survives rotation). */
+    val pendingImport: StateFlow<ImportPreview?> = _pendingImport.asStateFlow()
+
+    private val _backupNotice = MutableStateFlow<BackupNotice?>(null)
+    val backupNotice: StateFlow<BackupNotice?> = _backupNotice.asStateFlow()
+
+    fun clearBackupNotice() { _backupNotice.value = null }
+
+    private suspend fun writeTo(uri: Uri, text: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            getApplication<Application>().contentResolver.openOutputStream(uri, "w")?.use {
+                it.write(text.toByteArray(Charsets.UTF_8))
+            } != null
+        }.getOrDefault(false)
+    }
+
+    /** Reads at most [BACKUP_MAX_BYTES]; null if the file can't be read or is larger. */
+    private suspend fun readFrom(uri: Uri): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            getApplication<Application>().contentResolver.openInputStream(uri)?.use { input ->
+                val out = ByteArrayOutputStream()
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    if (out.size() > BACKUP_MAX_BYTES) return@runCatching null
+                }
+                out.toString(Charsets.UTF_8.name())
+            }
+        }.getOrNull()
+    }
+
+    fun exportBackup(uri: Uri) {
+        viewModelScope.launch {
+            val text = encodeBackup(dao.getAll(), CompanionPrefs.stored(getApplication()), ZonedDateTime.now())
+            _backupNotice.value = if (writeTo(uri, text)) BackupNotice.BackupSaved else BackupNotice.SaveFailed
+        }
+    }
+
+    fun exportCsv(uri: Uri, labels: CsvLabels) {
+        viewModelScope.launch {
+            val text = withContext(Dispatchers.Default) { encodeCsv(dao.getAll(), labels) }
+            _backupNotice.value = if (writeTo(uri, text)) BackupNotice.CsvSaved else BackupNotice.SaveFailed
+        }
+    }
+
+    /** Reads and checks a file, then waits in [pendingImport] for confirmation. Nothing is written yet. */
+    fun previewImport(uri: Uri) {
+        viewModelScope.launch {
+            val text = readFrom(uri) ?: run { _backupNotice.value = BackupNotice.Error(BackupError.UNREADABLE); return@launch }
+            when (val r = withContext(Dispatchers.Default) { parseBackup(text) }) {
+                is BackupParse.Failed -> _backupNotice.value = BackupNotice.Error(r.error)
+                is BackupParse.Ok -> {
+                    val plan = planMerge(dao.getAll().associateBy { it.date }, r.backup.entries)
+                    _pendingImport.value = ImportPreview(r.backup, r.skipped, plan)
+                }
+            }
+        }
+    }
+
+    fun cancelImport() { _pendingImport.value = null }
+
+    /**
+     * Writes the confirmed import: new days, and days whose backup version is newer. Never deletes. The merge is planned
+     * again inside the transaction, so a day saved since the preview is still compared fairly.
+     */
+    fun confirmImport() {
+        val preview = _pendingImport.value ?: return
+        _pendingImport.value = null
+        viewModelScope.launch {
+            val written = db.withTransaction {
+                val plan = planMerge(dao.getAll().associateBy { it.date }, preview.backup.entries)
+                dao.upsertAll(plan.toWrite)
+                plan.toWrite.size
+            }
+            val ctx = getApplication<Application>()
+            val c = companionToApply(CompanionPrefs.stored(ctx), preview.backup.companion)
+            c.name?.let { CompanionPrefs.setName(ctx, it) }
+            c.accessory?.let { CompanionPrefs.setAccessory(ctx, Accessory.parse(it)) }
+            reloadCompanion()
+            MoodWidget.update(ctx)
+            _backupNotice.value = BackupNotice.Imported(written)
         }
     }
 

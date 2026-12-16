@@ -1,0 +1,207 @@
+package cz.nalada.app
+
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import org.json.JSONTokener
+import java.time.LocalDate
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+
+/*
+ * The user-initiated backup (Nastavení › Záloha). Pure Kotlin + the platform's org.json, no Android types, so the format,
+ * the validation and the merge rules are unit-tested (BackupTest). The app never sends this file anywhere: the user picks
+ * where it goes through the system file picker.
+ *
+ * Format 1:
+ * {"app":"cz.nalada.app","format":1,"exportedAt":"2027-01-10T20:15:00+01:00",
+ *  "companion":{"name":"Klíček","accessory":"SCARF"},
+ *  "entries":[{"date":"2027-01-09","x":0.42,"y":0.61,"savedAt":1736450000000,"note":"…","triggers":"SLEEP,WORK"}]}
+ * "companion.name" is left out while the companion still has its default (language-dependent) name.
+ * Never change the meaning of a field: add new optional fields, or bump BACKUP_FORMAT (older apps then refuse the file).
+ */
+
+const val BACKUP_APP = "cz.nalada.app"
+const val BACKUP_FORMAT = 1
+
+/** Files larger than this are refused before reading (10 years of full notes is well under 3 MB). */
+const val BACKUP_MAX_BYTES = 10 * 1024 * 1024
+
+private val EXPORTED_AT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX")
+
+/** The companion as stored: [name] is null while it has the default name; [accessory] is an [Accessory] name. */
+data class BackupCompanion(val name: String?, val accessory: String?)
+
+data class Backup(val exportedAt: String, val companion: BackupCompanion, val entries: List<MoodEntry>)
+
+enum class BackupError {
+    /** Not JSON, not a Nálada backup, or the structure is broken. */
+    UNREADABLE,
+    /** Written by a newer app version ([BACKUP_FORMAT] is higher than this app knows). */
+    FUTURE_FORMAT,
+    /** A valid backup, but without a single readable day. */
+    NO_ENTRIES,
+}
+
+sealed interface BackupParse {
+    /** [skipped] = entries that were malformed and left out. */
+    data class Ok(val backup: Backup, val skipped: Int) : BackupParse
+    data class Failed(val error: BackupError) : BackupParse
+}
+
+fun backupFileName(date: LocalDate) = "nalada-zaloha-$date.json"
+
+fun csvFileName(date: LocalDate) = "nalada-tabulka-$date.csv"
+
+/** Float -> JSON number without float noise (0.42f is written as 0.42, not 0.41999998). */
+private fun Float.json(): Double = toString().toDouble()
+
+fun encodeBackup(entries: List<MoodEntry>, companion: BackupCompanion, exportedAt: ZonedDateTime): String {
+    val c = JSONObject()
+    companion.name?.takeIf { it.isNotBlank() }?.let { c.put("name", it) }
+    c.put("accessory", companion.accessory ?: Accessory.NONE.name)
+    val arr = JSONArray()
+    entries.sortedBy { it.date }.forEach { e ->
+        arr.put(
+            JSONObject()
+                .put("date", e.date)
+                .put("x", e.x.json())
+                .put("y", e.y.json())
+                .put("savedAt", e.updatedAt)
+                .put("note", e.note)
+                .put("triggers", e.triggers),
+        )
+    }
+    return JSONObject()
+        .put("app", BACKUP_APP)
+        .put("format", BACKUP_FORMAT)
+        .put("exportedAt", exportedAt.format(EXPORTED_AT))
+        .put("companion", c)
+        .put("entries", arr)
+        .toString(1)
+}
+
+// Strict readers: the platform org.json and the desktop one used in tests differ in how opt* coerces values
+// (e.g. optString of a JSON null is "null" on Android), so types are checked explicitly.
+private fun JSONObject.str(key: String): String? = opt(key) as? String
+private fun JSONObject.num(key: String): Number? = opt(key) as? Number
+
+fun parseBackup(text: String): BackupParse {
+    val root = try {
+        JSONTokener(text.removePrefix("﻿")).nextValue() as? JSONObject
+    } catch (e: JSONException) {
+        null
+    } ?: return BackupParse.Failed(BackupError.UNREADABLE)
+
+    if (root.str("app") != BACKUP_APP) return BackupParse.Failed(BackupError.UNREADABLE)
+    val format = root.num("format")?.toDouble() ?: return BackupParse.Failed(BackupError.UNREADABLE)
+    if (format > BACKUP_FORMAT) return BackupParse.Failed(BackupError.FUTURE_FORMAT)
+    if (format != BACKUP_FORMAT.toDouble()) return BackupParse.Failed(BackupError.UNREADABLE)
+    val arr = root.opt("entries") as? JSONArray ?: return BackupParse.Failed(BackupError.UNREADABLE)
+
+    var skipped = 0
+    val byDate = LinkedHashMap<String, MoodEntry>()
+    for (i in 0 until arr.length()) {
+        val e = (arr.opt(i) as? JSONObject)?.let(::parseEntry)
+        if (e == null) { skipped++; continue }
+        val other = byDate[e.date]
+        // a hand-edited file may list a day twice: keep the newer one, as the merge does
+        if (other == null || e.updatedAt > other.updatedAt) byDate[e.date] = e
+    }
+    if (byDate.isEmpty()) return BackupParse.Failed(BackupError.NO_ENTRIES)
+
+    val c = root.opt("companion") as? JSONObject
+    val companion = BackupCompanion(
+        name = c?.str("name")?.trim()?.take(CompanionPrefs.NAME_MAX)?.takeIf { it.isNotEmpty() },
+        accessory = c?.str("accessory")?.let { Accessory.parse(it).name },
+    )
+    return BackupParse.Ok(Backup(root.str("exportedAt").orEmpty(), companion, byDate.values.toList()), skipped)
+}
+
+/** One day from the file, or null if it is malformed. Coordinates are clamped to the orb; tags are normalised. */
+private fun parseEntry(o: JSONObject): MoodEntry? {
+    val date = o.str("date")?.let {
+        try { LocalDate.parse(it) } catch (e: DateTimeParseException) { null }
+    } ?: return null
+    val x = o.num("x")?.toFloat()?.takeIf { it.isFinite() } ?: return null
+    val y = o.num("y")?.toFloat()?.takeIf { it.isFinite() } ?: return null
+    val p = OrbPoint(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f)).clampedToCircle()
+    val savedAt = o.num("savedAt")?.toLong()?.coerceAtLeast(0L) ?: 0L
+    val note = o.str("note").orEmpty().trim().take(NOTE_MAX)
+    val triggers = serializeTriggers(parseTriggers(o.str("triggers").orEmpty()))
+    return MoodEntry(date.toString(), p.x, p.y, savedAt, note, triggers)
+}
+
+/**
+ * What an import would do. [toWrite] holds only days that are new or newer in the file; nothing is ever deleted.
+ * [overlap] = days in both; of those, [replaced] take the file's version (newer savedAt) and the rest stay as they are
+ * (a tie keeps the phone's version).
+ */
+data class MergePlan(val toWrite: List<MoodEntry>, val total: Int, val newDays: Int, val overlap: Int, val replaced: Int)
+
+fun planMerge(existing: Map<String, MoodEntry>, incoming: List<MoodEntry>): MergePlan {
+    val write = ArrayList<MoodEntry>()
+    var newDays = 0
+    var overlap = 0
+    var replaced = 0
+    for (e in incoming) {
+        val local = existing[e.date]
+        when {
+            local == null -> { newDays++; write += e }
+            else -> {
+                overlap++
+                if (e.updatedAt > local.updatedAt) { replaced++; write += e }
+            }
+        }
+    }
+    return MergePlan(write, incoming.size, newDays, overlap, replaced)
+}
+
+/**
+ * The file's companion name and accessory fill in only what this phone still has at its default (never renamed, no
+ * accessory chosen), so a companion already customised here is never overwritten.
+ */
+fun companionToApply(local: BackupCompanion, file: BackupCompanion): BackupCompanion = BackupCompanion(
+    name = file.name.takeIf { local.name.isNullOrBlank() && !it.isNullOrBlank() },
+    accessory = file.accessory.takeIf {
+        Accessory.parse(local.accessory) == Accessory.NONE && Accessory.parse(it) != Accessory.NONE
+    },
+)
+
+/** Localised labels for the CSV, supplied by the caller (strings.xml in the app, fixed texts in tests). */
+class CsvLabels(
+    val header: List<String>,
+    val shade: (Shade) -> String,
+    val intensity: (Intensity) -> String,
+    val mood: (Mood) -> String,
+    val trigger: (Trigger) -> String,
+)
+
+/** Semicolons: Czech and Slovak Excel use them as the list separator (the comma is the decimal mark there). */
+private const val CSV_SEP = ";"
+
+private fun csvField(s: String): String =
+    if (s.any { it == ';' || it == '"' || it == '\n' || it == '\r' || it == ',' }) "\"" + s.replace("\"", "\"\"") + "\"" else s
+
+/**
+ * A readable, export-only table: date, shade, intensity, top mood, tags, note. UTF-8 with a BOM so Excel shows
+ * diacritics; CRLF line ends. It is not a backup and cannot be imported.
+ */
+fun encodeCsv(entries: List<MoodEntry>, labels: CsvLabels): String {
+    val sb = StringBuilder("﻿")
+    sb.append(labels.header.joinToString(CSV_SEP, transform = ::csvField)).append("\r\n")
+    entries.sortedBy { it.date }.forEach { e ->
+        val p = e.point()
+        val row = listOf(
+            e.date,
+            labels.shade(Shade.of(p)),
+            labels.intensity(Intensity.of(p)),
+            labels.mood(MoodBlend.top3(p).first().mood),
+            e.triggerSet().sortedBy { it.ordinal }.joinToString(", ") { labels.trigger(it) },
+            e.note,
+        )
+        sb.append(row.joinToString(CSV_SEP, transform = ::csvField)).append("\r\n")
+    }
+    return sb.toString()
+}

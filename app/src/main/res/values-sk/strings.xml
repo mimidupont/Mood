@@ -229,4 +229,50 @@
     <string name="recap_share">Zdieľať</string>
     <string name="recap_privacy">Obrázok ukazuje len tvoje súhvezdie, počet dní a najčastejšie odtiene. Poznámky ani štítky v ňom nie sú.</string>
     <string name="recap_image_description">%1$s: súhvezdie mesiaca, %2$s</string>
+    <!-- Záloha (T9). TODO: SK proofread (backup_*, csv_*, cancel) -->
+    <string name="backup_title">Záloha</string>
+    <string name="backup_desc">Záloha je súbor so všetkými tvojimi dňami, poznámkami a štítkami. Kam ho uložíš, je na tebe – aplikácia sama nič nikam neposiela. Súbor nie je zašifrovaný, ukladaj ho len tam, kde je v bezpečí.</string>
+    <string name="backup_save">Uložiť zálohu</string>
+    <string name="backup_restore">Obnoviť zo zálohy</string>
+    <string name="backup_csv">Uložiť ako tabuľku (CSV)</string>
+    <string name="backup_restore_confirm">Obnoviť</string>
+    <string name="cancel">Zrušiť</string>
+    <string name="backup_keep">Dni, ktoré sú len v telefóne, zostanú. Nič sa nezmaže.</string>
+    <string name="backup_nothing_new">Všetko zo zálohy už v telefóne je.</string>
+    <string name="backup_saved">Záloha je uložená.</string>
+    <string name="csv_saved">Tabuľka je uložená.</string>
+    <string name="backup_save_failed">Súbor sa nepodarilo uložiť. Skús iné miesto.</string>
+    <string name="backup_error_unreadable">Tento súbor nie je záloha Nálady alebo je poškodený.</string>
+    <string name="backup_error_future">Táto záloha je z novšej verzie Nálady. Aktualizuj aplikáciu a skús to znova.</string>
+    <string name="backup_error_empty">V zálohe nie sú žiadne dni na obnovenie.</string>
+    <string name="csv_date">Dátum</string>
+    <string name="csv_shade">Odtieň</string>
+    <string name="csv_intensity">Intenzita</string>
+    <string name="csv_top_mood">Najsilnejšia nálada</string>
+    <string name="csv_tags">Štítky</string>
+    <string name="csv_note">Poznámka</string>
+    <plurals name="backup_found">
+        <item quantity="one">Načítaný %d deň.</item>
+        <item quantity="few">Načítané %d dni.</item>
+        <item quantity="many">Načítaného %d dňa.</item>
+        <item quantity="other">Načítaných %d dní.</item>
+    </plurals>
+    <plurals name="backup_overlap">
+        <item quantity="one">%d už v telefóne je – ponechám novšiu verziu.</item>
+        <item quantity="few">%d už v telefóne sú – ponechám novšiu verziu.</item>
+        <item quantity="many">%d už v telefóne je – ponechám novšiu verziu.</item>
+        <item quantity="other">%d už v telefóne je – ponechám novšiu verziu.</item>
+    </plurals>
+    <plurals name="backup_skipped">
+        <item quantity="one">%d záznam sa nedal prečítať, ten vynechám.</item>
+        <item quantity="few">%d záznamy sa nedali prečítať, tie vynechám.</item>
+        <item quantity="many">%d záznamu sa nedalo prečítať, tie vynechám.</item>
+        <item quantity="other">%d záznamov sa nedalo prečítať, tie vynechám.</item>
+    </plurals>
+    <plurals name="backup_imported">
+        <item quantity="one">Obnovený %d deň.</item>
+        <item quantity="few">Obnovené %d dni.</item>
+        <item quantity="many">Obnoveného %d dňa.</item>
+        <item quantity="other">Obnovených %d dní.</item>
+    </plurals>
 </resources>

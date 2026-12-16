@@ -71,6 +71,12 @@ object CompanionPrefs {
         return CompanionSettings(name, Accessory.parse(p(ctx).getString("companion_accessory", null)))
     }
 
+    /** The raw stored values for a backup: name is null while the companion has its default name. */
+    fun stored(ctx: Context) = BackupCompanion(
+        name = p(ctx).getString("companion_name", null)?.takeIf { it.isNotBlank() },
+        accessory = Accessory.parse(p(ctx).getString("companion_accessory", null)).name,
+    )
+
     fun setName(ctx: Context, name: String) = p(ctx).edit().putString("companion_name", name.trim().take(NAME_MAX)).apply()
     fun setAccessory(ctx: Context, a: Accessory) = p(ctx).edit().putString("companion_accessory", a.name).apply()
 }
