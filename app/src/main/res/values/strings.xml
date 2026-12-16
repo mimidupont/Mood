@@ -101,6 +101,17 @@
     <string name="ob_rem_yes">Ano, připomeň mi</string>
     <string name="ob_rem_no">Teď ne</string>
     <string name="show_intro">Zobrazit úvod</string>
+    <string name="help_title">Pomoc</string>
+    <string name="about_title">O aplikaci</string>
+    <string name="about_version">Verze %1$s</string>
+    <string name="privacy_policy">Zásady ochrany soukromí</string>
+    <string name="licenses_title">Licence open-source knihoven</string>
+    <string name="licenses_intro">Nálada je postavená na těchto knihovnách s otevřeným zdrojovým kódem. Všechny jsou pod licencí Apache 2.0.</string>
+    <string name="licenses_read">Přečíst licenci Apache 2.0</string>
+    <string name="feedback">Napsat vývojáři</string>
+    <string name="feedback_subject">Nálada %1$s – zpětná vazba</string>
+    <string name="no_app_to_open">V telefonu není aplikace, která by to otevřela.</string>
+    <string name="disclaimer">Nálada není zdravotnický prostředek a nediagnostikuje, neléčí, nevyléčí ani nepředchází žádnému onemocnění. Pokud se dlouhodobě necítíš dobře, obrať se na odborníka.</string>
     <string name="privacy_promise">Tvoje záznamy zůstávají jen v tomto telefonu. Aplikace nemá přístup k internetu, nic neposílá na žádný server a data nikomu neprodáváme.</string>
     <string name="tab_sky">Obloha</string>
     <string name="sky_hint">Táhni a otáčej oblohou, dvěma prsty přibliž. Klepni na hvězdu.</string>

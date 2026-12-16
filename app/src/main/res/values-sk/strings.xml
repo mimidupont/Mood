@@ -102,6 +102,18 @@
     <string name="ob_rem_yes">Áno, pripomeň mi</string>
     <string name="ob_rem_no">Teraz nie</string>
     <string name="show_intro">Zobraziť úvod</string>
+    <!-- TODO: SK proofread (help_title to no_app_to_open); disclaimer is from docs/Nalada-marketing-input.md -->
+    <string name="help_title">Pomoc</string>
+    <string name="about_title">O aplikácii</string>
+    <string name="about_version">Verzia %1$s</string>
+    <string name="privacy_policy">Zásady ochrany súkromia</string>
+    <string name="licenses_title">Licencie open-source knižníc</string>
+    <string name="licenses_intro">Nálada je postavená na týchto knižniciach s otvoreným zdrojovým kódom. Všetky sú pod licenciou Apache 2.0.</string>
+    <string name="licenses_read">Prečítať licenciu Apache 2.0</string>
+    <string name="feedback">Napísať vývojárovi</string>
+    <string name="feedback_subject">Nálada %1$s – spätná väzba</string>
+    <string name="no_app_to_open">V telefóne nie je aplikácia, ktorá by to otvorila.</string>
+    <string name="disclaimer">Nálada nie je zdravotnícka pomôcka a nediagnostikuje, nelieči, nevylieči ani nepredchádza žiadnemu ochoreniu. Ak sa dlhodobo necítiš dobre, obráť sa na odborníka.</string>
     <string name="privacy_promise">Tvoje záznamy ostávajú len v tomto telefóne. Aplikácia nemá prístup na internet, nič neposiela na žiadny server a dáta nikomu nepredávame.</string>
     <string name="tab_sky">Obloha</string>
     <string name="sky_hint">Ťahaj a otáčaj oblohou, dvoma prstami priblíž. Ťukni na hviezdu.</string>

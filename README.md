@@ -215,6 +215,18 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   (`notifTextIndex`, tested in `NotifTextTest`; consecutive days never repeat). The lock-screen line stays the neutral
   `notif_public_text`. To add or drop texts, edit `NOTIF_TEXTS` in `Reminder.kt` and both strings.xml files.
   The new Slovak texts are marked `TODO: SK proofread`.
+- **Nastavení: Pomoc and O aplikaci** (T6, `AboutUi.kt`). "Pomoc" opens the existing crisis-lines dialog
+  (`HelpDialog`), now reachable from Nastavení as well as Vzorce. "O aplikaci" shows the version name, "Zásady ochrany
+  soukromí" (opens `PRIVACY_POLICY_URL` in the browser), "Licence open-source knihoven" (an in-app list,
+  `OPEN_SOURCE_LIBRARIES`, all Apache 2.0, with a link to the licence text), "Napsat vývojáři" (a mail app with the
+  version in the subject, address `FEEDBACK_EMAIL`) and the disclaimer ("Nálada není zdravotnický prostředek…").
+  Opening a browser or mail app goes through the system; the app still has no INTERNET permission. If no app can open
+  the link, a short toast says so.
+- **Founder to supply:** `PRIVACY_POLICY_URL` and `FEEDBACK_EMAIL` at the top of `AboutUi.kt` are placeholders on
+  example.com (marked `TODO(founder)`). Replace both before the closed test.
+- The disclaimer uses the plan's two sentences in both languages (the store text in `docs/Nalada-marketing-input.md`
+  also has "Při ohrožení života volej 112", which the help dialog already covers). New Slovak strings are marked
+  `TODO: SK proofread`.
 
 ## Next steps
 Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, an app icon.
