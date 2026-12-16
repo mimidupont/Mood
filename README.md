@@ -152,6 +152,9 @@ Czech by default, Slovak when the phone language is Slovak.
   crisis lines. After saving, a quiet "Chvilka pro tebe ›" link with page dots appears under the save button (also
   the way in for TalkBack). Dragging on the orb never turns the page (`ForYouPage.kt`, `HomeScreen.kt`).
 - Crisis lines stay available on Vzorce at any time, saved or not.
+- Bigger orb: the header is one line (24 sp title, 64 dp mascot), the readout pills are compact (one row on most
+  phones), and "Poznámka a souvislosti" shares a row with "Pro tebe ›". The orb box spans the full screen width so
+  only its soft glow reaches the edges. On a 392 x 740 dp screen the orb grew from about 220 to 306 dp.
 
 ## Next steps
 Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, an app icon.
