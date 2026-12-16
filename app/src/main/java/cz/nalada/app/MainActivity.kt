@@ -137,6 +137,7 @@ class MainActivity : ComponentActivity() {
                         // full-bleed under the status bar; the screen pads itself below it
                         SKY_TAB -> SkyScreen(vm, Modifier.padding(bottom = pad.calculateBottomPadding()))
                         else -> SettingsScreen(
+                            vm = vm,
                             current = Locale.getDefault().language,
                             onLanguage = ::changeLanguage,
                             onShowIntro = {

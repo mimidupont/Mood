@@ -113,7 +113,7 @@ fun AboutCard() {
 }
 
 @Composable
-private fun CardTitle(text: String) {
+internal fun CardTitle(text: String) {
     Text(
         text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink,
         modifier = Modifier.padding(top = 10.dp).semantics { heading() },
@@ -122,7 +122,7 @@ private fun CardTitle(text: String) {
 
 /** A full-width text link with a 48 dp touch target; its text is what TalkBack reads. */
 @Composable
-private fun LinkRow(text: String, onClick: () -> Unit) {
+internal fun LinkRow(text: String, onClick: () -> Unit) {
     TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Text(
             text, fontSize = 16.sp, color = Indigo, fontWeight = FontWeight.Medium,

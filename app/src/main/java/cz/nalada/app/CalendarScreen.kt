@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,6 +50,7 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     var monthKey by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var showRecap by rememberSaveable { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf<String?>(null) } // the date waiting for "Smazat"
     val month = YearMonth.parse(monthKey)
 
     val entries by remember(monthKey) { vm.month(month) }
@@ -131,9 +133,31 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             if (sel.note.isNotBlank()) {
                 Text(sel.note, fontSize = 14.sp, lineHeight = 21.sp, color = Ink, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
             }
+            TextButton(
+                onClick = { confirmDelete = sel.date },
+                modifier = Modifier.heightIn(min = 48.dp).padding(top = 8.dp).align(Alignment.CenterHorizontally),
+            ) { Text(stringResource(R.string.delete_day), color = DANGER, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
         } else if (entries.isNotEmpty()) {
             Text(stringResource(R.string.pick_day_hint), fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
         }
+    }
+
+    confirmDelete?.let { date ->
+        val label = LocalDate.parse(date).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            containerColor = Color.White,
+            title = { Text(stringResource(R.string.delete_day_confirm_title), fontWeight = FontWeight.Bold, color = Ink) },
+            text = { Text(stringResource(R.string.delete_day_body, label), fontSize = 15.sp, lineHeight = 22.sp, color = Ink) },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.deleteDay(date)
+                    confirmDelete = null
+                    selected = null
+                }) { Text(stringResource(R.string.delete_day_confirm), color = DANGER, fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.cancel), color = Indigo) } },
+        )
     }
 
     if (showRecap && entries.isNotEmpty()) {

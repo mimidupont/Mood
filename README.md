@@ -252,6 +252,40 @@ Everything stays on the phone; the app has no internet access. Czech by default,
 - Build machine note: if Gradle cannot download dependencies behind an antivirus that scans HTTPS (PKIX errors), give
   Gradle a truststore that includes the antivirus root certificate (`-Djavax.net.ssl.trustStore=...`); nothing about
   this is stored in the repo.
+- **Záloha: export and import** (T9, Phase 2). Nastavení has a new "Záloha" card with "Uložit zálohu", "Obnovit ze
+  zálohy" and "Uložit jako tabulku (CSV)". Files go only where the user picks them in the system file picker (Storage
+  Access Framework): no storage permission, no network; the merged manifest is unchanged.
+  - Format (`Backup.kt`, pure Kotlin + the platform's org.json): `{"app":"cz.nalada.app","format":1,"exportedAt":…,
+    "companion":{"name":…,"accessory":…},"entries":[{date,x,y,savedAt,note,triggers}]}`, file name
+    `nalada-zaloha-YYYY-MM-DD.json`. `companion.name` is left out while the companion has its default name, so the
+    default stays language-dependent on the new phone.
+  - Import checks `app` and `format` (a newer format is refused with "Tahle záloha je z novější verze…"), clamps x/y to
+    the orb, normalises tags, caps notes at `NOTE_MAX` and skips malformed rows. Files over `BACKUP_MAX_BYTES` (10 MB)
+    are refused. A summary comes first ("Načteno 142 dní. 3 už v telefonu jsou – ponechám tu novější verzi."), then
+    "Obnovit". Merge by date: the newer `savedAt` wins, a tie keeps the phone's version, and days that are only on the
+    phone are never touched. Afterwards the widget and companion are refreshed (the day count comes from the database).
+  - Companion (founder's decision): the file's name and accessory fill in only what is still default on this phone
+    (never renamed, no accessory chosen); a companion customised here is kept (`companionToApply`).
+  - CSV: date, shade, intensity, top mood, tags, note in the current language; UTF-8 with BOM, semicolon-separated
+    (Czech and Slovak Excel use `;` as the list separator), file name `nalada-tabulka-YYYY-MM-DD.csv`. Export only.
+  - Tests: `BackupTest` (20 tests: round trip, merge rules, malformed rows, empty and non-JSON files, a future
+    format, companion rule, CSV quoting). `org.json:json` is a **test-only** dependency, because android.jar's org.json
+    is a stub on the JVM; the app ships nothing new.
+  - New Slovak strings are marked `TODO: SK proofread`. NOT done: the device A -> device B check (export, import,
+    compare calendar, Obloha, companion stage, Vzorce) and a release-build export/import on a device; the privacy texts
+    (`ob3_p1`, `ob3_note`, `privacy_promise`) still say nothing about backups until T12.
+- **Delete a day, delete everything** (T10). Kalendář: under a tapped day's detail, "Smazat tento den" asks first
+  ("Smazat tento den?", the date, "Vrátit to nejde.") and then removes that one entry (`MoodDao.delete`). Nastavení: a
+  separate "Smazat data" card with "Smazat všechna data" in a warning red (`DANGER` in `BackupUi.kt`). Its dialog lists
+  what goes, offers "Nejdřív uložit zálohu" (the T9 save) and only then "Smazat vše". It deletes every entry
+  (`deleteAll`), the companion's name and accessory and the reminder settings, cancels the scheduled reminder and
+  updates the widget and companion. The language, the finished onboarding and the privacy switch stay
+  (`DELETE_ALL_PREF_KEYS` in `DataReset.kt`, tested in `DataResetTest`; a new prefs object with personal data must
+  add its keys there). The companion and reminder prefs keys are now named constants (`CompanionPrefs.KEYS`,
+  `ReminderPrefs.KEYS`).
+- If today is deleted, Dnes starts a fresh draft, so a later Save can't bring the deleted note or tags back.
+- New Slovak strings are marked `TODO: SK proofread`. NOT checked on a device: both deletions with the widget on the
+  home screen, and the companion stage dropping back after "Smazat všechna data".
 
 ## Next steps
-Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, the final icon artwork.
+Privacy texts for backups (T12), database encryption and an app lock, the final icon artwork.

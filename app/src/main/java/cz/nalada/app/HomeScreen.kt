@@ -71,10 +71,19 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     val companion by vm.companion.collectAsStateWithLifecycle()
     val days by vm.dayCount.collectAsStateWithLifecycle()
 
+    var hadSaved by rememberSaveable(dateKey) { mutableStateOf(false) }
+
     // Restore today's saved entry once, unless the user has already started editing.
     LaunchedEffect(savedEntry) {
         val e = savedEntry
         if (e != null && !touched) { x = e.x; y = e.y; note = e.note; triggerStr = e.triggers }
+        if (e != null) hadSaved = true
+        // Today was deleted (Kalendář or "Smazat všechna data"): start a fresh draft, so a later Save can't bring the
+        // deleted note or tags back.
+        if (e == null && hadSaved) {
+            x = 0.70f; y = 0.36f; note = ""; triggerStr = ""
+            touched = false; orbTouched = false; hadSaved = false
+        }
     }
 
     val point = OrbPoint(x, y)

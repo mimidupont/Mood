@@ -65,7 +65,13 @@ fun LanguageSetupScreen(suggested: String, onPick: (String) -> Unit) {
 }
 
 @Composable
-fun SettingsScreen(current: String, onLanguage: (String) -> Unit, onShowIntro: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    vm: MoodViewModel,
+    current: String,
+    onLanguage: (String) -> Unit,
+    onShowIntro: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -95,6 +101,7 @@ fun SettingsScreen(current: String, onLanguage: (String) -> Unit, onShowIntro: (
         }
         ReminderCard()
         PrivacyCard()
+        BackupCard(vm)
         HelpCard()
         AboutCard()
         TextButton(onClick = onShowIntro, modifier = Modifier.heightIn(min = 48.dp)) {

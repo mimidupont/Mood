@@ -27,16 +27,22 @@ import kotlin.coroutines.cancellation.CancellationException
 object ReminderPrefs {
     private const val FILE = "settings"
     private fun p(ctx: Context) = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private const val KEY_ENABLED = "rem_enabled"
+    private const val KEY_HOUR = "rem_hour"
+    private const val KEY_MINUTE = "rem_min"
+    private const val KEY_DENIED = "rem_denied"
+    /** Everything this object stores; cleared by "Smazat všechna data". */
+    val KEYS = listOf(KEY_ENABLED, KEY_HOUR, KEY_MINUTE, KEY_DENIED)
 
-    fun enabled(ctx: Context) = p(ctx).getBoolean("rem_enabled", false)
-    fun hour(ctx: Context) = p(ctx).getInt("rem_hour", 20)
-    fun minute(ctx: Context) = p(ctx).getInt("rem_min", 0)
-    fun setEnabled(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("rem_enabled", on).apply()
-    fun setTime(ctx: Context, hour: Int, minute: Int) = p(ctx).edit().putInt("rem_hour", hour).putInt("rem_min", minute).apply()
+    fun enabled(ctx: Context) = p(ctx).getBoolean(KEY_ENABLED, false)
+    fun hour(ctx: Context) = p(ctx).getInt(KEY_HOUR, 20)
+    fun minute(ctx: Context) = p(ctx).getInt(KEY_MINUTE, 0)
+    fun setEnabled(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean(KEY_ENABLED, on).apply()
+    fun setTime(ctx: Context, hour: Int, minute: Int) = p(ctx).edit().putInt(KEY_HOUR, hour).putInt(KEY_MINUTE, minute).apply()
 
     /** The notification permission was refused (e.g. in onboarding): Settings then explains how to allow it. */
-    fun notifDenied(ctx: Context) = p(ctx).getBoolean("rem_denied", false)
-    fun setNotifDenied(ctx: Context, denied: Boolean) = p(ctx).edit().putBoolean("rem_denied", denied).apply()
+    fun notifDenied(ctx: Context) = p(ctx).getBoolean(KEY_DENIED, false)
+    fun setNotifDenied(ctx: Context, denied: Boolean) = p(ctx).edit().putBoolean(KEY_DENIED, denied).apply()
 }
 
 /** Turns the daily reminder on at [hour]:[minute] and schedules it. */
