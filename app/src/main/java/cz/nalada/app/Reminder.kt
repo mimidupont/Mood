@@ -33,7 +33,32 @@ object ReminderPrefs {
     fun minute(ctx: Context) = p(ctx).getInt("rem_min", 0)
     fun setEnabled(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("rem_enabled", on).apply()
     fun setTime(ctx: Context, hour: Int, minute: Int) = p(ctx).edit().putInt("rem_hour", hour).putInt("rem_min", minute).apply()
+
+    /** The notification permission was refused (e.g. in onboarding): Settings then explains how to allow it. */
+    fun notifDenied(ctx: Context) = p(ctx).getBoolean("rem_denied", false)
+    fun setNotifDenied(ctx: Context, denied: Boolean) = p(ctx).edit().putBoolean("rem_denied", denied).apply()
 }
+
+/** Turns the daily reminder on at [hour]:[minute] and schedules it. */
+fun enableReminder(ctx: Context, hour: Int, minute: Int) {
+    ReminderPrefs.setTime(ctx, hour, minute)
+    ReminderPrefs.setEnabled(ctx, true)
+    ReminderPrefs.setNotifDenied(ctx, false)
+    ReminderScheduler.sync(ctx)
+}
+
+/**
+ * The reminder's wording rotates by day of year so it does not read like the same nag every evening. All texts are
+ * neutral invitations; none of them may mention missed days. Add or remove texts here and in both strings.xml files.
+ */
+private val NOTIF_TEXTS = intArrayOf(
+    R.string.notif_text_1, R.string.notif_text_2, R.string.notif_text_3,
+    R.string.notif_text_4, R.string.notif_text_5, R.string.notif_text_6,
+)
+val NOTIF_TEXT_COUNT = NOTIF_TEXTS.size
+
+/** Index into the rotating reminder texts for [date]; consecutive days never get the same text. */
+fun notifTextIndex(date: LocalDate, count: Int = NOTIF_TEXT_COUNT): Int = (date.dayOfYear - 1) % count
 
 /** The next moment strictly after [now] at [hour]:[minute] local time (keeps the wall-clock time across DST changes). */
 fun nextTrigger(now: ZonedDateTime, hour: Int, minute: Int): ZonedDateTime {
@@ -127,7 +152,7 @@ object Notifier {
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(loc.getString(R.string.notif_title))
-            .setContentText(loc.getString(R.string.notif_text))
+            .setContentText(loc.getString(NOTIF_TEXTS[notifTextIndex(LocalDate.now())]))
             .setContentIntent(open)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

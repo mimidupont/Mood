@@ -1,7 +1,13 @@
 package cz.nalada.app
 
+import android.Manifest
 import android.content.Context
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,11 +72,14 @@ object OnboardingPrefs {
     }
 }
 
-private const val PAGES = 4
+private const val PAGES = 5
+private const val PRIVACY_PAGE = 3
+private const val REMINDER_PAGE = 4 // always the last page
 
 /**
- * Four short pages: what the app is, how the orb works (live demo), meet and name the companion (live demo), and what
- * happens to the data. [onFinish] gets the companion's name as typed (blank = keep the default).
+ * Five short pages: what the app is, how the orb works (live demo), meet and name the companion (live demo), what
+ * happens to the data, and an offer of the evening reminder. [onFinish] gets the companion's name as typed
+ * (blank = keep the default).
  */
 @Composable
 fun OnboardingScreen(companionName: String, onFinish: (name: String) -> Unit) {
@@ -79,14 +88,42 @@ fun OnboardingScreen(companionName: String, onFinish: (name: String) -> Unit) {
     val scope = rememberCoroutineScope()
     val page = pager.currentPage
     val last = page == PAGES - 1
+    val ctx = LocalContext.current
+    // The reminder page's time; starts at the stored time (20:00 by default, or the current one on a replay).
+    var remHour by rememberSaveable { mutableIntStateOf(ReminderPrefs.hour(ctx)) }
+    var remMinute by rememberSaveable { mutableIntStateOf(ReminderPrefs.minute(ctx)) }
+
+    // "Ano" asks for the notification permission only now, in context. A refusal keeps the reminder off without
+    // asking again; Settings shows how to allow it later.
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            enableReminder(ctx, remHour, remMinute)
+        } else {
+            ReminderPrefs.setTime(ctx, remHour, remMinute)
+            ReminderPrefs.setNotifDenied(ctx, true)
+        }
+        onFinish(name)
+    }
+    fun acceptReminder() {
+        val allowed = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+        if (!allowed && Build.VERSION.SDK_INT >= 33) {
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            // Below Android 13 there is nothing to ask; if notifications are off in system settings, Settings explains.
+            enableReminder(ctx, remHour, remMinute)
+            onFinish(name)
+        }
+    }
 
     BackHandler(enabled = page > 0) { scope.launch { pager.animateScrollToPage(page - 1) } }
 
     Column(Modifier.fillMaxSize().background(AppGradient).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             if (!last) {
-                // Skipping jumps to the privacy page; it is the one page everybody should see.
-                TextButton(onClick = { scope.launch { pager.animateScrollToPage(PAGES - 1) } }, modifier = Modifier.heightIn(min = 48.dp)) {
+                // Skipping jumps to the privacy page, the one page everybody should see; from there it goes on to the
+                // reminder offer, which is never skipped either.
+                val target = if (page < PRIVACY_PAGE) PRIVACY_PAGE else REMINDER_PAGE
+                TextButton(onClick = { scope.launch { pager.animateScrollToPage(target) } }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.skip), color = Muted, fontSize = 14.sp)
                 }
             }
@@ -98,7 +135,8 @@ fun OnboardingScreen(companionName: String, onFinish: (name: String) -> Unit) {
                 0 -> WelcomePage()
                 1 -> OrbDemoPage()
                 2 -> CompanionPage(name) { name = it.take(CompanionPrefs.NAME_MAX) }
-                else -> PrivacyPage()
+                PRIVACY_PAGE -> PrivacyPage()
+                else -> ReminderPage(remHour, remMinute) { h, m -> remHour = h; remMinute = m }
             }
         }
 
@@ -117,13 +155,19 @@ fun OnboardingScreen(companionName: String, onFinish: (name: String) -> Unit) {
         }
 
         Button(
-            onClick = { if (last) onFinish(name) else scope.launch { pager.animateScrollToPage(page + 1) } },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(bottom = 8.dp),
+            onClick = { if (last) acceptReminder() else scope.launch { pager.animateScrollToPage(page + 1) } },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(bottom = if (last) 0.dp else 8.dp),
             shape = RoundedCornerShape(26.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = Color.White),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
         ) {
-            Text(stringResource(if (last) R.string.start else R.string.next), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(if (last) R.string.ob_rem_yes else R.string.next), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        }
+        if (last) {
+            // "Teď ne" leaves the reminder as it is (off on a fresh install, untouched on a replay of the intro).
+            TextButton(onClick = { onFinish(name) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.ob_rem_no), color = Muted, fontSize = 15.sp)
+            }
         }
     }
 }
@@ -247,6 +291,33 @@ private fun PrivacyPage() {
             fontSize = 13.sp, lineHeight = 19.sp, color = Muted, textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 16.dp, start = 8.dp, end = 8.dp),
         )
+    }
+}
+
+@Composable
+private fun ReminderPage(hour: Int, minute: Int, onTimeChange: (Int, Int) -> Unit) {
+    val ctx = LocalContext.current
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Mascot(Mood.CALM, Modifier.size(110.dp))
+        Spacer(Modifier.height(16.dp))
+        PageTitle(stringResource(R.string.ob_rem_title))
+        PageBody(stringResource(R.string.ob_rem_body))
+        Spacer(Modifier.height(20.dp))
+        SoftCard {
+            TextButton(
+                onClick = { showReminderTimePicker(ctx, hour, minute, onTimeChange) },
+                // TalkBack reads "Čas: 20:00, button"; the system picker it opens is accessible on its own
+                modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    stringResource(R.string.reminder_time, formatReminderTime(hour, minute)),
+                    fontSize = 18.sp, color = Indigo, fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
     }
 }
 

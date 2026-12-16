@@ -56,7 +56,14 @@
     <string name="reminder_time">Čas: %1$s</string>
     <string name="notif_channel">Denné pripomenutie</string>
     <string name="notif_title">Nálada</string>
-    <string name="notif_text">Ako sa dnes cítiš? Otvor svoj orb.</string>
+    <!-- Reminder texts rotate by day of year (notifTextIndex in Reminder.kt). Neutral invitations only: never mention missed days. -->
+    <string name="notif_text_1">Ako sa dnes cítiš? Otvor svoj orb.</string>
+    <!-- TODO: SK proofread (notif_text_2 to notif_text_6) -->
+    <string name="notif_text_2">Chvíľka pre seba: aký odtieň má dnešok?</string>
+    <string name="notif_text_3">Aký bol tvoj deň? Stačí jeden ťah po orbe.</string>
+    <string name="notif_text_4">Zastav sa na chvíľku. Ako ti dnes je?</string>
+    <string name="notif_text_5">Tvoj spoločník sa pýta, ako sa dnes máš.</string>
+    <string name="notif_text_6">Jedna farba za celý deň. Akú vyberieš?</string>
     <string name="notif_blocked">Oznámenia sú vypnuté. Zapni ich v nastaveniach telefónu.</string>
     <string name="open_settings">Otvoriť nastavenia</string>
     <string name="phrase_joy">Toto je pekný deň!</string>
@@ -89,6 +96,11 @@
     <string name="ob3_p2">Žiadny server, žiadny účet. Aplikácia nemá ani prístup na internet.</string>
     <string name="ob3_p3">Tvoje dáta nepredávame ani nezdieľame s nikým.</string>
     <string name="ob3_note">Pozor: bez zálohy záznamy zmiznú pri odinštalovaní aplikácie alebo strate telefónu.</string>
+    <!-- TODO: SK proofread (ob_rem_*) -->
+    <string name="ob_rem_title">Pripomenúť ti to večer?</string>
+    <string name="ob_rem_body">Jedno jemné upozornenie denne, v čase, ktorý si vyberieš. Keď už máš deň zaznamenaný, nepríde. Vypnúť alebo zmeniť ho môžeš kedykoľvek v Nastaveniach.</string>
+    <string name="ob_rem_yes">Áno, pripomeň mi</string>
+    <string name="ob_rem_no">Teraz nie</string>
     <string name="show_intro">Zobraziť úvod</string>
     <string name="privacy_promise">Tvoje záznamy ostávajú len v tomto telefóne. Aplikácia nemá prístup na internet, nič neposiela na žiadny server a dáta nikomu nepredávame.</string>
     <string name="tab_sky">Obloha</string>

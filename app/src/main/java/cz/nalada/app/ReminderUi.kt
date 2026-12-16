@@ -2,6 +2,7 @@ package cz.nalada.app
 
 import android.Manifest
 import android.app.TimePickerDialog
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -40,6 +41,14 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 
+/** "20:00" style, the same in both languages. */
+fun formatReminderTime(hour: Int, minute: Int) = "%d:%02d".format(hour, minute)
+
+/** The system time picker in 24-hour mode, shared by Settings and onboarding. */
+fun showReminderTimePicker(ctx: Context, hour: Int, minute: Int, onPick: (hour: Int, minute: Int) -> Unit) {
+    TimePickerDialog(ctx, { _, h, m -> onPick(h, m) }, hour, minute, true).show()
+}
+
 @Composable
 fun ReminderCard() {
     val ctx = LocalContext.current
@@ -47,7 +56,8 @@ fun ReminderCard() {
     var hour by remember { mutableIntStateOf(ReminderPrefs.hour(ctx)) }
     var minute by remember { mutableIntStateOf(ReminderPrefs.minute(ctx)) }
     var allowed by remember { mutableStateOf(NotificationManagerCompat.from(ctx).areNotificationsEnabled()) }
-    var deniedOnce by remember { mutableStateOf(false) }
+    // also remembers a refusal from onboarding, so the hint below shows up here later instead of nagging there
+    var deniedOnce by remember { mutableStateOf(ReminderPrefs.notifDenied(ctx)) }
 
     // The user may have changed the permission in system settings and come back.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -62,6 +72,7 @@ fun ReminderCard() {
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         allowed = granted || NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+        ReminderPrefs.setNotifDenied(ctx, !granted)
         if (granted) apply(true) else deniedOnce = true
     }
 
@@ -95,16 +106,16 @@ fun ReminderCard() {
             if (enabled) {
                 TextButton(
                     onClick = {
-                        TimePickerDialog(ctx, { _, h, m ->
+                        showReminderTimePicker(ctx, hour, minute) { h, m ->
                             hour = h; minute = m
                             ReminderPrefs.setTime(ctx, h, m)
                             ReminderScheduler.sync(ctx)
-                        }, hour, minute, true).show()
+                        }
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text(
-                        stringResource(R.string.reminder_time, "%d:%02d".format(hour, minute)),
+                        stringResource(R.string.reminder_time, formatReminderTime(hour, minute)),
                         fontSize = 16.sp, color = Indigo, fontWeight = FontWeight.Medium,
                     )
                 }

@@ -57,7 +57,13 @@
     <string name="reminder_time">Čas: %1$s</string>
     <string name="notif_channel">Denní připomenutí</string>
     <string name="notif_title">Nálada</string>
-    <string name="notif_text">Jak se dnes cítíš? Otevři svůj orb.</string>
+    <!-- Reminder texts rotate by day of year (notifTextIndex in Reminder.kt). Neutral invitations only: never mention missed days. -->
+    <string name="notif_text_1">Jak se dnes cítíš? Otevři svůj orb.</string>
+    <string name="notif_text_2">Chvilka pro sebe: jaký odstín má dnešek?</string>
+    <string name="notif_text_3">Jaký byl tvůj den? Stačí jeden tah po orbu.</string>
+    <string name="notif_text_4">Zastav se na chvilku. Jak ti dnes je?</string>
+    <string name="notif_text_5">Tvůj společník se ptá, jak se dnes máš.</string>
+    <string name="notif_text_6">Jedna barva za celý den. Jakou vybereš?</string>
     <string name="notif_blocked">Oznámení jsou vypnutá. Zapni je v nastavení telefonu.</string>
     <string name="open_settings">Otevřít nastavení</string>
     <string name="phrase_joy">Tohle je hezký den!</string>
@@ -90,6 +96,10 @@
     <string name="ob3_p2">Žádný server, žádný účet. Aplikace nemá ani přístup k internetu.</string>
     <string name="ob3_p3">Tvoje data neprodáváme ani nesdílíme s nikým.</string>
     <string name="ob3_note">Pozor: bez zálohy záznamy zmizí při odinstalování aplikace nebo ztrátě telefonu.</string>
+    <string name="ob_rem_title">Připomenout ti to večer?</string>
+    <string name="ob_rem_body">Jedno jemné upozornění denně, v čase, který si vybereš. Když už máš den zaznamenaný, nepřijde. Vypnout nebo změnit ho můžeš kdykoli v Nastavení.</string>
+    <string name="ob_rem_yes">Ano, připomeň mi</string>
+    <string name="ob_rem_no">Teď ne</string>
     <string name="show_intro">Zobrazit úvod</string>
     <string name="privacy_promise">Tvoje záznamy zůstávají jen v tomto telefonu. Aplikace nemá přístup k internetu, nic neposílá na žádný server a data nikomu neprodáváme.</string>
     <string name="tab_sky">Obloha</string>

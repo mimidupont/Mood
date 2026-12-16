@@ -192,17 +192,29 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   or TalkBack mood action (both set `orbTouched` in `HomeScreen.kt`; adding tags or a note alone does not). Before, an
   untouched Save recorded the starting point next to Klid. Same height and place; disabled colour `SAVE_DISABLED_BG` with Muted text (about 5.2:1). Re-saving a
   saved day works as before.
-- **The savouring note is stored at once** (T3): in "Vychutnat si to", "PÅ™idat do dneÅ¡nÃ­ poznÃ¡mky" now writes the
+- **The savouring note is stored at once** (T3): in "Vychutnat si to", "Přidat do dnešní poznámky" now writes the
   moment straight into today's saved entry (`MoodDao.updateDetails`, an UPDATE of note and tags only, no schema change;
   `MoodViewModel.updateTodayDetails`, which reads the date at the moment of the call). Before, it only went into the
   in-memory draft and was lost on a new day or when the app was closed. The append rule (new line, trailing blank
   lines dropped, capped at `NOTE_MAX`) is `appendToNote` in `DetailsSheet.kt`, tested in `NoteTest`.
   `updateDetails` also refreshes `updatedAt`, so a later backup merge (T9) sees the edit as newer.
-- **Tags and note save themselves once today is saved** (T4): closing "PoznÃ¡mka a souvislosti" (Hotovo, back or a
+- **Tags and note save themselves once today is saved** (T4): closing "Poznámka a souvislosti" (Hotovo, back or a
   swipe down) stores changed tags and note via `updateTodayDetails` (`detailsChanged` in `DetailsSheet.kt` skips the
-  write when nothing changed). The button now compares only the orb, so it keeps saying "UloÅ¾eno" after a details-only
+  write when nothing changed). The button now compares only the orb, so it keeps saying "Uloženo" after a details-only
   change; an orb move still needs Save, as before. Before the first save of the day, details wait in the draft.
   NOT covered: if the app is killed while the sheet is still open, those edits stay in the draft only.
+- **Reminder offer in onboarding** (T5): a 5th, last page "Připomenout ti to večer?" with a time row (default 20:00,
+  the same system picker as Nastavení: `showReminderTimePicker` in `ReminderUi.kt`) and "Ano, připomeň mi" / "Teď ne".
+  "Ano" asks for the notification permission only then (Android 13+), and turns the reminder on and schedules it
+  (`enableReminder` in `Reminder.kt`). A refusal keeps it off without asking again and is remembered
+  (`ReminderPrefs.notifDenied`), so Nastavení shows the existing `notif_blocked` hint later. "Teď ne" changes nothing
+  (on a replay of the intro an existing reminder stays as it is). Skip still jumps to the privacy page first (the page
+  everybody should see), and from there to the reminder page; neither is skipped. Existing installs do not see
+  onboarding again.
+- Six reminder texts per language (`notif_text_1`..`notif_text_6`, replacing `notif_text`), picked by day of year
+  (`notifTextIndex`, tested in `NotifTextTest`; consecutive days never repeat). The lock-screen line stays the neutral
+  `notif_public_text`. To add or drop texts, edit `NOTIF_TEXTS` in `Reminder.kt` and both strings.xml files.
+  The new Slovak texts are marked `TODO: SK proofread`.
 
 ## Next steps
 Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, an app icon.
