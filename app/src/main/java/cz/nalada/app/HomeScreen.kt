@@ -1,5 +1,6 @@
 package cz.nalada.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
@@ -90,6 +91,8 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     var showHelp by rememberSaveable { mutableStateOf(false) }
     var toolChoice by rememberSaveable { mutableStateOf<String?>(null) } // a Tool name from the "Pro tebe" page
+    // Predictive back (default from Android 16): on "Chvilka pro tebe", back returns to the orb instead of leaving the app.
+    BackHandler(enabled = pager.currentPage == 1) { scope.launch { pager.animateScrollToPage(0) } }
 
     HorizontalPager(state = pager, modifier = modifier.fillMaxSize(), verticalAlignment = Alignment.Top) { page ->
         if (page == 1) {

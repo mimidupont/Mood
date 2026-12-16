@@ -169,5 +169,25 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   shrinks to fit, the pills are always one row of three equal slots, `FitText` picks its size in one pass and keeps
   its height). Before, 2 vs 3 pills or a wrapped phrase changed the leftover height and the orb jumped.
 
+## v1.7 - launch prep
+- **Target API 36** (T1, versionName 1.7 / versionCode 5). `compileSdk = 36`, `targetSdk = 36`, minSdk stays 26.
+  Toolchain: AGP 9.5.3, Gradle 9.9.4 (the Gradle wrapper, `gradlew` / `gradlew.bat`, is now in the repo), Kotlin 2.5.0
+  (AGP 9 compiles Kotlin itself, so the `kotlin-android` plugin is no longer applied in `app/`), Compose compiler plugin
+  2.5.0, KSP 2.3.15. Libraries: Compose BOM 2026.06.01 (UI 1.11.4, Material3 1.4.0), activity-compose 1.13.0,
+  core-ktx 1.18.0, lifecycle 2.10.0, Room 2.8.5, WorkManager 2.12.0. These are the newest stable versions that still
+  compile against API 36: Compose 1.12+, core 1.19+ and lifecycle-runtime-compose 2.11+ require `compileSdk = 37`.
+  Moving to 37 later changes nothing at runtime (the target stays 36), it only unlocks those updates.
+- Android 16 checks: the app was already edge-to-edge (`enableEdgeToEdge`, Scaffold insets, `safeDrawingPadding` in the
+  full-screen dialogs and onboarding). Predictive back is on by default: on "Chvilka pro tebe" back now returns to the
+  orb instead of leaving the app (`BackHandler` in `HomeScreen.kt`); sheets and dialogs close on back as before.
+  No orientation or resizability locks exist in the manifest, so large screens are unaffected by the new rule.
+- Merged release manifest: same permissions as v1.6 (POST_NOTIFICATIONS; WorkManager's WAKE_LOCK, ACCESS_NETWORK_STATE,
+  RECEIVE_BOOT_COMPLETED, FOREGROUND_SERVICE; core's DYNAMIC_RECEIVER_NOT_EXPORTED). Still no INTERNET.
+- Deprecations fixed: `quadraticBezierTo` -> `quadraticTo` (`Mascot.kt`, same curve), an unused `runCatching` result
+  (`Recap.kt`).
+- NOT done: running the release APK on API 36 and API 26-28 emulators (no emulator images on the build machine), so
+  the insets, predictive back, landscape/tablet layouts and the reminder have only been checked in code. Known in
+  landscape: Obloha pads only the status bar, so a side navigation bar can cover its edge (scope freeze, not changed).
+
 ## Next steps
 Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, an app icon.

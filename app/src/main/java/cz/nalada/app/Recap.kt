@@ -230,7 +230,8 @@ fun RecapDialog(recap: MonthRecap, monthTitle: String, onDismiss: () -> Unit) {
                     val img = image ?: return@Button
                     sharing = true
                     scope.launch {
-                        runCatching { shareRecap(ctx, img, chooser) }
+                        // a failed share (no share target, disk full) just re-enables the button
+                        val _ = runCatching { shareRecap(ctx, img, chooser) }
                         sharing = false
                     }
                 },
