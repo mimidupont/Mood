@@ -80,7 +80,8 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             OrbPicker(
                 point = point,
                 onPointChange = { p ->
-                    if (MoodBlend.top3(p).first().mood != shares.first().mood) {
+                    // a light tick whenever the named shade or the intensity changes, so small moves are felt too
+                    if (Shade.of(p) != Shade.of(point) || Intensity.of(p) != Intensity.of(point)) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     }
                     touched = true
@@ -100,7 +101,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
         )
-        MoodPills(shares)
+        MoodReadout(point)
 
         TextButton(
             onClick = { showDetails = true },

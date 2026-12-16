@@ -113,5 +113,17 @@ Czech by default, Slovak when the phone language is Slovak.
   on a softer spring. Per-mood tuning is in `motionOf(Mood)`.
 - With the phone's animations off, the mascot holds still (the face still follows the orb).
 
+## v1.4 - more granularity on the orb (gradient unchanged)
+- **Intensity** from the distance to the centre: centre = mild, a mood's own spot = moderate, rim = strong
+  (`Intensity` in `MoodBlend.kt`, thresholds `MODERATE_FROM` / `STRONG_FROM`). Shown as 1-3 dots under the name.
+  Faint rings at the thresholds fade in on the orb only while your finger is on it.
+- **Named shades**: the orb is read as 12 equal 30-degree slices around the centre (each mood, then the blend with its
+  neighbour: Spokojenost, Uvolnění, Sklíčenost, Bezradnost, Napětí, Zápal) plus "Smíšené pocity" in the middle
+  (`Shade`, tuning `PURE_HALF_DEG`, `MIXED_BELOW`). Names live in `strings.xml` (shade_*) - adjust the wording freely.
+- One readout (`MoodReadout`: name, intensity, pills) on Dnes, Kalendář, the star card and the onboarding demo.
+  TalkBack reads the name and intensity too. A light haptic tick on every change of shade or intensity.
+- The mascot moves less near the centre and more at the rim (a mood's own spot moves exactly as before).
+- No database change: both values come from the x/y every entry already has, so past days get them too.
+
 ## Next steps
 Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, an app icon.

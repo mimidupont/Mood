@@ -74,7 +74,8 @@ fun Mascot(point: OrbPoint, modifier: Modifier = Modifier) {
                 // Clamp the step so a long pause (app in background) does not make the animation jump.
                 val dt = ((now - last) / 1e9f).coerceIn(0f, 0.05f)
                 last = now
-                anim.step(dt, motionOf(MoodBlend.weights(OrbPoint(ax.value, ay.value), FACE_SHARPNESS)))
+                val p = OrbPoint(ax.value, ay.value)
+                anim.step(dt, motionOf(MoodBlend.weights(p, FACE_SHARPNESS)).withIntensity(Intensity.amount(p)))
             }
         }
     }
@@ -151,6 +152,16 @@ internal fun motionOf(w: FloatArray): Motion {
         avg { it.speed }, avg { it.bob }, avg { it.breathe }, avg { it.sway }, avg { it.sink },
         avg { it.tremble }, avg { it.puff }, avg { it.leafWiggle }, avg { it.blinkEvery }, avg { it.blinkLen },
     )
+}
+
+/**
+ * Intensity (0 = orb centre, 1 = rim) scales how much the mascot moves: quiet and small near the centre, livelier at
+ * the rim. A mood's own anchor (0.6) is left almost exactly as tuned in [motionOf].
+ */
+internal fun Motion.withIntensity(amount: Float): Motion {
+    val k = 0.46f + 0.9f * amount.coerceIn(0f, 1f)
+    val pace = 0.85f + 0.25f * amount.coerceIn(0f, 1f)
+    return Motion(speed * pace, bob * k, breathe * k, sway * k, sink * k, tremble * k, puff * k, leafWiggle * k, blinkEvery, blinkLen)
 }
 
 /** Eases every motion value toward [target] with time constant [tau] seconds (frame-rate independent). */

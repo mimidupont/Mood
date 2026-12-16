@@ -153,7 +153,7 @@ private fun OrbDemoPage() {
         Spacer(Modifier.height(24.dp))
         OrbPicker(point, { p -> x = p.x; y = p.y }, Modifier.fillMaxWidth(0.6f).widthIn(max = 220.dp))
         Spacer(Modifier.height(20.dp))
-        MoodPills(MoodBlend.top3(point))
+        MoodReadout(point)
     }
 }
 

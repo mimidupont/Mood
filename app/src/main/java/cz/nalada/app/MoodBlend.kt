@@ -2,6 +2,8 @@ package cz.nalada.app
 
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
+import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.exp
 import kotlin.math.hypot
 
@@ -71,5 +73,77 @@ object MoodBlend {
         val pct = weighted.map { (it.second / sum * 100).toInt() }.toMutableList()
         pct[0] += 100 - pct.sum() // fix rounding drift on the dominant mood
         return weighted.mapIndexed { i, (m, _) -> MoodShare(m, pct[i]) }
+    }
+}
+
+// ---- Granularity: intensity (distance from the centre) and named shades (blends of two neighbouring moods) ----
+
+/**
+ * How strongly a feeling is felt, read from the distance to the orb's centre: the centre is a mild, mixed day, the rim is
+ * intense. The mood anchors sit at 0.6, so a mood's own spot reads as moderate. No data change: x/y are already stored.
+ */
+enum class Intensity(@StringRes val label: Int, val dots: Int) {
+    MILD(R.string.intensity_mild, 1),
+    MODERATE(R.string.intensity_moderate, 2),
+    STRONG(R.string.intensity_strong, 3);
+
+    companion object {
+        const val MODERATE_FROM = 0.4f
+        const val STRONG_FROM = 0.75f
+
+        /** 0 at the centre, 1 on the rim. */
+        fun amount(p: OrbPoint): Float = (hypot(p.x - 0.5f, p.y - 0.5f) / 0.5f).coerceIn(0f, 1f)
+
+        fun of(p: OrbPoint): Intensity = amount(p).let {
+            when {
+                it < MODERATE_FROM -> MILD
+                it < STRONG_FROM -> MODERATE
+                else -> STRONG
+            }
+        }
+    }
+}
+
+/**
+ * A named spot on the orb, by its angle around the centre: the six moods, the six blends of two NEIGHBOURING moods
+ * (they sit 60 deg apart around the orb in [Mood.entries] order, JOY-CALM-TIRED-SAD-ANXIOUS-ANGRY-JOY), and an even mix
+ * at the centre. Angles keep every slice the same width all the way to the rim.
+ * Order matters: blend i joins mood i and mood i+1.
+ */
+enum class Shade(@StringRes val label: Int) {
+    JOY(R.string.mood_joy), CALM(R.string.mood_calm), TIRED(R.string.mood_tired),
+    SAD(R.string.mood_sad), ANXIOUS(R.string.mood_anxious), ANGRY(R.string.mood_angry),
+    JOY_CALM(R.string.shade_joy_calm), CALM_TIRED(R.string.shade_calm_tired), TIRED_SAD(R.string.shade_tired_sad),
+    SAD_ANXIOUS(R.string.shade_sad_anxious), ANXIOUS_ANGRY(R.string.shade_anxious_angry), ANGRY_JOY(R.string.shade_angry_joy),
+    MIXED(R.string.shade_mixed);
+
+    companion object {
+        /** Half-width (degrees) of a pure mood's slice around its anchor. The moods sit 60 deg apart, so 15 gives
+         *  12 equal 30 deg slices: each mood, then the blend with its neighbour. Raise it for wider pure moods. */
+        const val PURE_HALF_DEG = 15f
+        /** Closer to the centre than this ([Intensity.amount]) is an even mix of everything. */
+        const val MIXED_BELOW = 0.18f
+
+        /** Angle around the orb's centre in degrees, counter-clockwise from the right (screen y points down). */
+        fun angleOf(x: Float, y: Float): Float = Math.toDegrees(atan2(-(y - 0.5f), x - 0.5f).toDouble()).toFloat()
+
+        private fun angularDistance(a: Float, b: Float): Float {
+            val d = abs(a - b) % 360f
+            return if (d > 180f) 360f - d else d
+        }
+
+        fun of(p: OrbPoint): Shade {
+            if (Intensity.amount(p) < MIXED_BELOW) return MIXED
+            val a = angleOf(p.x, p.y)
+            val d = Mood.entries.map { angularDistance(a, angleOf(it.ax, it.ay)) }
+            val i = d.indices.minBy { d[it] }
+            if (d[i] <= PURE_HALF_DEG) return entries[i]
+            val n = Mood.entries.size
+            val prev = (i + n - 1) % n
+            val next = (i + 1) % n
+            val j = if (d[prev] < d[next]) prev else next
+            val first = if ((i + 1) % n == j) i else j // blend i joins mood i and mood i+1 around the ring
+            return entries[n + first]
+        }
     }
 }
