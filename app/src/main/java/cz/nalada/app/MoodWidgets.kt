@@ -21,11 +21,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,28 +69,48 @@ fun SoftCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MoodPills(shares: List<MoodShare>, modifier: Modifier = Modifier, compact: Boolean = false) {
+    val shown = shares.filter { it.percent > 0 }
+    if (compact) {
+        // Always exactly one row of equal slots, whatever the names and however many pills: the height never changes,
+        // so the orb above (which gets the space that is left) never jumps while you drag.
+        BoxWithConstraints(modifier.fillMaxWidth()) {
+            val gap = 6.dp
+            val slot = (maxWidth - gap * 2) / 3
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally)) {
+                shown.forEach { MoodPill(it, compact = true, modifier = Modifier.width(slot)) }
+            }
+        }
+        return
+    }
     FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        shares.filter { it.percent > 0 }.forEach { s ->
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = Color.White,
-                border = BorderStroke(2.dp, s.mood.color),
-            ) {
-                Row(
-                    Modifier.height(if (compact) 30.dp else 36.dp).padding(horizontal = if (compact) 8.dp else 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(if (compact) 10.dp else 14.dp).clip(CircleShape).background(s.mood.color))
-                    Spacer(Modifier.width(if (compact) 5.dp else 8.dp))
-                    Text(
-                        "${stringResource(s.mood.label)} ${s.percent} %",
-                        fontSize = if (compact) 12.sp else 13.sp, fontWeight = FontWeight.Medium, color = Ink,
-                    )
-                }
+        shown.forEach { MoodPill(it, compact = false) }
+    }
+}
+
+@Composable
+private fun MoodPill(s: MoodShare, compact: Boolean, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        color = Color.White,
+        border = BorderStroke(2.dp, s.mood.color),
+    ) {
+        Row(
+            Modifier.height(if (compact) 30.dp else 36.dp).padding(horizontal = if (compact) 8.dp else 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Box(Modifier.size(if (compact) 10.dp else 14.dp).clip(CircleShape).background(s.mood.color))
+            Spacer(Modifier.width(if (compact) 5.dp else 8.dp))
+            val label = "${stringResource(s.mood.label)} ${s.percent} %"
+            if (compact) {
+                FitText(label, maxSize = 12.sp, minSize = 9.sp, fontWeight = FontWeight.Medium, color = Ink)
+            } else {
+                Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Ink)
             }
         }
     }
@@ -145,7 +169,8 @@ fun MoodThumb(point: OrbPoint, modifier: Modifier = Modifier) {
 
 /**
  * One line of text that shrinks (down to [minSize]) instead of wrapping, e.g. "Nastavení" in a five-tab bar on a narrow
- * phone. Measures first and only draws once the size fits, so there is no flash of a too-big label.
+ * phone. The size is found in one measuring pass, so text that changes while dragging never flickers. Its height does
+ * not depend on the chosen size (it is always the height at [maxSize]), so nothing around it moves.
  */
 @Composable
 fun FitText(
@@ -154,18 +179,30 @@ fun FitText(
     maxSize: TextUnit = 12.sp,
     minSize: TextUnit = 9.sp,
     fontWeight: FontWeight? = null,
+    color: Color = Color.Unspecified,
+    textAlign: TextAlign? = null,
 ) {
-    var size by remember(text) { mutableStateOf(maxSize) }
-    var ready by remember(text) { mutableStateOf(false) }
-    Text(
-        text,
-        modifier = modifier.drawWithContent { if (ready) drawContent() },
-        fontSize = size,
-        fontWeight = fontWeight,
-        maxLines = 1,
-        softWrap = false,
-        onTextLayout = { r ->
-            if (r.didOverflowWidth && size.value > minSize.value) size = (size.value - 0.5f).sp else ready = true
-        },
-    )
+    val measurer = rememberTextMeasurer()
+    val base = LocalTextStyle.current.merge(TextStyle(fontWeight = fontWeight))
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val maxPx = constraints.maxWidth
+        fun styleAt(sp: Float) = base.merge(TextStyle(fontSize = sp.sp, lineHeight = (sp * 1.3f).sp))
+        var sp = maxSize.value
+        if (constraints.hasBoundedWidth) {
+            while (sp > minSize.value &&
+                measurer.measure(text, styleAt(sp), maxLines = 1, softWrap = false).size.width > maxPx
+            ) sp -= 0.5f
+        }
+        val fullHeight = with(LocalDensity.current) { (maxSize.value * 1.3f).sp.toDp() }
+        Text(
+            text,
+            style = styleAt(sp),
+            color = color,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = textAlign,
+            modifier = Modifier.heightIn(min = fullHeight).wrapContentHeight(Alignment.CenterVertically),
+        )
+    }
 }

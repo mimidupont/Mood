@@ -155,6 +155,9 @@ Czech by default, Slovak when the phone language is Slovak.
 - Bigger orb: the header is one line (24 sp title, 64 dp mascot), the readout pills are compact (one row on most
   phones), and "Poznámka a souvislosti" shares a row with "Pro tebe ›". The orb box spans the full screen width so
   only its soft glow reaches the edges. On a 392 x 740 dp screen the orb grew from about 220 to 306 dp.
+- The orb no longer changes size while dragging: everything under it has a fixed height (the phrase is one line that
+  shrinks to fit, the pills are always one row of three equal slots, `FitText` picks its size in one pass and keeps
+  its height). Before, 2 vs 3 pills or a wrapped phrase changed the leftover height and the orb jumped.
 
 ## Next steps
 Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, an app icon.
