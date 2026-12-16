@@ -88,10 +88,11 @@
     <string name="show_intro">Zobrazit úvod</string>
     <string name="privacy_promise">Tvoje záznamy zůstávají jen v tomto telefonu. Aplikace nemá přístup k internetu, nic neposílá na žádný server a data nikomu neprodáváme.</string>
     <string name="tab_sky">Obloha</string>
-    <string name="sky_hint">Táhni po obloze, dvěma prsty přibliž. Klepni na hvězdu.</string>
-    <string name="sky_legend">Větší hvězdy mají poznámku nebo souvislosti. Čáry spojují dny po sobě.</string>
+    <string name="sky_hint">Táhni a otáčej oblohou, dvěma prsty přibliž. Klepni na hvězdu.</string>
+    <string name="sky_legend">Větší hvězdy mají poznámku nebo souvislosti. Čáry spojují dny po sobě, slabé linky značí začátek měsíce.</string>
     <string name="sky_empty">Tvoje obloha je zatím prázdná. Každý uložený orb se tu rozsvítí jako hvězda.</string>
-    <string name="sky_desc">Noční obloha. Počet hvězd: %1$d</string>
+    <string name="sky_desc">Planetárium. Počet hvězd: %1$d</string>
     <string name="prev_star">Předchozí hvězda</string>
     <string name="next_star">Další hvězda</string>
+    <string name="sky_newest">Nejnovější</string>
 </resources>

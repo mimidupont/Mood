@@ -83,5 +83,26 @@ Czech by default, Slovak when the phone language is Slovak.
 - Month ticks along the bottom, slow twinkle (off when the phone's animations are off), drifting background stars.
 - Debug build: "generate sample data" on Vzorce gives you 29 days of stars to fly through.
 
+## v1.2 - planetarium (Obloha tab)
+- The night sky is now a planetarium dome: a half-circle dome in a darkened hall, a landscape silhouette with a soft
+  horizon glow, a Milky Way band, a faint star-chart grid and a vignette where the dome falls off into the dark.
+- The flat timeline is wrapped around a celestial pole below the horizon (`DomeProjection` in `SkyModel.kt`), so stars
+  rise on the left, culminate in the middle and set behind the hills on the right; dragging turns the sky like a
+  planetarium projector. Each month start is a faint meridian line with its name along the horizon (year on the first
+  label and on every January).
+- Opening the tab dims the "house lights" (the dome fades from lit to night) and the stars come up; an occasional meteor
+  crosses the sky. All of this, and the twinkle, is off when the phone's animations are off.
+- The selected star gets the green presenter's pointer arrow and its date; long notes scroll inside the star card.
+- The status bar and the bottom navigation turn dark while the planetarium is open.
+- Tuning: `DomeProjection.POLE_BELOW` (smaller = stronger dome curve), `GroundHeight`, colours at the top of `SkyScreen.kt`.
+
+## v1.2 - review fixes
+- Android 12+: `allowBackup="false"` does not stop device-to-device transfer, which broke the "everything stays on this
+  phone" promise. `res/xml/data_extraction_rules.xml` now excludes all data from cloud backup and device transfer.
+- Build outputs (`app/build`, `.gradle`), `local.properties` and per-user `.idea` files are no longer in git (`.gitignore`
+  added). Android Studio regenerates them; `local.properties` is re-created on the next sync.
+- The sky's frame clock no longer runs when animations are off (it used to redraw 60x per second for nothing).
+- versionName 1.2 / versionCode 2 (it still said 0.8).
+
 ## Next steps
-Notes and triggers per entry, reminders (WorkManager), onboarding, backup/export.
+Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, an app icon.

@@ -1,10 +1,15 @@
 package cz.nalada.app
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -89,4 +94,53 @@ fun clampCamera(c: Camera, w: Float, h: Float, minX: Float, maxX: Float): Camera
     val ox = c.ox.coerceIn(w / 2f - maxX * s - margin, w / 2f - minX * s + margin)
     val oy = if (s >= 1f) c.oy.coerceIn(h * (1f - s), 0f) else h * (1f - s) / 2f
     return Camera(s, ox, oy)
+}
+
+/**
+ * Planetarium dome. The camera still works on a flat strip (x = time), and this projection wraps that strip around a
+ * celestial pole that sits below the screen: lines of equal height become concentric arcs, so stars rise on the left,
+ * culminate in the middle and set on the right, and dragging turns the whole sky like a planetarium projector.
+ *
+ * The vertical centre line is left unchanged ([project] of (w/2, y) is (w/2, y)), so centring a star on the flat strip
+ * also centres it on the dome. Arc length at [REF_HEIGHT] equals the flat distance, so stars keep their spacing there.
+ */
+class DomeProjection(val w: Float, val h: Float) {
+    val cx = w / 2f
+    /** Screen y of the celestial pole, [POLE_BELOW] screen widths under the bottom edge. Larger = flatter arcs. */
+    val poleY = h + w * POLE_BELOW
+    private val refR = poleY - h * REF_HEIGHT
+
+    /** Rotation angle (radians, 0 = on the meridian) of a flat x. */
+    fun angle(fx: Float): Float = (fx - cx) / refR
+
+    /** Distance from the pole of a flat y. */
+    fun radius(fy: Float): Float = poleY - fy
+
+    fun project(fx: Float, fy: Float): Offset {
+        val a = angle(fx)
+        val r = radius(fy)
+        return Offset(cx + r * sin(a), poleY - r * cos(a))
+    }
+
+    fun project(p: Offset): Offset = project(p.x, p.y)
+
+    /** Inverse of [project] for points above the pole (everything on screen). */
+    fun unproject(p: Offset): Offset {
+        val dx = p.x - cx
+        val dy = poleY - p.y
+        return Offset(cx + atan2(dx, dy) * refR, poleY - hypot(dx, dy))
+    }
+
+    /** True when a flat point lands on the visible half of the dome (not behind the pole, not past the sides). */
+    fun isFront(fx: Float, fy: Float): Boolean = abs(angle(fx)) < MAX_ANGLE && radius(fy) > 0f
+
+    /** 1 on most of the dome, fading to 0 as a point turns toward the back ([MAX_ANGLE]), so nothing pops in or out. */
+    fun edgeFade(fx: Float, limit: Float = MAX_ANGLE): Float = ((limit - abs(angle(fx))) / FADE).coerceIn(0f, 1f)
+
+    companion object {
+        const val REF_HEIGHT = 0.45f
+        const val POLE_BELOW = 0.55f
+        const val MAX_ANGLE = 1.2f
+        const val FADE = 0.3f
+    }
 }

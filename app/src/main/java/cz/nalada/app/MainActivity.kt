@@ -18,6 +18,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +31,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.util.Locale
+
+private const val SKY_TAB = 3
 
 class MainActivity : ComponentActivity() {
     private val vm: MoodViewModel by viewModels()
@@ -51,13 +54,16 @@ class MainActivity : ComponentActivity() {
         if (changed) recreate()
     }
 
+    /** Light screens get dark system-bar icons (even in the phone's dark mode); the planetarium gets light ones. */
+    private fun setSystemBars(dark: Boolean) {
+        val t = android.graphics.Color.TRANSPARENT
+        val style = if (dark) SystemBarStyle.dark(t) else SystemBarStyle.light(t, t)
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The app is always light, so keep the system bar icons dark even when the phone is in dark mode.
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-        )
+        setSystemBars(dark = false)
         PrivacyPrefs.apply(window, PrivacyPrefs.secure(this))
         ReminderScheduler.sync(applicationContext)
         setContent {
@@ -81,23 +87,28 @@ class MainActivity : ComponentActivity() {
 
                 var tab by rememberSaveable { mutableIntStateOf(0) }
                 val tabs = listOf(R.string.tab_today, R.string.tab_calendar, R.string.tab_insights, R.string.tab_sky, R.string.tab_settings)
+                // The sky tab is a darkened planetarium: dark bars, light system icons.
+                val dark = tab == SKY_TAB
+                LaunchedEffect(dark) { setSystemBars(dark) }
+                val accent = if (dark) Color(0xFF9CF2B5) else Indigo
+                val idle = if (dark) Color(0xFF8B86B8) else Muted
                 Scaffold(
                     modifier = Modifier.background(AppGradient),
                     containerColor = Color.Transparent,
                     bottomBar = {
-                        NavigationBar(containerColor = Color.White.copy(alpha = 0.92f)) {
+                        NavigationBar(containerColor = if (dark) PlanetariumHall else Color.White.copy(alpha = 0.92f)) {
                             tabs.forEachIndexed { i, label ->
                                 NavigationBarItem(
                                     selected = tab == i,
                                     onClick = { tab = i },
                                     icon = {
-                                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (tab == i) Indigo else Muted))
+                                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (tab == i) accent else idle))
                                     },
                                     label = { Text(stringResource(label)) },
                                     colors = NavigationBarItemDefaults.colors(
-                                        selectedTextColor = Indigo,
-                                        unselectedTextColor = Muted,
-                                        indicatorColor = Color(0xFFE9E6FB),
+                                        selectedTextColor = accent,
+                                        unselectedTextColor = idle,
+                                        indicatorColor = if (dark) Color(0xFF1C1940) else Color(0xFFE9E6FB),
                                     ),
                                 )
                             }
@@ -109,7 +120,8 @@ class MainActivity : ComponentActivity() {
                         0 -> HomeScreen(vm, m)
                         1 -> CalendarScreen(vm, m)
                         2 -> InsightsScreen(vm, m)
-                        3 -> SkyScreen(vm, m)
+                        // full-bleed under the status bar; the screen pads itself below it
+                        SKY_TAB -> SkyScreen(vm, Modifier.padding(bottom = pad.calculateBottomPadding()))
                         else -> SettingsScreen(
                             current = Locale.getDefault().language,
                             onLanguage = ::changeLanguage,
