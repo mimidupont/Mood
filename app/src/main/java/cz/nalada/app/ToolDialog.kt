@@ -66,13 +66,13 @@ import androidx.compose.ui.window.DialogProperties
 private enum class ToolPhase { INTRO, RUNNING, DONE }
 
 /**
- * A guided minute. Starts on the tool that fits [point]'s shade; the others are one tap away.
+ * A guided minute. Starts on [initial] (by default the tool that fits [point]'s shade); the others are one tap away.
  * [onAddToNote] receives the text from the savouring tool's last screen (appended to today's draft note).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ToolDialog(point: OrbPoint, onDismiss: () -> Unit, onAddToNote: (String) -> Unit) {
-    var toolName by rememberSaveable { mutableStateOf(Tool.forShade(Shade.of(point)).name) }
+fun ToolDialog(point: OrbPoint, onDismiss: () -> Unit, onAddToNote: (String) -> Unit, initial: Tool = Tool.forShade(Shade.of(point))) {
+    var toolName by rememberSaveable { mutableStateOf(initial.name) }
     val tool = Tool.valueOf(toolName)
     var phase by rememberSaveable { mutableStateOf(ToolPhase.INTRO) }
 

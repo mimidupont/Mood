@@ -144,5 +144,14 @@ Czech by default, Slovak when the phone language is Slovak.
   the orb on Dnes sizes itself to the free space so its glow no longer runs over the text (`ORB_GLOW`).
 - No database schema change (only a COUNT query).
 
+## v1.6 - calmer Dnes
+- The orb is the centre of Dnes again: it takes all the free space (up to 300 dp). Removed the "Nálada dnes" label and
+  the side-by-side link row; only "Poznámka a souvislosti" and the save button remain under the readout.
+- **Chvilka pro tebe**, a second page of Dnes (no new tab), reached by swiping left - but only once today is saved.
+  It holds the 60-second tool suggested for today's shade (others as chips) and "Potřebuješ s někým mluvit?" with the
+  crisis lines. After saving, a quiet "Chvilka pro tebe ›" link with page dots appears under the save button (also
+  the way in for TalkBack). Dragging on the orb never turns the page (`ForYouPage.kt`, `HomeScreen.kt`).
+- Crisis lines stay available on Vzorce at any time, saved or not.
+
 ## Next steps
 Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, an app icon.

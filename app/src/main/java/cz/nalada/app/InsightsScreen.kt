@@ -160,7 +160,7 @@ private fun DayBar(label: String, fullName: String, entry: MoodEntry?) {
 }
 
 @Composable
-private fun HelpDialog(onDismiss: () -> Unit) {
+internal fun HelpDialog(onDismiss: () -> Unit) {
     val uri = LocalUriHandler.current
     AlertDialog(
         onDismissRequest = onDismiss,

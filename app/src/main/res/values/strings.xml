@@ -5,7 +5,6 @@
     <string name="how_do_you_feel">Jak se dnes cítíš?</string>
     <string name="drag_hint">Táhni prstem po orbu a najdi svůj odstín.</string>
     <string name="orb_description">Orb nálady. Táhni prstem pro výběr nálady.</string>
-    <string name="mood_today">Nálada dnes</string>
     <string name="save_orb">Uložit dnešní orb</string>
     <string name="mood_joy">Radost</string>
     <string name="mood_calm">Klid</string>
@@ -156,7 +155,12 @@
     <string name="widget_saved">Dnešek je zaznamenaný ✓</string>
 
     <!-- 60-second tools -->
-    <string name="tool_button">60 s pro tebe</string>
+    <string name="for_you_hint">Chvilka pro tebe</string>
+    <string name="for_you_title">Chvilka pro tebe</string>
+    <string name="for_you_today">Pro dnešní odstín: %1$s</string>
+    <string name="for_you_more">Další chvilky</string>
+    <string name="tool_minute">1 minuta</string>
+    <string name="back_to_orb">Zpět na orb</string>
     <string name="tool_start">Začít</string>
     <string name="tool_stop">Ukončit</string>
     <string name="tool_or_try">Nebo zkus:</string>
