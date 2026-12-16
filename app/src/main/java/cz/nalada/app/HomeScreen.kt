@@ -139,10 +139,12 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 )
             }
 
-            Text(
+            // Everything below the orb keeps a fixed height (one line here, one row of pills in the readout), so the
+            // orb, which gets the space that is left, never changes size while you drag.
+            FitText(
                 if (touched || hasSaved) stringResource(shares.first().mood.phrase) else stringResource(R.string.drag_hint),
-                fontSize = 14.sp, lineHeight = 20.sp, color = Muted,
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                maxSize = 14.sp, minSize = 11.sp, color = Muted, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
             )
             MoodReadout(point, compact = true)
 
