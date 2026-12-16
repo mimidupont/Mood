@@ -138,6 +138,10 @@ Czech by default, Slovak when the phone language is Slovak.
 - **60 s pro tebe** on Dnes: a guided minute picked by the current shade - Pomalý dech (anxious, mixed), Vytřepat to
   (angry), 5-4-3-2-1 (sad), Protáhnout se (tired, calm), Vychutnat si to (joy; can add the moment to today's note).
   The orb paces the steps, a soft haptic tick marks each new step, the screen stays on. Other tools one tap away (`Tools.kt`).
+- Onboarding has a 4th page (before privacy): meet the companion, name it, tap it to preview how it grows, and
+  where to find and dress it later.
+- Fixes: tab labels shrink to fit on one line ("Nastavení"/"Nastavenia" wrapped on narrow phones, `FitText`);
+  the orb on Dnes sizes itself to the free space so its glow no longer runs over the text (`ORB_GLOW`).
 - No database schema change (only a COUNT query).
 
 ## Next steps

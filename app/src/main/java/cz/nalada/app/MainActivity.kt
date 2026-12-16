@@ -85,7 +85,8 @@ class MainActivity : ComponentActivity() {
                     return@MaterialTheme
                 }
                 if (!onboarded) {
-                    OnboardingScreen {
+                    OnboardingScreen(vm.companion.value.name) { name ->
+                        if (name.isNotBlank() && name.trim() != vm.companion.value.name) vm.setCompanionName(name)
                         OnboardingPrefs.setDone(this@MainActivity, true)
                         onboarded = true
                     }
@@ -114,7 +115,7 @@ class MainActivity : ComponentActivity() {
                                     icon = {
                                         Box(Modifier.size(8.dp).clip(CircleShape).background(if (tab == i) accent else idle))
                                     },
-                                    label = { Text(stringResource(label)) },
+                                    label = { FitText(stringResource(label)) },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedTextColor = accent,
                                         unselectedTextColor = idle,

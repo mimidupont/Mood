@@ -79,6 +79,12 @@
     <string name="ob1_body">Každý deň si na chvíľku všimni, ako sa cítiš. Bez hodnotenia, bez tlaku.</string>
     <string name="ob2_title">Nájdi svoj odtieň</string>
     <string name="ob2_body">Ťahaj prstom po orbe. Farby sa prelínajú, pretože pocity sa väčšinou tiež miešajú.</string>
+    <string name="ob_companion_title">Toto je %1$s</string>
+    <string name="ob_companion_name">Ako sa bude volať?</string>
+    <string name="ob_companion_tap">Ťukni a uvidíš, ako porastie</string>
+    <string name="ob_companion_s1">Nájdeš ho na obrazovke Dnes vpravo hore. Ťuknutím otvoríš jeho kartu.</string>
+    <string name="ob_companion_s2">S každým zaznamenaným dňom mu kúsok podrastie rastlinka. Žiadne série – nikdy nezvädne.</string>
+    <string name="ob_companion_s3">Na jeho karte mu zmeníš meno a vyberieš doplnok. Nové doplnky sa odomykajú postupne.</string>
     <string name="ob3_title">Tvoje dáta patria len tebe</string>
     <string name="ob3_p1">Všetko ostáva len v tomto telefóne.</string>
     <string name="ob3_p2">Žiadny server, žiadny účet. Aplikácia nemá ani prístup na internet.</string>

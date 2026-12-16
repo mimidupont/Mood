@@ -45,6 +45,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.text.input.ImeAction
 import kotlinx.coroutines.launch
 
 object OnboardingPrefs {
@@ -57,11 +66,15 @@ object OnboardingPrefs {
     }
 }
 
-private const val PAGES = 3
+private const val PAGES = 4
 
-/** Three short pages: what the app is, how the orb works (with a live demo), and what happens to the data. */
+/**
+ * Four short pages: what the app is, how the orb works (live demo), meet and name the companion (live demo), and what
+ * happens to the data. [onFinish] gets the companion's name as typed (blank = keep the default).
+ */
 @Composable
-fun OnboardingScreen(onFinish: () -> Unit) {
+fun OnboardingScreen(companionName: String, onFinish: (name: String) -> Unit) {
+    var name by rememberSaveable { mutableStateOf(companionName) }
     val pager = rememberPagerState { PAGES }
     val scope = rememberCoroutineScope()
     val page = pager.currentPage
@@ -84,6 +97,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
             when (p) {
                 0 -> WelcomePage()
                 1 -> OrbDemoPage()
+                2 -> CompanionPage(name) { name = it.take(CompanionPrefs.NAME_MAX) }
                 else -> PrivacyPage()
             }
         }
@@ -103,7 +117,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
         }
 
         Button(
-            onClick = { if (last) onFinish() else scope.launch { pager.animateScrollToPage(page + 1) } },
+            onClick = { if (last) onFinish(name) else scope.launch { pager.animateScrollToPage(page + 1) } },
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(bottom = 8.dp),
             shape = RoundedCornerShape(26.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = Color.White),
@@ -151,9 +165,63 @@ private fun OrbDemoPage() {
         PageTitle(stringResource(R.string.ob2_title))
         PageBody(stringResource(R.string.ob2_body))
         Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(12.dp)) // room for the orb's glow
         OrbPicker(point, { p -> x = p.x; y = p.y }, Modifier.fillMaxWidth(0.6f).widthIn(max = 220.dp))
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(32.dp))
         MoodReadout(point)
+    }
+}
+
+/** The companion's own little tutorial: where it lives, how it grows, how to name and dress it. */
+@Composable
+private fun CompanionPage(name: String, onNameChange: (String) -> Unit) {
+    // Tapping previews how it will grow: each tap shows the next stage with one more accessory.
+    var preview by rememberSaveable { mutableIntStateOf(0) }
+    val look = MascotLook(Growth.entries[preview], Accessory.entries[preview.coerceAtMost(Accessory.entries.lastIndex)])
+    val shown = name.ifBlank { stringResource(R.string.companion_default_name) }
+    val tapLabel = stringResource(R.string.ob_companion_tap)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Mascot(
+            Mood.JOY,
+            Modifier.size(120.dp).clickable(onClickLabel = tapLabel, role = Role.Button) { preview = (preview + 1) % Growth.entries.size },
+            look,
+        )
+        Text(
+            if (preview == 0) tapLabel else stringResource(Growth.entries[preview].label) + " · " + stringResource(look.accessory.label),
+            fontSize = 13.sp, color = Indigo, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        Spacer(Modifier.height(12.dp))
+        PageTitle(stringResource(R.string.ob_companion_title, shown))
+        OutlinedTextField(
+            value = name,
+            onValueChange = onNameChange,
+            label = { Text(stringResource(R.string.ob_companion_name)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        )
+        Spacer(Modifier.height(16.dp))
+        SoftCard {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                StepRow("1", stringResource(R.string.ob_companion_s1))
+                StepRow("2", stringResource(R.string.ob_companion_s2))
+                StepRow("3", stringResource(R.string.ob_companion_s3))
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepRow(number: String, text: String) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(24.dp).clip(CircleShape).background(Color(0xFFE9E6FB)), contentAlignment = Alignment.Center) {
+            Text(number, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2E2594))
+        }
+        Text(text, fontSize = 15.sp, lineHeight = 22.sp, color = Ink, modifier = Modifier.weight(1f))
     }
 }
 

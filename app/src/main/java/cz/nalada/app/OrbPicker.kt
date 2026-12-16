@@ -35,6 +35,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
+/** How far the breathing glow reaches, relative to the orb (1.20 x 1.05 breathing, plus a hair). Lay out with this much room. */
+const val ORB_GLOW = 1.28f
+
 /**
  * Multicolor orb. Press or drag anywhere on it to pick a mood; [onPointChange] gets a normalized point
  * that is always inside the circle.
