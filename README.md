@@ -188,6 +188,10 @@ Everything stays on the phone; the app has no internet access. Czech by default,
 - NOT done: running the release APK on API 36 and API 26-28 emulators (no emulator images on the build machine), so
   the insets, predictive back, landscape/tablet layouts and the reminder have only been checked in code. Known in
   landscape: Obloha pads only the status bar, so a side navigation bar can cover its edge (scope freeze, not changed).
+- **Save waits for the orb** (T2): on a day that is not saved yet, "Uložit dnešní orb" is disabled until the first drag
+  or TalkBack mood action (both set `orbTouched` in `HomeScreen.kt`; adding tags or a note alone does not). Before, an
+  untouched Save recorded the starting point next to Klid. Same height and place; disabled colour `SAVE_DISABLED_BG` with Muted text (about 5.2:1). Re-saving a
+  saved day works as before.
 
 ## Next steps
 Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, an app icon.

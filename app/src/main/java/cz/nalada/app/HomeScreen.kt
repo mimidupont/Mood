@@ -63,7 +63,8 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     var y by rememberSaveable(dateKey) { mutableFloatStateOf(0.36f) }
     var note by rememberSaveable(dateKey) { mutableStateOf("") }
     var triggerStr by rememberSaveable(dateKey) { mutableStateOf("") } // canonical comma-separated Trigger names
-    var touched by rememberSaveable(dateKey) { mutableStateOf(false) }
+    var touched by rememberSaveable(dateKey) { mutableStateOf(false) } // any edit today: orb, tags or note
+    var orbTouched by rememberSaveable(dateKey) { mutableStateOf(false) } // the orb itself was dragged or set by TalkBack
     var showDetails by rememberSaveable { mutableStateOf(false) }
     var showCompanion by rememberSaveable { mutableStateOf(false) }
     var showTool by rememberSaveable { mutableStateOf(false) }
@@ -136,6 +137,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         }
                         touched = true
+                        orbTouched = true
                         x = p.x; y = p.y
                     },
                     modifier = Modifier.size(side),
@@ -145,7 +147,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             // Everything below the orb keeps a fixed height (one line here, one row of pills in the readout), so the
             // orb, which gets the space that is left, never changes size while you drag.
             FitText(
-                if (touched || hasSaved) stringResource(shares.first().mood.phrase) else stringResource(R.string.drag_hint),
+                if (orbTouched || hasSaved) stringResource(shares.first().mood.phrase) else stringResource(R.string.drag_hint),
                 maxSize = 14.sp, minSize = 11.sp, color = Muted, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
             )
@@ -175,11 +177,19 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 }
             }
 
+            // On a new day the draft starts next to Klid; saving it untouched would record a calm day nobody chose.
+            // So Save waits for the first drag or TalkBack action (both set `orbTouched`; tags and a note alone do not).
+            // Re-saving today is always allowed.
             Button(
                 onClick = { vm.saveToday(point, note, triggerStr) },
+                enabled = orbTouched || hasSaved,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(26.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Indigo, contentColor = Color.White,
+                    // still readable when disabled: Muted on lavender is about 5.2:1
+                    disabledContainerColor = SAVE_DISABLED_BG, disabledContentColor = Muted,
+                ),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
             ) {
                 Text(
@@ -224,6 +234,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
 }
 
 private val PAGE_PADDING = 24.dp
+private val SAVE_DISABLED_BG = Color(0xFFE3E0F5)
 
 /** Lets this element extend [by] past the parent's horizontal padding on both sides (e.g. a glow up to the screen edges). */
 private fun Modifier.bleed(by: Dp) = layout { measurable, constraints ->
