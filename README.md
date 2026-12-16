@@ -239,6 +239,19 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   `installSplashScreen()` before `super.onCreate`. The merged release manifest has the same permissions as in T1.
 - NOT done: the optional rounded font (Nunito) — it needs the font files downloaded into `res/font/` first. Not checked
   on a device: the icon in the launcher, the themed icon, and the splash (no emulator on the build machine).
+- **Phase 1 hardening** (T8): the logic Phase 1 added sits in small pure helpers with JVM tests: `appendToNote` and
+  `detailsChanged` (`NoteTest`), `notifTextIndex` (`NotifTextTest`) and `onboardingSkipTarget` (`OnboardingTest`: Skip
+  never passes the privacy page or the reminder offer). 73 unit tests pass (59 before v1.7); a clean debug and release
+  build (R8 + resource shrinking) succeed without compiler warnings. CS and SK strings have the same 203 keys.
+- **Still to do by hand before the closed test** (no device or emulator was available to Claude Code): install the
+  release build on a real phone and on API 36 and API 26-28 emulators, then check save, tags/note (T3/T4: add a moment
+  or change tags on a saved day, kill the app, reopen), the disabled Save on a new day (T2, also with TalkBack),
+  calendar, Vzorce, Obloha, widget, share month, a 60-second tool, onboarding on a fresh install with the reminder
+  (allow and deny), a reminder at a near time, Nastavení links, the launcher and themed icon, the splash, predictive
+  back on "Chvilka pro tebe", and landscape / a tablet.
+- Build machine note: if Gradle cannot download dependencies behind an antivirus that scans HTTPS (PKIX errors), give
+  Gradle a truststore that includes the antivirus root certificate (`-Djavax.net.ssl.trustStore=...`); nothing about
+  this is stored in the repo.
 
 ## Next steps
 Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, the final icon artwork.

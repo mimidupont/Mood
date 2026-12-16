@@ -72,9 +72,19 @@ object OnboardingPrefs {
     }
 }
 
-private const val PAGES = 5
-private const val PRIVACY_PAGE = 3
-private const val REMINDER_PAGE = 4 // always the last page
+internal const val PAGES = 5
+internal const val PRIVACY_PAGE = 3
+internal const val REMINDER_PAGE = 4 // always the last page
+
+/**
+ * Where "Přeskočit" leads from [page]: first to the privacy page (the one page everybody should see), from there to the
+ * reminder offer, which is never skipped either. Null on the last page (no Skip button there).
+ */
+internal fun onboardingSkipTarget(page: Int): Int? = when {
+    page < PRIVACY_PAGE -> PRIVACY_PAGE
+    page < REMINDER_PAGE -> REMINDER_PAGE
+    else -> null
+}
 
 /**
  * Five short pages: what the app is, how the orb works (live demo), meet and name the companion (live demo), what
@@ -119,10 +129,8 @@ fun OnboardingScreen(companionName: String, onFinish: (name: String) -> Unit) {
 
     Column(Modifier.fillMaxSize().background(AppGradient).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            if (!last) {
-                // Skipping jumps to the privacy page, the one page everybody should see; from there it goes on to the
-                // reminder offer, which is never skipped either.
-                val target = if (page < PRIVACY_PAGE) PRIVACY_PAGE else REMINDER_PAGE
+            val target = onboardingSkipTarget(page)
+            if (target != null) {
                 TextButton(onClick = { scope.launch { pager.animateScrollToPage(target) } }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.skip), color = Muted, fontSize = 14.sp)
                 }
