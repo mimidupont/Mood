@@ -64,11 +64,11 @@ fun SoftCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 /** The "Nálada dnes" pill row: top 3 moods with percentages. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MoodPills(shares: List<MoodShare>, modifier: Modifier = Modifier) {
+fun MoodPills(shares: List<MoodShare>, modifier: Modifier = Modifier, compact: Boolean = false) {
     FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
     ) {
         shares.filter { it.percent > 0 }.forEach { s ->
             Surface(
@@ -77,14 +77,14 @@ fun MoodPills(shares: List<MoodShare>, modifier: Modifier = Modifier) {
                 border = BorderStroke(2.dp, s.mood.color),
             ) {
                 Row(
-                    Modifier.height(36.dp).padding(horizontal = 14.dp),
+                    Modifier.height(if (compact) 30.dp else 36.dp).padding(horizontal = if (compact) 8.dp else 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(14.dp).clip(CircleShape).background(s.mood.color))
-                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.size(if (compact) 10.dp else 14.dp).clip(CircleShape).background(s.mood.color))
+                    Spacer(Modifier.width(if (compact) 5.dp else 8.dp))
                     Text(
                         "${stringResource(s.mood.label)} ${s.percent} %",
-                        fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Ink,
+                        fontSize = if (compact) 12.sp else 13.sp, fontWeight = FontWeight.Medium, color = Ink,
                     )
                 }
             }
@@ -97,7 +97,7 @@ fun MoodPills(shares: List<MoodShare>, modifier: Modifier = Modifier) {
  * the centre), how intense it is (distance from the centre), and the top-3 pills.
  */
 @Composable
-fun MoodReadout(point: OrbPoint, modifier: Modifier = Modifier, textColor: Color = Ink, mutedColor: Color = Muted) {
+fun MoodReadout(point: OrbPoint, modifier: Modifier = Modifier, textColor: Color = Ink, mutedColor: Color = Muted, compact: Boolean = false) {
     val shade = Shade.of(point)
     val intensity = Intensity.of(point)
     val dot = MoodBlend.top3(point).first().mood.color
@@ -105,7 +105,7 @@ fun MoodReadout(point: OrbPoint, modifier: Modifier = Modifier, textColor: Color
         Text(stringResource(shade.label), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = textColor)
         // the dots are decoration; TalkBack reads the merged row as the intensity text
         Row(
-            Modifier.padding(top = 2.dp, bottom = 10.dp).semantics(mergeDescendants = true) {},
+            Modifier.padding(top = 2.dp, bottom = if (compact) 6.dp else 10.dp).semantics(mergeDescendants = true) {},
             verticalAlignment = Alignment.CenterVertically,
         ) {
             repeat(3) { i ->
@@ -117,7 +117,7 @@ fun MoodReadout(point: OrbPoint, modifier: Modifier = Modifier, textColor: Color
             Spacer(Modifier.width(6.dp))
             Text(stringResource(intensity.label), fontSize = 13.sp, color = mutedColor)
         }
-        MoodPills(MoodBlend.top3(point))
+        MoodPills(MoodBlend.top3(point), compact = compact)
     }
 }
 
@@ -148,13 +148,20 @@ fun MoodThumb(point: OrbPoint, modifier: Modifier = Modifier) {
  * phone. Measures first and only draws once the size fits, so there is no flash of a too-big label.
  */
 @Composable
-fun FitText(text: String, modifier: Modifier = Modifier, maxSize: TextUnit = 12.sp, minSize: TextUnit = 9.sp) {
+fun FitText(
+    text: String,
+    modifier: Modifier = Modifier,
+    maxSize: TextUnit = 12.sp,
+    minSize: TextUnit = 9.sp,
+    fontWeight: FontWeight? = null,
+) {
     var size by remember(text) { mutableStateOf(maxSize) }
     var ready by remember(text) { mutableStateOf(false) }
     Text(
         text,
         modifier = modifier.drawWithContent { if (ready) drawContent() },
         fontSize = size,
+        fontWeight = fontWeight,
         maxLines = 1,
         softWrap = false,
         onTextLayout = { r ->

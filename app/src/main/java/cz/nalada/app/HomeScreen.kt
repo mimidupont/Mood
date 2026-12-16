@@ -1,12 +1,8 @@
 package cz.nalada.app
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -44,8 +40,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -101,28 +101,30 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             )
             return@HorizontalPager
         }
-        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = PAGE_PADDING, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(today, fontSize = 14.sp, color = Muted)
+                    Text(today, fontSize = 13.sp, color = Muted)
                     Text(
                         stringResource(R.string.how_do_you_feel),
-                        fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, color = Ink,
-                        modifier = Modifier.padding(top = 4.dp),
+                        fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, color = Ink,
+                        modifier = Modifier.padding(top = 2.dp),
                     )
                 }
                 val companionLabel = stringResource(R.string.companion_open, companion.name)
                 Mascot(
                     point,
-                    Modifier.size(80.dp).clickable(onClickLabel = companionLabel, role = Role.Button) { showCompanion = true },
+                    Modifier.size(64.dp).clickable(onClickLabel = companionLabel, role = Role.Button) { showCompanion = true },
                 )
             }
 
             // The orb takes all the room that is left: it is the centre of this page.
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            // The orb box spans the whole screen width (it bleeds over the page's side padding), so only the soft glow
+            // reaches the edges and the orb itself can be as wide as possible.
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().bleed(PAGE_PADDING), contentAlignment = Alignment.Center) {
                 // The glow reaches ~1.27x the orb's radius, so leave room for it: on short screens the orb gets smaller
                 // instead of its glow running over the texts above and below.
-                val side = minOf(300.dp, maxWidth / ORB_GLOW, maxHeight / ORB_GLOW)
+                val side = minOf(360.dp, maxWidth / ORB_GLOW, maxHeight / ORB_GLOW)
                 OrbPicker(
                     point = point,
                     onPointChange = { p ->
@@ -140,18 +142,32 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             Text(
                 if (touched || hasSaved) stringResource(shares.first().mood.phrase) else stringResource(R.string.drag_hint),
                 fontSize = 14.sp, lineHeight = 20.sp, color = Muted,
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
             )
-            MoodReadout(point)
+            MoodReadout(point, compact = true)
 
-            TextButton(
-                onClick = { showDetails = true },
-                modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp).padding(top = 2.dp),
-            ) {
-                Text(
-                    if (detailCount > 0) stringResource(R.string.details_button_filled, detailCount) else stringResource(R.string.details_button),
-                    fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Indigo,
-                )
+            // Under the readout: the details link, and once today is saved the way to "Chvilka pro tebe" beside it
+            // (also the route for TalkBack, which cannot swipe pages). One row, so the orb keeps the room.
+            val detailsText = if (detailCount > 0) stringResource(R.string.details_button_filled, detailCount) else stringResource(R.string.details_button)
+            val linkColors = ButtonDefaults.textButtonColors(contentColor = Indigo)
+            Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = { showDetails = true },
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    colors = linkColors,
+                ) { FitText(detailsText, maxSize = 14.sp, minSize = 11.sp, fontWeight = FontWeight.Medium) }
+                if (hasSaved) {
+                    val forYou = stringResource(R.string.for_you_title)
+                    TextButton(
+                        onClick = { scope.launch { pager.animateScrollToPage(1) } },
+                        modifier = Modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) { contentDescription = forYou },
+                        colors = linkColors,
+                    ) {
+                        PageDots(current = 0)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.for_you_hint) + " ›", fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                    }
+                }
             }
 
             Button(
@@ -165,20 +181,6 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                     stringResource(if (isSaved) R.string.saved_today else R.string.save_orb),
                     fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                 )
-            }
-
-            // Once today is saved: a quiet pointer to the second page (also the way in for TalkBack, which cannot swipe pages).
-            AnimatedVisibility(hasSaved, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                TextButton(
-                    onClick = { scope.launch { pager.animateScrollToPage(1) } },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 4.dp),
-                ) {
-                    PageDots(current = 0)
-                    Text(
-                        stringResource(R.string.for_you_hint) + "  ›",
-                        fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Indigo, modifier = Modifier.padding(start = 10.dp),
-                    )
-                }
             }
         }
     }
@@ -214,6 +216,17 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             },
         )
     }
+}
+
+private val PAGE_PADDING = 24.dp
+
+/** Lets this element extend [by] past the parent's horizontal padding on both sides (e.g. a glow up to the screen edges). */
+private fun Modifier.bleed(by: Dp) = layout { measurable, constraints ->
+    val extra = (by * 2).roundToPx()
+    val placeable = measurable.measure(
+        constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra),
+    )
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
 }
 
 @Composable

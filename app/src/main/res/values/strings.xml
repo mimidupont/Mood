@@ -155,7 +155,7 @@
     <string name="widget_saved">Dnešek je zaznamenaný ✓</string>
 
     <!-- 60-second tools -->
-    <string name="for_you_hint">Chvilka pro tebe</string>
+    <string name="for_you_hint">Pro tebe</string>
     <string name="for_you_title">Chvilka pro tebe</string>
     <string name="for_you_today">Pro dnešní odstín: %1$s</string>
     <string name="for_you_more">Další chvilky</string>
