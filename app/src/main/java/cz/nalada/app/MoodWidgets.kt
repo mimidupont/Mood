@@ -21,6 +21,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -135,4 +141,24 @@ fun MoodThumb(point: OrbPoint, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/**
+ * One line of text that shrinks (down to [minSize]) instead of wrapping, e.g. "Nastavení" in a five-tab bar on a narrow
+ * phone. Measures first and only draws once the size fits, so there is no flash of a too-big label.
+ */
+@Composable
+fun FitText(text: String, modifier: Modifier = Modifier, maxSize: TextUnit = 12.sp, minSize: TextUnit = 9.sp) {
+    var size by remember(text) { mutableStateOf(maxSize) }
+    var ready by remember(text) { mutableStateOf(false) }
+    Text(
+        text,
+        modifier = modifier.drawWithContent { if (ready) drawContent() },
+        fontSize = size,
+        maxLines = 1,
+        softWrap = false,
+        onTextLayout = { r ->
+            if (r.didOverflowWidth && size.value > minSize.value) size = (size.value - 0.5f).sp else ready = true
+        },
+    )
 }
