@@ -104,5 +104,14 @@ Czech by default, Slovak when the phone language is Slovak.
 - The sky's frame clock no longer runs when animations are off (it used to redraw 60x per second for nothing).
 - versionName 1.2 / versionCode 2 (it still said 0.8).
 
+## v1.3 - mascot moves with the mood
+- The mascot's body movement now follows the orb, blended over all six moods like the face: joy hops with squash and
+  stretch, calm breathes slowly, tiredness sways and sinks, sadness rests low, worry trembles softly, anger puffs up and
+  holds still. Round eyes blink (slow, long blinks when tired; quick ones when worried); the sprout leaves flutter.
+- Smoothness: the rhythm is an accumulated phase, so a mood change speeds the motion up or slows it down without a jump;
+  all motion values ease toward the new mood (`MOTION_EASE_S` in `Mascot.kt`, default 0.6 s), and the face follows the orb
+  on a softer spring. Per-mood tuning is in `motionOf(Mood)`.
+- With the phone's animations off, the mascot holds still (the face still follows the orb).
+
 ## Next steps
 Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, an app icon.
