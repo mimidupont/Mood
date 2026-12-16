@@ -18,6 +18,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -30,6 +31,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 private const val SKY_TAB = 3
@@ -46,6 +50,9 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         vm.refreshToday()
+        vm.reloadCompanion()
+        // keep the home-screen widget in step (date change, language change)
+        lifecycleScope.launch { MoodWidget.update(applicationContext) }
     }
 
     private fun changeLanguage(lang: String) {
@@ -92,6 +99,9 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(dark) { setSystemBars(dark) }
                 val accent = if (dark) Color(0xFF9CF2B5) else Indigo
                 val idle = if (dark) Color(0xFF8B86B8) else Muted
+                // every mascot in the app wears the companion's current growth stage and accessory
+                val look by vm.look.collectAsStateWithLifecycle()
+                CompositionLocalProvider(LocalMascotLook provides look) {
                 Scaffold(
                     modifier = Modifier.background(AppGradient),
                     containerColor = Color.Transparent,
@@ -132,6 +142,7 @@ class MainActivity : ComponentActivity() {
                             modifier = m,
                         )
                     }
+                }
                 }
             }
         }

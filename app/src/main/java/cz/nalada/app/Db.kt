@@ -49,6 +49,13 @@ interface MoodDao {
     @Query("SELECT * FROM mood_entries WHERE date = :date")
     suspend fun getDay(date: String): MoodEntry?
 
+    /** Number of saved days: the companion grows with it. */
+    @Query("SELECT COUNT(*) FROM mood_entries")
+    fun observeCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM mood_entries")
+    suspend fun count(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entry: MoodEntry)
 }

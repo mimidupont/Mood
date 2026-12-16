@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -56,7 +57,36 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
             // The date is read when the user saves, never cached, so a save after midnight can't touch yesterday.
             val date = LocalDate.now().toString()
             dao.upsert(MoodEntry(date, p.x, p.y, System.currentTimeMillis(), note.trim(), triggers))
+            MoodWidget.update(getApplication())
         }
+    }
+
+    // ---- The companion: grows with every saved day, wears an unlocked accessory ----
+
+    /** How many days have been saved in total (not a streak). */
+    val dayCount: StateFlow<Int> = dao.observeCount().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    private val _companion = MutableStateFlow(CompanionPrefs.load(app))
+    val companion: StateFlow<CompanionSettings> = _companion.asStateFlow()
+
+    val look: StateFlow<MascotLook> = combine(dayCount, _companion) { days, c -> MascotLook.of(days, c.accessory) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, MascotLook.Default)
+
+    /** Re-reads the companion settings (the default name follows the in-app language). */
+    fun reloadCompanion() {
+        _companion.value = CompanionPrefs.load(getApplication())
+    }
+
+    fun setCompanionName(name: String) {
+        CompanionPrefs.setName(getApplication(), name)
+        reloadCompanion()
+        viewModelScope.launch { MoodWidget.update(getApplication()) }
+    }
+
+    fun setAccessory(a: Accessory) {
+        CompanionPrefs.setAccessory(getApplication(), a)
+        reloadCompanion()
+        viewModelScope.launch { MoodWidget.update(getApplication()) }
     }
 
     /** Every saved entry, oldest first (the night sky). */

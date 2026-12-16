@@ -125,5 +125,20 @@ Czech by default, Slovak when the phone language is Slovak.
 - The mascot moves less near the centre and more at the rim (a mood's own spot moves exactly as before).
 - No database change: both values come from the x/y every entry already has, so past days get them too.
 
+## v1.5 - companion, widget, month card, 60-second tools
+- **Klíček / Klíčok, a growing companion** (instead of a pet): the sprout on the mascot's head grows with the TOTAL number
+  of saved days - 2 leaves, 3 leaves, a bud (14), a flower (30), two flowers (60). No streaks, it never wilts, a missed
+  day costs nothing. Accessories unlock at 3/7/12/18/25/35 days and stay unlocked. Tap the mascot on Dnes to rename it,
+  see the next stage and pick an accessory (`Companion.kt`, `CompanionSheet.kt`; drawing in `Mascot.kt`).
+- **Home-screen widget** (2x2, resizable): the companion with today's face, its name and "Jak se dnes máš?" or
+  "Dnešek je zaznamenaný". No mood name, notes or tags on the home screen. Tap opens the app (`MoodWidget.kt`).
+- **Share the month** (Kalendář → Sdílet měsíc): a 1080x1920 night-sky card - the month's constellation (one star per
+  saved day), the companion with the face of the most frequent shade, number of days, top 3 shades. Notes, tags and
+  single dates are never on it. Shared through the system share sheet (FileProvider); the app still has no internet.
+- **60 s pro tebe** on Dnes: a guided minute picked by the current shade - Pomalý dech (anxious, mixed), Vytřepat to
+  (angry), 5-4-3-2-1 (sad), Protáhnout se (tired, calm), Vychutnat si to (joy; can add the moment to today's note).
+  The orb paces the steps, a soft haptic tick marks each new step, the screen stays on. Other tools one tap away (`Tools.kt`).
+- No database schema change (only a COUNT query).
+
 ## Next steps
 Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, an app icon.

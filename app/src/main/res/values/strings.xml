@@ -105,4 +105,95 @@
     <string name="intensity_mild">mírná intenzita</string>
     <string name="intensity_moderate">střední intenzita</string>
     <string name="intensity_strong">silná intenzita</string>
+    <!-- Companion -->
+    <string name="companion_default_name">Klíček</string>
+    <string name="companion_open">Otevřít: %s</string>
+    <string name="companion_name_label">Jméno</string>
+    <string name="companion_accessories">Doplňky</string>
+    <string name="companion_no_streaks">Roste s každým zaznamenaným dnem. Žádné série, nikdy neuvadne – vynechaný den ti nic nevezme.</string>
+    <string name="growth_sprout">Výhonek</string>
+    <string name="growth_seedling">Semenáček</string>
+    <string name="growth_leafy">Lístečky</string>
+    <string name="growth_bud">Poupě</string>
+    <string name="growth_bloom">Květ</string>
+    <string name="growth_double_bloom">Dva květy</string>
+    <string name="growth_full">V plném květu. Dál roste s tebou.</string>
+    <string name="acc_none">Nic</string>
+    <string name="acc_bow">Mašle</string>
+    <string name="acc_glasses">Brýle</string>
+    <string name="acc_headphones">Sluchátka</string>
+    <string name="acc_scarf">Šála</string>
+    <string name="acc_stars">Hvězdičky</string>
+    <string name="acc_beanie">Čepice</string>
+    <plurals name="saved_days">
+        <item quantity="one">%d zaznamenaný den</item>
+        <item quantity="few">%d zaznamenané dny</item>
+        <item quantity="many">%d zaznamenaného dne</item>
+        <item quantity="other">%d zaznamenaných dní</item>
+    </plurals>
+    <plurals name="growth_next">
+        <item quantity="one">Ještě %1$d den do fáze %2$s</item>
+        <item quantity="few">Ještě %1$d dny do fáze %2$s</item>
+        <item quantity="many">Ještě %1$d dne do fáze %2$s</item>
+        <item quantity="other">Ještě %1$d dní do fáze %2$s</item>
+    </plurals>
+    <plurals name="unlock_in">
+        <item quantity="one">za %d den</item>
+        <item quantity="few">za %d dny</item>
+        <item quantity="many">za %d dne</item>
+        <item quantity="other">za %d dní</item>
+    </plurals>
+
+    <!-- Widget -->
+    <string name="widget_description">Tvůj kamarád z Nálady na ploše</string>
+    <string name="widget_prompt">Jak se dnes máš?</string>
+    <string name="widget_saved">Dnešek je zaznamenaný ✓</string>
+
+    <!-- 60-second tools -->
+    <string name="tool_button">60 s pro tebe</string>
+    <string name="tool_start">Začít</string>
+    <string name="tool_stop">Ukončit</string>
+    <string name="tool_or_try">Nebo zkus:</string>
+    <string name="tool_done">Hotovo. Minuta jen pro tebe ✓</string>
+    <string name="tool_again">Ještě jednou</string>
+    <string name="tool_savor_note_label">Co tě potěšilo? (volitelné)</string>
+    <string name="tool_savor_add">Přidat do dnešní poznámky</string>
+    <string name="tool_breathe">Pomalý dech</string>
+    <string name="tool_breathe_intro">Nádech na 4, výdech na 6. Delší výdech říká tělu, že je v bezpečí. Kruh ti ukáže tempo.</string>
+    <string name="tool_shake">Vytřepat to</string>
+    <string name="tool_shake_intro">Zatni, povol, protřepej. Vztek a napětí potřebují kam odejít – tady je bezpečné místo.</string>
+    <string name="tool_ground">5-4-3-2-1</string>
+    <string name="tool_ground_intro">Vrať se smysly do přítomnosti. Nic nemusíš psát, jen si všímej.</string>
+    <string name="tool_stretch">Protáhnout se</string>
+    <string name="tool_stretch_intro">Minuta jemného pohybu, ať se tělo probudí. Klidně vsedě.</string>
+    <string name="tool_savor">Vychutnat si to</string>
+    <string name="tool_savor_intro">Dobré chvíle utečou rychle. Zastav se u jedné na minutu a nech ji doznít.</string>
+    <string name="step_in">Nádech…</string>
+    <string name="step_out">…a pomalu výdech</string>
+    <string name="step_squeeze">Zatni pěsti a ramena</string>
+    <string name="step_release">Povol. Nech to odejít.</string>
+    <string name="step_shake_hands">Protřepej ruce, jako když z nich setřepáváš vodu</string>
+    <string name="step_three_outbreaths">Tři dlouhé výdechy pusou</string>
+    <string name="step_see5">Najdi 5 věcí, které vidíš</string>
+    <string name="step_touch4">4 věci, kterých se můžeš dotknout</string>
+    <string name="step_hear3">3 zvuky, které slyšíš</string>
+    <string name="step_smell2">2 vůně, které cítíš (nebo si je vybav)</string>
+    <string name="step_kind1">1 laskavá věta pro sebe</string>
+    <string name="step_shoulders">Zvedni ramena k uším… a pusť</string>
+    <string name="step_head_left">Ukloň hlavu k levému rameni</string>
+    <string name="step_head_right">A teď k pravému</string>
+    <string name="step_reach_up">Natáhni ruce nahoru, co nejvýš</string>
+    <string name="step_arms_down">Pomalu je spusť dolů</string>
+    <string name="step_shake_legs">Protřepej nohy</string>
+    <string name="step_one_breath">Jeden hluboký nádech. Hotovo.</string>
+    <string name="step_recall">Vybav si, co tě dnes potěšilo</string>
+    <string name="step_body">Kde to cítíš v těle? Nadechni se do toho místa</string>
+    <string name="step_smile">Nech ten pocit chvíli trvat</string>
+
+    <!-- Month recap -->
+    <string name="recap_button">Sdílet měsíc</string>
+    <string name="recap_subtitle">Můj měsíc v Náladě</string>
+    <string name="recap_share">Sdílet</string>
+    <string name="recap_privacy">Obrázek ukazuje jen tvé souhvězdí, počet dní a nejčastější odstíny. Poznámky ani štítky v něm nejsou.</string>
+    <string name="recap_image_description">%1$s: souhvězdí měsíce, %2$s</string>
 </resources>

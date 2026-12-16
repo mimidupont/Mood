@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -47,6 +48,7 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     val locale = Locale.getDefault()
     var monthKey by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var showRecap by rememberSaveable { mutableStateOf(false) }
     val month = YearMonth.parse(monthKey)
 
     val entries by remember(monthKey) { vm.month(month) }
@@ -104,10 +106,15 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 )
             }
         } else {
-            Text(
-                stringResource(R.string.entries_count, entries.size),
-                fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 16.dp),
-            )
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.entries_count, entries.size),
+                    fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { showRecap = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.recap_button), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Indigo)
+                }
+            }
         }
 
         val sel = selected?.let { byDate[it] }
@@ -127,6 +134,10 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
         } else if (entries.isNotEmpty()) {
             Text(stringResource(R.string.pick_day_hint), fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
         }
+    }
+
+    if (showRecap && entries.isNotEmpty()) {
+        RecapDialog(monthRecap(month, entries), title, onDismiss = { showRecap = false })
     }
 }
 

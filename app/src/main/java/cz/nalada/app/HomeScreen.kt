@@ -1,5 +1,6 @@
 package cz.nalada.app
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,6 +49,10 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     var triggerStr by rememberSaveable(dateKey) { mutableStateOf("") } // canonical comma-separated Trigger names
     var touched by rememberSaveable(dateKey) { mutableStateOf(false) }
     var showDetails by rememberSaveable { mutableStateOf(false) }
+    var showCompanion by rememberSaveable { mutableStateOf(false) }
+    var showTool by rememberSaveable { mutableStateOf(false) }
+    val companion by vm.companion.collectAsStateWithLifecycle()
+    val days by vm.dayCount.collectAsStateWithLifecycle()
 
     // Restore today's saved entry once, unless the user has already started editing.
     LaunchedEffect(savedEntry) {
@@ -73,7 +79,11 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
-            Mascot(point, Modifier.size(80.dp))
+            val companionLabel = stringResource(R.string.companion_open, companion.name)
+            Mascot(
+                point,
+                Modifier.size(80.dp).clickable(onClickLabel = companionLabel, role = Role.Button) { showCompanion = true },
+            )
         }
 
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -103,14 +113,19 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
         )
         MoodReadout(point)
 
-        TextButton(
-            onClick = { showDetails = true },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 4.dp),
-        ) {
-            Text(
-                if (detailCount > 0) stringResource(R.string.details_button_filled, detailCount) else stringResource(R.string.details_button),
-                fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Indigo,
-            )
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+            TextButton(onClick = { showDetails = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                Text(
+                    if (detailCount > 0) stringResource(R.string.details_button_filled, detailCount) else stringResource(R.string.details_button),
+                    fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Indigo, textAlign = TextAlign.Center,
+                )
+            }
+            TextButton(onClick = { showTool = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                Text(
+                    stringResource(R.string.tool_button),
+                    fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Indigo, textAlign = TextAlign.Center,
+                )
+            }
         }
 
         Button(
@@ -134,6 +149,26 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             onTriggersChange = { triggerStr = serializeTriggers(it); touched = true },
             onNoteChange = { note = it; touched = true },
             onDismiss = { showDetails = false },
+        )
+    }
+    if (showCompanion) {
+        CompanionSheet(
+            point = point,
+            days = days,
+            settings = companion,
+            onNameChange = vm::setCompanionName,
+            onAccessoryChange = vm::setAccessory,
+            onDismiss = { showCompanion = false },
+        )
+    }
+    if (showTool) {
+        ToolDialog(
+            point = point,
+            onDismiss = { showTool = false },
+            onAddToNote = { moment ->
+                note = (if (note.isBlank()) moment else note.trimEnd() + "\n" + moment).take(NOTE_MAX)
+                touched = true
+            },
         )
     }
 }
