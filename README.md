@@ -169,5 +169,89 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   shrinks to fit, the pills are always one row of three equal slots, `FitText` picks its size in one pass and keeps
   its height). Before, 2 vs 3 pills or a wrapped phrase changed the leftover height and the orb jumped.
 
+## v1.7 - launch prep
+- **Target API 36** (T1, versionName 1.7 / versionCode 5). `compileSdk = 36`, `targetSdk = 36`, minSdk stays 26.
+  Toolchain: AGP 9.5.3, Gradle 9.9.4 (the Gradle wrapper, `gradlew` / `gradlew.bat`, is now in the repo), Kotlin 2.5.0
+  (AGP 9 compiles Kotlin itself, so the `kotlin-android` plugin is no longer applied in `app/`), Compose compiler plugin
+  2.5.0, KSP 2.3.15. Libraries: Compose BOM 2026.06.01 (UI 1.11.4, Material3 1.4.0), activity-compose 1.13.0,
+  core-ktx 1.18.0, lifecycle 2.10.0, Room 2.8.5, WorkManager 2.12.0. These are the newest stable versions that still
+  compile against API 36: Compose 1.12+, core 1.19+ and lifecycle-runtime-compose 2.11+ require `compileSdk = 37`.
+  Moving to 37 later changes nothing at runtime (the target stays 36), it only unlocks those updates.
+- Android 16 checks: the app was already edge-to-edge (`enableEdgeToEdge`, Scaffold insets, `safeDrawingPadding` in the
+  full-screen dialogs and onboarding). Predictive back is on by default: on "Chvilka pro tebe" back now returns to the
+  orb instead of leaving the app (`BackHandler` in `HomeScreen.kt`); sheets and dialogs close on back as before.
+  No orientation or resizability locks exist in the manifest, so large screens are unaffected by the new rule.
+- Merged release manifest: same permissions as v1.6 (POST_NOTIFICATIONS; WorkManager's WAKE_LOCK, ACCESS_NETWORK_STATE,
+  RECEIVE_BOOT_COMPLETED, FOREGROUND_SERVICE; core's DYNAMIC_RECEIVER_NOT_EXPORTED). Still no INTERNET.
+- Deprecations fixed: `quadraticBezierTo` -> `quadraticTo` (`Mascot.kt`, same curve), an unused `runCatching` result
+  (`Recap.kt`).
+- NOT done: running the release APK on API 36 and API 26-28 emulators (no emulator images on the build machine), so
+  the insets, predictive back, landscape/tablet layouts and the reminder have only been checked in code. Known in
+  landscape: Obloha pads only the status bar, so a side navigation bar can cover its edge (scope freeze, not changed).
+- **Save waits for the orb** (T2): on a day that is not saved yet, "Uložit dnešní orb" is disabled until the first drag
+  or TalkBack mood action (both set `orbTouched` in `HomeScreen.kt`; adding tags or a note alone does not). Before, an
+  untouched Save recorded the starting point next to Klid. Same height and place; disabled colour `SAVE_DISABLED_BG` with Muted text (about 5.2:1). Re-saving a
+  saved day works as before.
+- **The savouring note is stored at once** (T3): in "Vychutnat si to", "Přidat do dnešní poznámky" now writes the
+  moment straight into today's saved entry (`MoodDao.updateDetails`, an UPDATE of note and tags only, no schema change;
+  `MoodViewModel.updateTodayDetails`, which reads the date at the moment of the call). Before, it only went into the
+  in-memory draft and was lost on a new day or when the app was closed. The append rule (new line, trailing blank
+  lines dropped, capped at `NOTE_MAX`) is `appendToNote` in `DetailsSheet.kt`, tested in `NoteTest`.
+  `updateDetails` also refreshes `updatedAt`, so a later backup merge (T9) sees the edit as newer.
+- **Tags and note save themselves once today is saved** (T4): closing "Poznámka a souvislosti" (Hotovo, back or a
+  swipe down) stores changed tags and note via `updateTodayDetails` (`detailsChanged` in `DetailsSheet.kt` skips the
+  write when nothing changed). The button now compares only the orb, so it keeps saying "Uloženo" after a details-only
+  change; an orb move still needs Save, as before. Before the first save of the day, details wait in the draft.
+  NOT covered: if the app is killed while the sheet is still open, those edits stay in the draft only.
+- **Reminder offer in onboarding** (T5): a 5th, last page "Připomenout ti to večer?" with a time row (default 20:00,
+  the same system picker as Nastavení: `showReminderTimePicker` in `ReminderUi.kt`) and "Ano, připomeň mi" / "Teď ne".
+  "Ano" asks for the notification permission only then (Android 13+), and turns the reminder on and schedules it
+  (`enableReminder` in `Reminder.kt`). A refusal keeps it off without asking again and is remembered
+  (`ReminderPrefs.notifDenied`), so Nastavení shows the existing `notif_blocked` hint later. "Teď ne" changes nothing
+  (on a replay of the intro an existing reminder stays as it is). Skip still jumps to the privacy page first (the page
+  everybody should see), and from there to the reminder page; neither is skipped. Existing installs do not see
+  onboarding again.
+- Six reminder texts per language (`notif_text_1`..`notif_text_6`, replacing `notif_text`), picked by day of year
+  (`notifTextIndex`, tested in `NotifTextTest`; consecutive days never repeat). The lock-screen line stays the neutral
+  `notif_public_text`. To add or drop texts, edit `NOTIF_TEXTS` in `Reminder.kt` and both strings.xml files.
+  The new Slovak texts are marked `TODO: SK proofread`.
+- **Nastavení: Pomoc and O aplikaci** (T6, `AboutUi.kt`). "Pomoc" opens the existing crisis-lines dialog
+  (`HelpDialog`), now reachable from Nastavení as well as Vzorce. "O aplikaci" shows the version name, "Zásady ochrany
+  soukromí" (opens `PRIVACY_POLICY_URL` in the browser), "Licence open-source knihoven" (an in-app list,
+  `OPEN_SOURCE_LIBRARIES`, all Apache 2.0, with a link to the licence text), "Napsat vývojáři" (a mail app with the
+  version in the subject, address `FEEDBACK_EMAIL`) and the disclaimer ("Nálada není zdravotnický prostředek…").
+  Opening a browser or mail app goes through the system; the app still has no INTERNET permission. If no app can open
+  the link, a short toast says so.
+- **Founder to supply:** `PRIVACY_POLICY_URL` and `FEEDBACK_EMAIL` at the top of `AboutUi.kt` are placeholders on
+  example.com (marked `TODO(founder)`). Replace both before the closed test.
+- The disclaimer uses the plan's two sentences in both languages (the store text in `docs/Nalada-marketing-input.md`
+  also has "Při ohrožení života volej 112", which the help dialog already covers). New Slovak strings are marked
+  `TODO: SK proofread`.
+- **Launcher icon, splash, no white flash** (T7). The manifest now has `android:icon` / `android:roundIcon`: an adaptive
+  icon (`mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml`) with background, foreground and **monochrome**
+  layers, so Android 13+ can show it as a themed icon. The artwork is a **placeholder** (a soft lavender-to-peach orb
+  with a gloss, vectors in `drawable/ic_launcher_background.xml`, `ic_launcher_foreground.xml`,
+  `ic_launcher_monochrome.xml`); the designer's files can replace them under the same names (keep the foreground inside
+  the 66 dp safe zone).
+- Splash: `androidx.core:core-splashscreen:1.2.0` (the only new library; no permissions). `res/values/themes.xml` has
+  `Theme.Nalada.Splash` (lavender `launch_background` from `colors.xml`, the orb icon) and `Theme.Nalada`, the previous
+  `Theme.Material.Light.NoActionBar` with a lavender window background, as the post-splash theme. `MainActivity` calls
+  `installSplashScreen()` before `super.onCreate`. The merged release manifest has the same permissions as in T1.
+- NOT done: the optional rounded font (Nunito) — it needs the font files downloaded into `res/font/` first. Not checked
+  on a device: the icon in the launcher, the themed icon, and the splash (no emulator on the build machine).
+- **Phase 1 hardening** (T8): the logic Phase 1 added sits in small pure helpers with JVM tests: `appendToNote` and
+  `detailsChanged` (`NoteTest`), `notifTextIndex` (`NotifTextTest`) and `onboardingSkipTarget` (`OnboardingTest`: Skip
+  never passes the privacy page or the reminder offer). 73 unit tests pass (59 before v1.7); a clean debug and release
+  build (R8 + resource shrinking) succeed without compiler warnings. CS and SK strings have the same 203 keys.
+- **Still to do by hand before the closed test** (no device or emulator was available to Claude Code): install the
+  release build on a real phone and on API 36 and API 26-28 emulators, then check save, tags/note (T3/T4: add a moment
+  or change tags on a saved day, kill the app, reopen), the disabled Save on a new day (T2, also with TalkBack),
+  calendar, Vzorce, Obloha, widget, share month, a 60-second tool, onboarding on a fresh install with the reminder
+  (allow and deny), a reminder at a near time, Nastavení links, the launcher and themed icon, the splash, predictive
+  back on "Chvilka pro tebe", and landscape / a tablet.
+- Build machine note: if Gradle cannot download dependencies behind an antivirus that scans HTTPS (PKIX errors), give
+  Gradle a truststore that includes the antivirus root certificate (`-Djavax.net.ssl.trustStore=...`); nothing about
+  this is stored in the repo.
+
 ## Next steps
-Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, an app icon.
+Backup/export (with a clear opt-in, see the privacy texts), database encryption and an app lock, the final icon artwork.

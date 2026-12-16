@@ -496,7 +496,7 @@ private fun DrawScope.drawFace(f: Face, s: Float, eyeOpen: Float = 1f) {
         listOf(lx, rx).forEach { x ->
             val p = Path().apply {
                 moveTo(x - hw, ey)
-                quadraticBezierTo(x, ey + f.eyeCurve * 0.07f * s, x + hw, ey)
+                quadraticTo(x, ey + f.eyeCurve * 0.07f * s, x + hw, ey)
             }
             drawPath(p, ink.copy(alpha = lineA), style = line)
         }
@@ -519,7 +519,7 @@ private fun DrawScope.drawFace(f: Face, s: Float, eyeOpen: Float = 1f) {
         val hw = f.mouthHalfWidth * s
         val p = Path().apply {
             moveTo(s * 0.5f - hw, my)
-            quadraticBezierTo(s * 0.5f, my + f.mouthCurve * 0.08f * s, s * 0.5f + hw, my)
+            quadraticTo(s * 0.5f, my + f.mouthCurve * 0.08f * s, s * 0.5f + hw, my)
         }
         drawPath(p, ink.copy(alpha = strokeA), style = line)
     }
@@ -532,8 +532,8 @@ private fun DrawScope.drawFace(f: Face, s: Float, eyeOpen: Float = 1f) {
     if (waveA > 0.02f) {
         val wave = Path().apply {
             moveTo(s * 0.42f, s * 0.66f)
-            quadraticBezierTo(s * 0.46f, s * 0.62f, s * 0.50f, s * 0.66f)
-            quadraticBezierTo(s * 0.54f, s * 0.70f, s * 0.58f, s * 0.66f)
+            quadraticTo(s * 0.46f, s * 0.62f, s * 0.50f, s * 0.66f)
+            quadraticTo(s * 0.54f, s * 0.70f, s * 0.58f, s * 0.66f)
         }
         drawPath(wave, ink.copy(alpha = waveA), style = line)
     }

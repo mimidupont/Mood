@@ -95,6 +95,8 @@ fun SettingsScreen(current: String, onLanguage: (String) -> Unit, onShowIntro: (
         }
         ReminderCard()
         PrivacyCard()
+        HelpCard()
+        AboutCard()
         TextButton(onClick = onShowIntro, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.show_intro), color = Indigo, fontWeight = FontWeight.Medium)
         }

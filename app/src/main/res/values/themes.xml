@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window theme after the splash: the same platform theme as before, but with the app's lavender as the window
+         background, so no white frame shows before Compose draws its gradient. -->
+    <style name="Theme.Nalada" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/launch_background</item>
+    </style>
+
+    <!-- Launch theme (androidx core-splashscreen, works back to API 26): lavender with the orb icon.
+         MainActivity calls installSplashScreen(), which switches to postSplashScreenTheme. -->
+    <style name="Theme.Nalada.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/launch_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Nalada</item>
+    </style>
+</resources>

@@ -58,6 +58,13 @@ interface MoodDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entry: MoodEntry)
+
+    /**
+     * Changes only the note and tags of an existing day; the orb stays as saved. Returns the number of rows changed
+     * (0 if the day has no entry, so nothing is created by accident).
+     */
+    @Query("UPDATE mood_entries SET note = :note, triggers = :triggers, updatedAt = :updatedAt WHERE date = :date")
+    suspend fun updateDetails(date: String, note: String, triggers: String, updatedAt: Long = System.currentTimeMillis()): Int
 }
 
 @Database(entities = [MoodEntry::class], version = 2, exportSchema = true)

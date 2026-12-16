@@ -61,6 +61,16 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Stores today's note and tags right away, without touching the saved orb. Does nothing if today is not saved
+     * yet (the details then wait in the draft for Save). Like [saveToday], the date is read at the moment of the call.
+     */
+    fun updateTodayDetails(note: String, triggers: String) {
+        viewModelScope.launch {
+            dao.updateDetails(LocalDate.now().toString(), note.trim(), triggers)
+        }
+    }
+
     // ---- The companion: grows with every saved day, wears an unlocked accessory ----
 
     /** How many days have been saved in total (not a streak). */
