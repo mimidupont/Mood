@@ -347,5 +347,11 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   read the day number twice: "14., bez záznamu, 14"). Real release signing is still the founder's upload key;
   the test APK was signed with the debug key.
 
+- **No intensity rings on the orb.** The faint white circles that faded in at the mild/moderate/strong thresholds while
+  dragging broke up the smooth gradient, so they are no longer drawn (`OrbPicker.kt`). The mechanism is unchanged:
+  intensity is still read from the distance to the centre (`Intensity.of`, thresholds `MODERATE_FROM` /
+  `STRONG_FROM` in `MoodBlend.kt`), shown under the orb with its dots, felt as a haptic tick when it changes, and read
+  out by TalkBack. NOT done: no other cue replaces the rings while dragging.
+
 ## Next steps
 Database encryption and an app lock, the final icon artwork.
