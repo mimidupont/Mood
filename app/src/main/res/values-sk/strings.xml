@@ -92,7 +92,7 @@
     <string name="ob_companion_s2">S každým zaznamenaným dňom mu kúsok podrastie rastlinka. Žiadne série – nikdy nezvädne.</string>
     <string name="ob_companion_s3">Na jeho karte mu zmeníš meno a vyberieš doplnok. Nové doplnky sa odomykajú postupne.</string>
     <string name="ob3_title">Tvoje dáta patria len tebe</string>
-    <!-- T12: privacy wording updated for backups; must stay literally true. Founder approval pending. TODO: SK proofread (ob3_p1, ob3_note) -->
+    <!-- T12: privacy wording updated for backups; must stay literally true. Approved by the founder 2026-12-17; change only with a new approval. TODO: SK proofread (ob3_p1, ob3_note) -->
     <string name="ob3_p1">Všetko ostáva len v tomto telefóne – ak si neuložíš zálohu.</string>
     <string name="ob3_p2">Žiadny server, žiadny účet. Aplikácia nemá ani prístup na internet.</string>
     <string name="ob3_p3">Tvoje dáta nepredávame ani nezdieľame s nikým.</string>
@@ -115,7 +115,7 @@
     <string name="feedback_subject">Nálada %1$s – spätná väzba</string>
     <string name="no_app_to_open">V telefóne nie je aplikácia, ktorá by to otvorila.</string>
     <string name="disclaimer">Nálada nie je zdravotnícka pomôcka a nediagnostikuje, nelieči, nevylieči ani nepredchádza žiadnemu ochoreniu. Ak sa dlhodobo necítiš dobre, obráť sa na odborníka.</string>
-    <!-- T12: privacy wording updated for backups; must stay literally true. Founder approval pending. TODO: SK proofread -->
+    <!-- T12: privacy wording updated for backups; must stay literally true. Approved by the founder 2026-12-17; change only with a new approval. TODO: SK proofread -->
     <string name="privacy_promise">Tvoje záznamy ostávajú len v tomto telefóne, ak si ich neuložíš do zálohy alebo tabuľky. Aplikácia nemá prístup na internet, nič neposiela na žiadny server a dáta nikomu nepredávame.</string>
     <string name="tab_sky">Obloha</string>
     <string name="sky_hint">Ťahaj a otáčaj oblohou, dvoma prstami priblíž. Ťukni na hviezdu.</string>

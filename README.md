@@ -297,7 +297,7 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   days are plain numbers. The "›" arrow stops at the current month. No "missed" wording anywhere.
 - `saveDay` also refuses a future date, whatever the UI offers. New Slovak strings are marked `TODO: SK proofread`.
   NOT checked on a device: the tags/note sheet opening on top of the editor, and TalkBack on the empty-day cells.
-- **Privacy texts updated for backups** (T12, **wording awaits founder approval**). With T9 the entries can leave the
+- **Privacy texts updated for backups** (T12, wording approved by the founder on 2026-12-17). With T9 the entries can leave the
   phone, but only as a file the user saves; the texts now say so. Old -> new, for the store listing and the Play Data
   safety form:
   - `ob3_p1` CS: "Všechno zůstává jen v tomto telefonu." -> "Všechno zůstává jen v tomto telefonu – pokud si neuložíš
