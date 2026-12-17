@@ -22,3 +22,8 @@ local.properties
 .idea/deploymentTargetSelector.xml
 .idea/AndroidProjectSystem.xml
 .DS_Store
+
+# Release signing: the upload key and its passwords never go into the repo (docs/RELEASE.md)
+keystore.properties
+*.jks
+*.keystore

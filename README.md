@@ -373,6 +373,20 @@ Everything stays on the phone; the app has no internet access. Czech by default,
 - **Still to do before any Play upload:** put the real `PRIVACY_POLICY_URL` and `FEEDBACK_EMAIL` into `AboutUi.kt`
   and remove that `@Ignore` in the same commit. The release-candidate build made today still opens
   `example.com` from "Zásady ochrany soukromí" and writes to `TODO@example.com` from "Napsat vývojáři".
+- **Signed release builds and versioning** (T18). `app/build.gradle.kts` signs release builds when it finds the upload
+  key in `keystore.properties` (repo root, gitignored) or in the environment variables `NALADA_KEYSTORE`,
+  `NALADA_STORE_PW`, `NALADA_KEY_ALIAS`, `NALADA_KEY_PW`; without them the release stays unsigned, as before.
+  `.gitignore` now blocks `keystore.properties`, `*.jks` and `*.keystore`. Version is **1.7.0 / versionCode 6**, the
+  first closed-test upload.
+- `.github/workflows/release.yml` runs on `v*` tags: unit tests, a signed `bundleRelease` from four GitHub secrets
+  (`NALADA_KEYSTORE_B64` plus the three passwords/alias), an INTERNET check on the release manifest, a signature
+  check, and the `.aab` as an artifact. `gradlew` is now executable in git so Linux runners can start it.
+- `docs/RELEASE.md`: creating and backing up the upload key, `keystore.properties`, the GitHub secrets, versioning,
+  the release flow, and resetting a lost upload key through Play.
+- Checked here: the release build stays unsigned without signing values; with values (the debug key, for a local test
+  only) both `app-release.apk` and `app-release.aab` come out signed and verify. NOT done: the founder's upload key does
+  not exist yet, so no Play-uploadable bundle was built and the tag workflow has not run ("Done when: tag
+  `v1.7.0-ct1` produces a signed AAB that Play internal testing accepts" is still open).
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

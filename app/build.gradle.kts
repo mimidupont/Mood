@@ -1,8 +1,28 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
+
+/*
+ * Release signing (T18). The upload key never lives in the repo. Values come from keystore.properties in the repo root
+ * (gitignored; keys storeFile, storePassword, keyAlias, keyPassword) or, for CI, from the environment variables
+ * NALADA_KEYSTORE (path), NALADA_STORE_PW, NALADA_KEY_ALIAS, NALADA_KEY_PW. With none of them the release build simply
+ * stays unsigned, as before. See docs/RELEASE.md.
+ */
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.isFile) f.inputStream().use { load(it) }
+}
+fun signingValue(key: String, env: String): String? =
+    keystoreProps.getProperty(key)?.takeIf { it.isNotBlank() } ?: System.getenv(env)?.takeIf { it.isNotBlank() }
+val releaseStoreFile = signingValue("storeFile", "NALADA_KEYSTORE")
+val releaseStorePassword = signingValue("storePassword", "NALADA_STORE_PW")
+val releaseKeyAlias = signingValue("keyAlias", "NALADA_KEY_ALIAS")
+val releaseKeyPassword = signingValue("keyPassword", "NALADA_KEY_PW")
+val hasReleaseSigning = listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword).all { it != null }
 
 android {
     namespace = "cz.nalada.app"
@@ -12,11 +32,23 @@ android {
         applicationId = "cz.nalada.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.7"
+        // +1 for every upload to any Play track. 6 = first closed-test upload (RELEASE.md, "Versioning").
+        versionCode = 6
+        versionName = "1.7.0"
+    }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile!!) // absolute paths are kept as they are
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
     buildTypes {
         release {
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
