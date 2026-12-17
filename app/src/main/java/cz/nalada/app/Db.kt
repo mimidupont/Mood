@@ -81,7 +81,10 @@ interface MoodDao {
     suspend fun updateDetails(date: String, note: String, triggers: String, updatedAt: Long = System.currentTimeMillis()): Int
 }
 
-@Database(entities = [MoodEntry::class], version = 2, exportSchema = true)
+/** Bump with every schema change, add a Migration to [ALL_MIGRATIONS] and export the schema (MigrationTest checks it). */
+const val DB_VERSION = 2
+
+@Database(entities = [MoodEntry::class], version = DB_VERSION, exportSchema = true)
 abstract class NaladaDb : RoomDatabase() {
     abstract fun moods(): MoodDao
 
@@ -90,11 +93,17 @@ abstract class NaladaDb : RoomDatabase() {
 
         fun get(context: Context): NaladaDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, NaladaDb::class.java, "nalada.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(*ALL_MIGRATIONS)
                 .build().also { instance = it }
         }
     }
 }
+
+/**
+ * Every migration the app ships, oldest first. NaladaDb and MigrationTest both use this list, so the test always runs
+ * the real chain. Never use fallbackToDestructiveMigration: it would silently delete every entry.
+ */
+val ALL_MIGRATIONS: Array<Migration> get() = arrayOf(MIGRATION_1_2)
 
 /** v1 -> v2: adds a note and trigger tags per entry. Existing entries keep their data. */
 val MIGRATION_1_2 = object : Migration(1, 2) {

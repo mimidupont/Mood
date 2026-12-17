@@ -58,4 +58,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Test-only: android.jar's org.json is a stub in JVM unit tests; Backup.kt uses the platform one at runtime.
     testImplementation("org.json:json:20250517")
+    // Test-only: a real Android SQLite on the JVM for the Room migration safety net (MigrationTest).
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.test:core:1.7.0")
 }
