@@ -324,6 +324,28 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   and `isStrongDifficult` in `MoodBlend.kt`; "Zápal" is not in it), the "Pro tebe ›" link on Dnes gets a soft lavender
   tint for that day (`FOR_YOU_HIGHLIGHT` in `HomeScreen.kt`). No pop-up, no extra line, same size, so the orb does not
   move. Tests: `HelpTest`. NOT checked on a device: how the tint looks next to "Poznámka a souvislosti".
+- **Room safety net** (T14). `MigrationTest` (Robolectric, JVM only) creates a database exactly as v1 left it, opens
+  it with the app's own migrations and checks every entry survives unchanged and takes notes/tags afterwards. Room
+  also validates the upgraded schema against the entity. It also checks that the migration chain has no gaps up to
+  `DB_VERSION` and that the current schema is exported. `NaladaDb` and the test share `ALL_MIGRATIONS` in `Db.kt`,
+  so the test always runs the real chain. For a v3: add `MIGRATION_2_3` to that list, keep this test, add one
+  starting from v2.
+- New test-only dependencies: `org.robolectric:robolectric` 4.18.1 and `androidx.test:core` 1.7.0. Nothing changes
+  in the APK: the merged release manifest still has the same 6 permissions and no INTERNET. The first test run
+  downloads Robolectric's Android runtime jar from Maven Central (once, cached by Gradle).
+- **R8 check of export/import.** `org.json` comes from Android itself, so it is not packaged in the APK and R8 cannot
+  strip it; `Backup.kt` uses no reflection. Confirmed on a real phone (Huawei P smart 2019, Android 10) with the
+  release build: export, then "Smazat všechna data", then import, then export again gave identical files, and the
+  phone's original 28 entries matched its database copy taken before the test, field for field.
+- **Release smoke test (T8 list) on that phone**, all passed with no crash in the log: save with tags and note,
+  Kalendář (incl. T11 fill-in, the stopped "›" arrow and the 7-day hint), Vzorce, Obloha, share month (system share
+  sheet opens), a full 60-second tool, crisis help with "Ověřeno: 12/2026", reminder (WorkManager's `ReminderWorker`
+  starts in the release build and reschedules for 20:00), licences, delete all (reminder job cancelled, Dnes reset).
+  Nothing behaved differently from the debug build.
+- NOT checked: anything visual (the app's "Skrýt obsah na snímcích obrazovky" switch was on, so no screenshots), the
+  widget on the home screen, a reminder notification actually appearing, TalkBack itself (the empty day cells may
+  read the day number twice: "14., bez záznamu, 14"). Real release signing is still the founder's upload key;
+  the test APK was signed with the debug key.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

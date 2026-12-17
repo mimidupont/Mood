@@ -1,0 +1,96 @@
+package cz.nalada.app
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * Room safety net (T14): opens a database exactly as v0.2-v0.4 installs left it (schema v1) and upgrades it with the
+ * app's own migration chain. Room validates the resulting schema against the entity, so a migration that drops data
+ * or leaves a column wrong fails here, not on a user's phone. For a v3: keep this test, add one that starts from v2.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class MigrationTest {
+    private val ctx = ApplicationProvider.getApplicationContext<Context>()
+    private val name = "migration-test.db"
+
+    @After fun cleanUp() {
+        ctx.deleteDatabase(name)
+    }
+
+    /** Schema v1: one orb per day, no note or tags yet (what MIGRATION_1_2 starts from). */
+    private fun createV1(vararg rows: Array<Any>) {
+        val file = ctx.getDatabasePath(name).also { it.parentFile?.mkdirs() }
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `mood_entries` (`date` TEXT NOT NULL, `x` REAL NOT NULL, `y` REAL NOT NULL, " +
+                    "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`date`))",
+            )
+            // Room keeps its schema hash here; any old value is fine, the upgrade rewrites it.
+            db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+            db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'v1')")
+            rows.forEach { db.execSQL("INSERT INTO mood_entries (date, x, y, updatedAt) VALUES (?, ?, ?, ?)", it) }
+            db.version = 1
+        }
+    }
+
+    private fun openWithAppMigrations() =
+        Room.databaseBuilder(ctx, NaladaDb::class.java, name).addMigrations(*ALL_MIGRATIONS).build()
+
+    @Test fun v1EntriesSurviveTheUpgradeUnchanged() {
+        createV1(arrayOf("2026-11-30", 0.25, 0.75, 1000L), arrayOf("2026-12-01", 0.7, 0.36, 2000L))
+        val db = openWithAppMigrations()
+        try {
+            val all = runBlocking { db.moods().getAll() }
+            assertEquals(
+                listOf(
+                    MoodEntry("2026-11-30", 0.25f, 0.75f, 1000L, "", ""),
+                    MoodEntry("2026-12-01", 0.7f, 0.36f, 2000L, "", ""),
+                ),
+                all,
+            )
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun upgradedDatabaseTakesNotesAndTags() {
+        createV1(arrayOf("2026-12-01", 0.5, 0.5, 1L))
+        val db = openWithAppMigrations()
+        try {
+            runBlocking {
+                assertEquals(1, db.moods().updateDetails("2026-12-01", "Káva", "SLEEP", 5L))
+                val e = db.moods().getDay("2026-12-01")!!
+                assertEquals("Káva", e.note)
+                assertEquals("SLEEP", e.triggers)
+                assertEquals(0.5f, e.x)
+            }
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun theMigrationChainReachesTheCurrentVersionWithoutGaps() {
+        var v = 1
+        ALL_MIGRATIONS.forEach { m ->
+            assertEquals("migration ${m.startVersion}->${m.endVersion} must start where the last one ended", v, m.startVersion)
+            v = m.endVersion
+        }
+        assertEquals(DB_VERSION, v)
+    }
+
+    @Test fun theCurrentSchemaIsExported() {
+        // Room writes app/schemas/.../<version>.json; the next migration test starts from it.
+        val schema = java.io.File("schemas/cz.nalada.app.NaladaDb/$DB_VERSION.json")
+        assert(schema.isFile) { "missing ${schema.absolutePath}" }
+    }
+}
