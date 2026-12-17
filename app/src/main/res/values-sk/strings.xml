@@ -92,10 +92,11 @@
     <string name="ob_companion_s2">S každým zaznamenaným dňom mu kúsok podrastie rastlinka. Žiadne série – nikdy nezvädne.</string>
     <string name="ob_companion_s3">Na jeho karte mu zmeníš meno a vyberieš doplnok. Nové doplnky sa odomykajú postupne.</string>
     <string name="ob3_title">Tvoje dáta patria len tebe</string>
-    <string name="ob3_p1">Všetko ostáva len v tomto telefóne.</string>
+    <!-- T12: privacy wording updated for backups; must stay literally true. Founder approval pending. TODO: SK proofread (ob3_p1, ob3_note) -->
+    <string name="ob3_p1">Všetko ostáva len v tomto telefóne – ak si neuložíš zálohu.</string>
     <string name="ob3_p2">Žiadny server, žiadny účet. Aplikácia nemá ani prístup na internet.</string>
     <string name="ob3_p3">Tvoje dáta nepredávame ani nezdieľame s nikým.</string>
-    <string name="ob3_note">Pozor: bez zálohy záznamy zmiznú pri odinštalovaní aplikácie alebo strate telefónu.</string>
+    <string name="ob3_note">Zálohu si môžeš kedykoľvek uložiť v Nastaveniach. Bez nej záznamy zmiznú pri odinštalovaní aplikácie alebo strate telefónu.</string>
     <!-- TODO: SK proofread (ob_rem_*) -->
     <string name="ob_rem_title">Pripomenúť ti to večer?</string>
     <string name="ob_rem_body">Jedno jemné upozornenie denne, v čase, ktorý si vyberieš. Keď už máš deň zaznamenaný, nepríde. Vypnúť alebo zmeniť ho môžeš kedykoľvek v Nastaveniach.</string>
@@ -114,7 +115,8 @@
     <string name="feedback_subject">Nálada %1$s – spätná väzba</string>
     <string name="no_app_to_open">V telefóne nie je aplikácia, ktorá by to otvorila.</string>
     <string name="disclaimer">Nálada nie je zdravotnícka pomôcka a nediagnostikuje, nelieči, nevylieči ani nepredchádza žiadnemu ochoreniu. Ak sa dlhodobo necítiš dobre, obráť sa na odborníka.</string>
-    <string name="privacy_promise">Tvoje záznamy ostávajú len v tomto telefóne. Aplikácia nemá prístup na internet, nič neposiela na žiadny server a dáta nikomu nepredávame.</string>
+    <!-- T12: privacy wording updated for backups; must stay literally true. Founder approval pending. TODO: SK proofread -->
+    <string name="privacy_promise">Tvoje záznamy ostávajú len v tomto telefóne, ak si ich neuložíš do zálohy alebo tabuľky. Aplikácia nemá prístup na internet, nič neposiela na žiadny server a dáta nikomu nepredávame.</string>
     <string name="tab_sky">Obloha</string>
     <string name="sky_hint">Ťahaj a otáčaj oblohou, dvoma prstami priblíž. Ťukni na hviezdu.</string>
     <string name="sky_legend">Väčšie hviezdy majú poznámku alebo súvislosti. Čiary spájajú dni po sebe, slabé linky označujú začiatok mesiaca.</string>

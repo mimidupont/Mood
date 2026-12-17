@@ -297,6 +297,24 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   days are plain numbers. The "›" arrow stops at the current month. No "missed" wording anywhere.
 - `saveDay` also refuses a future date, whatever the UI offers. New Slovak strings are marked `TODO: SK proofread`.
   NOT checked on a device: the tags/note sheet opening on top of the editor, and TalkBack on the empty-day cells.
+- **Privacy texts updated for backups** (T12, **wording awaits founder approval**). With T9 the entries can leave the
+  phone, but only as a file the user saves; the texts now say so. Old -> new, for the store listing and the Play Data
+  safety form:
+  - `ob3_p1` CS: "Všechno zůstává jen v tomto telefonu." -> "Všechno zůstává jen v tomto telefonu – pokud si neuložíš
+    zálohu." SK: "Všetko ostáva len v tomto telefóne." -> "Všetko ostáva len v tomto telefóne – ak si neuložíš zálohu."
+    (The plan suggested "pokud si sám neuložíš"; "sám" is masculine, so it was left out to address everyone.)
+  - `ob3_note` CS: "Pozor: bez zálohy záznamy zmizí při odinstalování aplikace nebo ztrátě telefonu." -> "Zálohu si
+    můžeš kdykoli uložit v Nastavení. Bez ní záznamy zmizí při odinstalování aplikace nebo ztrátě telefonu."
+    SK: "Pozor: bez zálohy záznamy zmiznú pri odinštalovaní aplikácie alebo strate telefónu." -> "Zálohu si môžeš
+    kedykoľvek uložiť v Nastaveniach. Bez nej záznamy zmiznú pri odinštalovaní aplikácie alebo strate telefónu."
+  - `privacy_promise` CS: "Tvoje záznamy zůstávají jen v tomto telefonu. Aplikace nemá…" -> "Tvoje záznamy zůstávají
+    jen v tomto telefonu, pokud si je neuložíš do zálohy nebo tabulky. Aplikace nemá…" (rest unchanged).
+    SK: "Tvoje záznamy ostávajú len v tomto telefóne. Aplikácia nemá…" -> "Tvoje záznamy ostávajú len v tomto
+    telefóne, ak si ich neuložíš do zálohy alebo tabuľky. Aplikácia nemá…" (rest unchanged).
+  - Still true and unchanged: `ob3_p2` (no server, no account, no internet), `ob3_p3` (nothing sold or shared).
+  - **Founder to update to match:** the store descriptions in `docs/Nalada-marketing-input.md` ("Záznamy zůstávají
+    jen v tomto telefonu a nezálohují se do cloudu…") and the Data safety answers (still: no data collected or shared;
+    the backup is a user-initiated file export). Slovak texts are marked `TODO: SK proofread`.
 
 ## Next steps
-Privacy texts for backups (T12), database encryption and an app lock, the final icon artwork.
+Database encryption and an app lock, the final icon artwork.
