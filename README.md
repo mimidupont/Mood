@@ -365,6 +365,14 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   (SK marked `TODO: SK proofread`).
 - NOT checked on a device without a dialer: no emulator is available here, and disabling the Phone app on the
   founder's phone is a system change. It is on the phone smoke-test checklist (optional step).
+- **Release-config check, placeholders kept for now** (T16, High H1). `releaseConfigProblems(url, email)` in
+  `ReleaseConfig.kt` reports `example.com`, `TODO` (any case), spaces, a privacy URL that is not `https://`, and an
+  email without exactly one `@` and a domain. `ReleaseConfigTest` tests the rule and checks that today's placeholders
+  are caught. **Founder decision (17 Dec): keep the placeholders until the privacy page and mailbox exist**, so the
+  test of the real values, `theShippedValuesAreReal`, is `@Ignore`d with a TODO.
+- **Still to do before any Play upload:** put the real `PRIVACY_POLICY_URL` and `FEEDBACK_EMAIL` into `AboutUi.kt`
+  and remove that `@Ignore` in the same commit. The release-candidate build made today still opens
+  `example.com` from "Zásady ochrany soukromí" and writes to `TODO@example.com` from "Napsat vývojáři".
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

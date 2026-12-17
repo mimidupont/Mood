@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 // TODO(founder): the public privacy-policy page (a web page, not a PDF). Placeholder until it is published.
+// Both values are checked by ReleaseConfigTest (T16): un-ignore its first test when the real ones go in.
 const val PRIVACY_POLICY_URL = "https://example.com/nalada/privacy-TODO"
 
 // TODO(founder): the support address for "Napsat vývojáři". Placeholder until it exists.
