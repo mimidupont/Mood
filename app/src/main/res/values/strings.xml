@@ -286,4 +286,17 @@
     <string name="delete_all_backup_first">Nejdřív uložit zálohu</string>
     <string name="delete_all_confirm">Smazat vše</string>
     <string name="delete_all_done">Všechna data jsou smazaná.</string>
+    <!-- Doplnit / upravit den (T11) -->
+    <string name="day_fill">Doplnit den</string>
+    <string name="day_edit">Upravit den</string>
+    <string name="day_fill_title">Doplnit den</string>
+    <string name="day_edit_title">Upravit den</string>
+    <string name="day_save">Uložit den</string>
+    <string name="day_fill_cell">%1$d., bez záznamu</string>
+    <plurals name="day_edit_window">
+        <item quantity="one">Doplnit nebo upravit jde jen poslední den.</item>
+        <item quantity="few">Doplnit nebo upravit jdou jen poslední %d dny.</item>
+        <item quantity="many">Doplnit nebo upravit jde jen posledních %d dne.</item>
+        <item quantity="other">Doplnit nebo upravit jde jen posledních %d dní.</item>
+    </plurals>
 </resources>

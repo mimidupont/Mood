@@ -286,6 +286,17 @@ Everything stays on the phone; the app has no internet access. Czech by default,
 - If today is deleted, Dnes starts a fresh draft, so a later Save can't bring the deleted note or tags back.
 - New Slovak strings are marked `TODO: SK proofread`. NOT checked on a device: both deletions with the widget on the
   home screen, and the companion stage dropping back after "Smazat všechna data".
+- **Fill in or edit the last 7 days** (T11). In Kalendář, an empty day from yesterday back to 7 days ago can be tapped
+  ("Doplnit den"), and a saved day in that window gets "Upravit den" next to "Smazat tento den". Both open
+  `DayEditorDialog` (`DayEditor.kt`): the same orb, readout, tags and note sheet as Dnes, saved with
+  `MoodViewModel.saveDay(date, …)`. A new day's Save waits for the orb to be touched, as on Dnes; closing without
+  saving changes nothing. The day then counts everywhere (Obloha, Vzorce, the companion's day count, the widget).
+- The window is `EDIT_WINDOW_DAYS = 7` in `CalendarModel.kt`, with `isEditableDay` and `canShowNextMonth` tested in
+  `EditWindowTest`. **Today is not in the window**: it is edited on Dnes, so two drafts of the same day never compete.
+  Older saved days stay read-only with a calm hint ("Doplnit nebo upravit jde jen posledních 7 dní."); older empty
+  days are plain numbers. The "›" arrow stops at the current month. No "missed" wording anywhere.
+- `saveDay` also refuses a future date, whatever the UI offers. New Slovak strings are marked `TODO: SK proofread`.
+  NOT checked on a device: the tags/note sheet opening on top of the editor, and TalkBack on the empty-day cells.
 
 ## Next steps
 Privacy texts for backups (T12), database encryption and an app lock, the final icon artwork.

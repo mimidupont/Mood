@@ -288,4 +288,17 @@
     <string name="delete_all_backup_first">Najprv uložiť zálohu</string>
     <string name="delete_all_confirm">Zmazať všetko</string>
     <string name="delete_all_done">Všetky dáta sú zmazané.</string>
+    <!-- Doplniť / upraviť deň (T11). TODO: SK proofread (day_*) -->
+    <string name="day_fill">Doplniť deň</string>
+    <string name="day_edit">Upraviť deň</string>
+    <string name="day_fill_title">Doplniť deň</string>
+    <string name="day_edit_title">Upraviť deň</string>
+    <string name="day_save">Uložiť deň</string>
+    <string name="day_fill_cell">%1$d., bez záznamu</string>
+    <plurals name="day_edit_window">
+        <item quantity="one">Doplniť alebo upraviť sa dá len posledný deň.</item>
+        <item quantity="few">Doplniť alebo upraviť sa dajú len posledné %d dni.</item>
+        <item quantity="many">Doplniť alebo upraviť sa dá len posledných %d dňa.</item>
+        <item quantity="other">Doplniť alebo upraviť sa dá len posledných %d dní.</item>
+    </plurals>
 </resources>
