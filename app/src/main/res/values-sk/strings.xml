@@ -303,4 +303,7 @@
         <item quantity="many">Doplniť alebo upraviť sa dá len posledných %d dňa.</item>
         <item quantity="other">Doplniť alebo upraviť sa dá len posledných %d dní.</item>
     </plurals>
+    <!-- Linky pomoci (T13). TODO: SK proofread -->
+    <string name="help_verified">Overené: %1$s</string>
+    <string name="help_chat">Chat</string>
 </resources>

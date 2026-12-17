@@ -171,9 +171,13 @@ internal fun HelpDialog(onDismiss: () -> Unit) {
                 Text(stringResource(R.string.crisis_intro), fontSize = 14.sp, lineHeight = 20.sp, color = Ink)
                 CallRow("112", Helplines.EMERGENCY, null) { uri.openUri("tel:${Helplines.EMERGENCY}") }
                 Text(stringResource(R.string.country_cz), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Muted, modifier = Modifier.padding(top = 6.dp))
-                Helplines.czech.forEach { h -> CallRow(h.name, h.number, h.description) { uri.openUri("tel:${h.dial}") } }
+                Helplines.czech.forEach { h -> CallRow(h.name, h.number, h.description, h.chatUrl?.let { u -> { uri.openUri(u) } }) { uri.openUri("tel:${h.dial}") } }
                 Text(stringResource(R.string.country_sk), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Muted, modifier = Modifier.padding(top = 6.dp))
-                Helplines.slovak.forEach { h -> CallRow(h.name, h.number, h.description) { uri.openUri("tel:${h.dial}") } }
+                Helplines.slovak.forEach { h -> CallRow(h.name, h.number, h.description, h.chatUrl?.let { u -> { uri.openUri(u) } }) { uri.openUri("tel:${h.dial}") } }
+                Text(
+                    stringResource(R.string.help_verified, verifiedLabel()),
+                    fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 6.dp),
+                )
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close), color = Indigo) } },
@@ -181,7 +185,7 @@ internal fun HelpDialog(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun CallRow(name: String, number: String, description: Int?, onCall: () -> Unit) {
+private fun CallRow(name: String, number: String, description: Int?, onChat: (() -> Unit)? = null, onCall: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {
             Text(if (description == null) number else name, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Ink)
@@ -189,6 +193,12 @@ private fun CallRow(name: String, number: String, description: Int?, onCall: () 
                 if (description == null) "" else "$number · ${stringResource(description)}",
                 fontSize = 12.sp, color = Muted,
             )
+        }
+        if (onChat != null) {
+            // a verified web chat of the same service, opened in the browser (the app itself has no internet)
+            TextButton(onClick = onChat, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.help_chat), color = Indigo, fontWeight = FontWeight.SemiBold)
+            }
         }
         TextButton(onClick = onCall, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.call), color = Indigo, fontWeight = FontWeight.SemiBold)

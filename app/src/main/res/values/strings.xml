@@ -301,4 +301,7 @@
         <item quantity="many">Doplnit nebo upravit jde jen posledních %d dne.</item>
         <item quantity="other">Doplnit nebo upravit jde jen posledních %d dní.</item>
     </plurals>
+    <!-- Linky pomoci (T13) -->
+    <string name="help_verified">Ověřeno: %1$s</string>
+    <string name="help_chat">Chat</string>
 </resources>

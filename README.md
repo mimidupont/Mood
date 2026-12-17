@@ -315,6 +315,15 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   - **Founder to update to match:** the store descriptions in `docs/Nalada-marketing-input.md` ("Záznamy zůstávají
     jen v tomto telefonu a nezálohují se do cloudu…") and the Data safety answers (still: no data collected or shared;
     the backup is a user-initiated file export). Slovak texts are marked `TODO: SK proofread`.
+- **Crisis help, reachable and dated** (T13). The help dialog ends with "Ověřeno: 12/2026", from
+  `HELPLINES_VERIFIED = "2026-12"` in `Helplines.kt` (update it only with the founder's re-verification). Each helpline
+  can carry an optional `chatUrl` that shows a "Chat" button opening the service's web chat in the browser; **none is
+  set** (`TODO(founder)`), so every line stays phone-only until a verified URL is supplied. No number was changed.
+  The dialog is reachable from Dnes after saving ("Chvilka pro tebe"), Vzorce and Nastavení › Pomoc.
+- After saving a strong difficult shade (the sad, anxious and angry family at strong intensity: `DIFFICULT_SHADES`
+  and `isStrongDifficult` in `MoodBlend.kt`; "Zápal" is not in it), the "Pro tebe ›" link on Dnes gets a soft lavender
+  tint for that day (`FOR_YOU_HIGHLIGHT` in `HomeScreen.kt`). No pop-up, no extra line, same size, so the orb does not
+  move. Tests: `HelpTest`. NOT checked on a device: how the tint looks next to "Poznámka a souvislosti".
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

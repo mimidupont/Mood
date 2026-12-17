@@ -176,10 +176,13 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 ) { FitText(detailsText, maxSize = 14.sp, minSize = 11.sp, fontWeight = FontWeight.Medium) }
                 if (hasSaved) {
                     val forYou = stringResource(R.string.for_you_title)
+                    // After a strong difficult shade is saved, the way to "Chvilka pro tebe" gets a soft tint for the
+                    // rest of that day: an invitation, never a pop-up. Same size, so the orb does not move.
+                    val gentle = savedEntry?.let { isStrongDifficult(it.point()) } == true
                     TextButton(
                         onClick = { scope.launch { pager.animateScrollToPage(1) } },
                         modifier = Modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) { contentDescription = forYou },
-                        colors = linkColors,
+                        colors = if (gentle) ButtonDefaults.textButtonColors(containerColor = FOR_YOU_HIGHLIGHT, contentColor = Indigo) else linkColors,
                     ) {
                         PageDots(current = 0)
                         Spacer(Modifier.width(8.dp))
@@ -253,6 +256,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
 
 private val PAGE_PADDING = 24.dp
 private val SAVE_DISABLED_BG = Color(0xFFE3E0F5)
+private val FOR_YOU_HIGHLIGHT = Color(0xFFE9E6FB) // the app's soft lavender; Indigo text on it is about 7:1
 
 /** Lets this element extend [by] past the parent's horizontal padding on both sides (e.g. a glow up to the screen edges). */
 private fun Modifier.bleed(by: Dp) = layout { measurable, constraints ->
