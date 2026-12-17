@@ -92,10 +92,11 @@
     <string name="ob_companion_s2">S každým zaznamenaným dnem mu kousek povyroste rostlinka. Žádné série – nikdy neuvadne.</string>
     <string name="ob_companion_s3">Na jeho kartě mu změníš jméno a vybereš doplněk. Nové doplňky se odemykají postupně.</string>
     <string name="ob3_title">Tvoje data patří jen tobě</string>
-    <string name="ob3_p1">Všechno zůstává jen v tomto telefonu.</string>
+    <!-- T12: privacy wording updated for backups; must stay literally true. Approved by the founder 2026-12-17; change only with a new approval. -->
+    <string name="ob3_p1">Všechno zůstává jen v tomto telefonu – pokud si neuložíš zálohu.</string>
     <string name="ob3_p2">Žádný server, žádný účet. Aplikace nemá ani přístup k internetu.</string>
     <string name="ob3_p3">Tvoje data neprodáváme ani nesdílíme s nikým.</string>
-    <string name="ob3_note">Pozor: bez zálohy záznamy zmizí při odinstalování aplikace nebo ztrátě telefonu.</string>
+    <string name="ob3_note">Zálohu si můžeš kdykoli uložit v Nastavení. Bez ní záznamy zmizí při odinstalování aplikace nebo ztrátě telefonu.</string>
     <string name="ob_rem_title">Připomenout ti to večer?</string>
     <string name="ob_rem_body">Jedno jemné upozornění denně, v čase, který si vybereš. Když už máš den zaznamenaný, nepřijde. Vypnout nebo změnit ho můžeš kdykoli v Nastavení.</string>
     <string name="ob_rem_yes">Ano, připomeň mi</string>
@@ -112,7 +113,8 @@
     <string name="feedback_subject">Nálada %1$s – zpětná vazba</string>
     <string name="no_app_to_open">V telefonu není aplikace, která by to otevřela.</string>
     <string name="disclaimer">Nálada není zdravotnický prostředek a nediagnostikuje, neléčí, nevyléčí ani nepředchází žádnému onemocnění. Pokud se dlouhodobě necítíš dobře, obrať se na odborníka.</string>
-    <string name="privacy_promise">Tvoje záznamy zůstávají jen v tomto telefonu. Aplikace nemá přístup k internetu, nic neposílá na žádný server a data nikomu neprodáváme.</string>
+    <!-- T12: privacy wording updated for backups; must stay literally true. Approved by the founder 2026-12-17; change only with a new approval. -->
+    <string name="privacy_promise">Tvoje záznamy zůstávají jen v tomto telefonu, pokud si je neuložíš do zálohy nebo tabulky. Aplikace nemá přístup k internetu, nic neposílá na žádný server a data nikomu neprodáváme.</string>
     <string name="tab_sky">Obloha</string>
     <string name="sky_hint">Táhni a otáčej oblohou, dvěma prsty přibliž. Klepni na hvězdu.</string>
     <string name="sky_legend">Větší hvězdy mají poznámku nebo souvislosti. Čáry spojují dny po sobě, slabé linky značí začátek měsíce.</string>
@@ -286,4 +288,20 @@
     <string name="delete_all_backup_first">Nejdřív uložit zálohu</string>
     <string name="delete_all_confirm">Smazat vše</string>
     <string name="delete_all_done">Všechna data jsou smazaná.</string>
+    <!-- Doplnit / upravit den (T11) -->
+    <string name="day_fill">Doplnit den</string>
+    <string name="day_edit">Upravit den</string>
+    <string name="day_fill_title">Doplnit den</string>
+    <string name="day_edit_title">Upravit den</string>
+    <string name="day_save">Uložit den</string>
+    <string name="day_fill_cell">%1$d., bez záznamu</string>
+    <plurals name="day_edit_window">
+        <item quantity="one">Doplnit nebo upravit jde jen poslední den.</item>
+        <item quantity="few">Doplnit nebo upravit jdou jen poslední %d dny.</item>
+        <item quantity="many">Doplnit nebo upravit jde jen posledních %d dne.</item>
+        <item quantity="other">Doplnit nebo upravit jde jen posledních %d dní.</item>
+    </plurals>
+    <!-- Linky pomoci (T13) -->
+    <string name="help_verified">Ověřeno: %1$s</string>
+    <string name="help_chat">Chat</string>
 </resources>

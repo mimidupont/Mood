@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -51,6 +52,7 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var showRecap by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf<String?>(null) } // the date waiting for "Smazat"
+    var editing by rememberSaveable { mutableStateOf<String?>(null) } // the date open in the day editor
     val month = YearMonth.parse(monthKey)
 
     val entries by remember(monthKey) { vm.month(month) }
@@ -72,10 +74,12 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             ) { Text("‹", fontSize = 24.sp, color = Ink) }
             Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Ink)
             val next = stringResource(R.string.next_month)
+            val canNext = canShowNextMonth(month, today)
             TextButton(
                 onClick = { monthKey = month.plusMonths(1).toString(); selected = null },
+                enabled = canNext, // months that have not started yet hold nothing to see or fill in
                 modifier = Modifier.size(48.dp).semantics { contentDescription = next },
-            ) { Text("›", fontSize = 24.sp, color = Ink) }
+            ) { Text("›", fontSize = 24.sp, color = if (canNext) Ink else Color(0xFFCFCBE6)) }
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
@@ -92,7 +96,9 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             Row(Modifier.fillMaxWidth()) {
                 week.forEach { date ->
                     Box(Modifier.weight(1f).aspectRatio(1f).padding(3.dp), contentAlignment = Alignment.Center) {
-                        if (date != null) DayCell(date, byDate[date.toString()], date == today) { selected = date.toString() }
+                        if (date != null) {
+                            DayCell(date, byDate[date.toString()], date == today, isEditableDay(date, today)) { selected = date.toString() }
+                        }
                     }
                 }
             }
@@ -119,8 +125,19 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             }
         }
 
+        val selDate = selected?.let { LocalDate.parse(it) }
         val sel = selected?.let { byDate[it] }
-        if (sel != null) {
+        val selEditable = selDate != null && isEditableDay(selDate, today)
+        if (sel == null && selDate != null && selEditable) {
+            // an empty day inside the edit window: offer to fill it in, nothing else
+            Text(
+                selDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale)),
+                fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+            )
+            TextButton(onClick = { editing = selected }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.day_fill), color = Indigo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+        } else if (sel != null) {
             val label = LocalDate.parse(sel.date).format(
                 DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale),
             )
@@ -133,13 +150,42 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             if (sel.note.isNotBlank()) {
                 Text(sel.note, fontSize = 14.sp, lineHeight = 21.sp, color = Ink, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
             }
-            TextButton(
-                onClick = { confirmDelete = sel.date },
-                modifier = Modifier.heightIn(min = 48.dp).padding(top = 8.dp).align(Alignment.CenterHorizontally),
-            ) { Text(stringResource(R.string.delete_day), color = DANGER, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (selEditable) {
+                    TextButton(onClick = { editing = sel.date }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.day_edit), color = Indigo, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                TextButton(onClick = { confirmDelete = sel.date }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.delete_day), color = DANGER, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                }
+            }
+            if (!selEditable && sel.date != today.toString()) {
+                // a calm, factual hint: older days are kept as they were
+                Text(
+                    pluralStringResource(R.plurals.day_edit_window, EDIT_WINDOW_DAYS, EDIT_WINDOW_DAYS),
+                    fontSize = 12.sp, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                )
+            }
         } else if (entries.isNotEmpty()) {
             Text(stringResource(R.string.pick_day_hint), fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 8.dp))
         }
+    }
+
+    editing?.let { key ->
+        DayEditorDialog(
+            date = LocalDate.parse(key),
+            existing = byDate[key],
+            onSave = { p, note, triggers ->
+                vm.saveDay(LocalDate.parse(key), p, note, triggers)
+                editing = null
+                selected = key
+            },
+            onDismiss = { editing = null },
+        )
     }
 
     confirmDelete?.let { date ->
@@ -166,7 +212,7 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun DayCell(date: LocalDate, entry: MoodEntry?, isToday: Boolean, onClick: () -> Unit) {
+private fun DayCell(date: LocalDate, entry: MoodEntry?, isToday: Boolean, editable: Boolean, onClick: () -> Unit) {
     val ring = if (isToday) Modifier.border(2.dp, Indigo, CircleShape) else Modifier
     if (entry != null) {
         val top = MoodBlend.top3(entry.point()).first()
@@ -177,9 +223,15 @@ private fun DayCell(date: LocalDate, entry: MoodEntry?, isToday: Boolean, onClic
                 .clip(CircleShape).clickable(onClick = onClick).semantics { contentDescription = desc },
         )
     } else {
+        // An empty day inside the edit window can be tapped to fill it in; other empty days are just numbers.
+        val fillLabel = stringResource(R.string.day_fill_cell, date.dayOfMonth)
+        val tap = if (editable) {
+            Modifier.clip(CircleShape).clickable(onClickLabel = stringResource(R.string.day_fill), onClick = onClick)
+                .semantics { contentDescription = fillLabel }
+        } else Modifier
         Box(
-            Modifier.fillMaxSize().then(ring).border(1.5.dp, Color(0xFFCFCBE6), CircleShape),
+            Modifier.fillMaxSize().then(ring).border(1.5.dp, Color(0xFFCFCBE6), CircleShape).then(tap),
             contentAlignment = Alignment.Center,
-        ) { Text("${date.dayOfMonth}", fontSize = 12.sp, color = Muted) }
+        ) { Text("${date.dayOfMonth}", fontSize = 12.sp, color = if (editable) Ink else Muted) }
     }
 }

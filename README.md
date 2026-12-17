@@ -286,6 +286,44 @@ Everything stays on the phone; the app has no internet access. Czech by default,
 - If today is deleted, Dnes starts a fresh draft, so a later Save can't bring the deleted note or tags back.
 - New Slovak strings are marked `TODO: SK proofread`. NOT checked on a device: both deletions with the widget on the
   home screen, and the companion stage dropping back after "Smazat všechna data".
+- **Fill in or edit the last 7 days** (T11). In Kalendář, an empty day from yesterday back to 7 days ago can be tapped
+  ("Doplnit den"), and a saved day in that window gets "Upravit den" next to "Smazat tento den". Both open
+  `DayEditorDialog` (`DayEditor.kt`): the same orb, readout, tags and note sheet as Dnes, saved with
+  `MoodViewModel.saveDay(date, …)`. A new day's Save waits for the orb to be touched, as on Dnes; closing without
+  saving changes nothing. The day then counts everywhere (Obloha, Vzorce, the companion's day count, the widget).
+- The window is `EDIT_WINDOW_DAYS = 7` in `CalendarModel.kt`, with `isEditableDay` and `canShowNextMonth` tested in
+  `EditWindowTest`. **Today is not in the window**: it is edited on Dnes, so two drafts of the same day never compete.
+  Older saved days stay read-only with a calm hint ("Doplnit nebo upravit jde jen posledních 7 dní."); older empty
+  days are plain numbers. The "›" arrow stops at the current month. No "missed" wording anywhere.
+- `saveDay` also refuses a future date, whatever the UI offers. New Slovak strings are marked `TODO: SK proofread`.
+  NOT checked on a device: the tags/note sheet opening on top of the editor, and TalkBack on the empty-day cells.
+- **Privacy texts updated for backups** (T12, wording approved by the founder on 2026-12-17). With T9 the entries can leave the
+  phone, but only as a file the user saves; the texts now say so. Old -> new, for the store listing and the Play Data
+  safety form:
+  - `ob3_p1` CS: "Všechno zůstává jen v tomto telefonu." -> "Všechno zůstává jen v tomto telefonu – pokud si neuložíš
+    zálohu." SK: "Všetko ostáva len v tomto telefóne." -> "Všetko ostáva len v tomto telefóne – ak si neuložíš zálohu."
+    (The plan suggested "pokud si sám neuložíš"; "sám" is masculine, so it was left out to address everyone.)
+  - `ob3_note` CS: "Pozor: bez zálohy záznamy zmizí při odinstalování aplikace nebo ztrátě telefonu." -> "Zálohu si
+    můžeš kdykoli uložit v Nastavení. Bez ní záznamy zmizí při odinstalování aplikace nebo ztrátě telefonu."
+    SK: "Pozor: bez zálohy záznamy zmiznú pri odinštalovaní aplikácie alebo strate telefónu." -> "Zálohu si môžeš
+    kedykoľvek uložiť v Nastaveniach. Bez nej záznamy zmiznú pri odinštalovaní aplikácie alebo strate telefónu."
+  - `privacy_promise` CS: "Tvoje záznamy zůstávají jen v tomto telefonu. Aplikace nemá…" -> "Tvoje záznamy zůstávají
+    jen v tomto telefonu, pokud si je neuložíš do zálohy nebo tabulky. Aplikace nemá…" (rest unchanged).
+    SK: "Tvoje záznamy ostávajú len v tomto telefóne. Aplikácia nemá…" -> "Tvoje záznamy ostávajú len v tomto
+    telefóne, ak si ich neuložíš do zálohy alebo tabuľky. Aplikácia nemá…" (rest unchanged).
+  - Still true and unchanged: `ob3_p2` (no server, no account, no internet), `ob3_p3` (nothing sold or shared).
+  - **Founder to update to match:** the store descriptions in `docs/Nalada-marketing-input.md` ("Záznamy zůstávají
+    jen v tomto telefonu a nezálohují se do cloudu…") and the Data safety answers (still: no data collected or shared;
+    the backup is a user-initiated file export). Slovak texts are marked `TODO: SK proofread`.
+- **Crisis help, reachable and dated** (T13). The help dialog ends with "Ověřeno: 12/2026", from
+  `HELPLINES_VERIFIED = "2026-12"` in `Helplines.kt` (update it only with the founder's re-verification). Each helpline
+  can carry an optional `chatUrl` that shows a "Chat" button opening the service's web chat in the browser; **none is
+  set** (`TODO(founder)`), so every line stays phone-only until a verified URL is supplied. No number was changed.
+  The dialog is reachable from Dnes after saving ("Chvilka pro tebe"), Vzorce and Nastavení › Pomoc.
+- After saving a strong difficult shade (the sad, anxious and angry family at strong intensity: `DIFFICULT_SHADES`
+  and `isStrongDifficult` in `MoodBlend.kt`; "Zápal" is not in it), the "Pro tebe ›" link on Dnes gets a soft lavender
+  tint for that day (`FOR_YOU_HIGHLIGHT` in `HomeScreen.kt`). No pop-up, no extra line, same size, so the orb does not
+  move. Tests: `HelpTest`. NOT checked on a device: how the tint looks next to "Poznámka a souvislosti".
 
 ## Next steps
-Privacy texts for backups (T12), database encryption and an app lock, the final icon artwork.
+Database encryption and an app lock, the final icon artwork.

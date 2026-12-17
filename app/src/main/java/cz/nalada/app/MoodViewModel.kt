@@ -81,6 +81,18 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
+     * Saves a past day filled in or edited from Kalendář (T11). The UI only offers days inside the edit window
+     * ([isEditableDay]); a future date is refused here as well, so nothing can be recorded ahead of time.
+     */
+    fun saveDay(date: LocalDate, p: OrbPoint, note: String, triggers: String) {
+        viewModelScope.launch {
+            if (date.isAfter(LocalDate.now())) return@launch
+            dao.upsert(MoodEntry(date.toString(), p.x, p.y, System.currentTimeMillis(), note.trim(), triggers))
+            MoodWidget.update(getApplication())
+        }
+    }
+
+    /**
      * Stores today's note and tags right away, without touching the saved orb. Does nothing if today is not saved
      * yet (the details then wait in the draft for Save). Like [saveToday], the date is read at the moment of the call.
      */

@@ -110,6 +110,14 @@ enum class Intensity(@StringRes val label: Int, val dots: Int) {
  * at the centre. Angles keep every slice the same width all the way to the rim.
  * Order matters: blend i joins mood i and mood i+1.
  */
+/**
+ * The sad, anxious and angry family, including their blends with each other and with tiredness-into-sadness.
+ * "Zápal" (ANGRY_JOY) is not in it. A strong one of these lights up "Pro tebe" on Dnes for that day (T13).
+ */
+val DIFFICULT_SHADES = setOf(Shade.SAD, Shade.ANXIOUS, Shade.ANGRY, Shade.TIRED_SAD, Shade.SAD_ANXIOUS, Shade.ANXIOUS_ANGRY)
+
+fun isStrongDifficult(p: OrbPoint): Boolean = Intensity.of(p) == Intensity.STRONG && Shade.of(p) in DIFFICULT_SHADES
+
 enum class Shade(@StringRes val label: Int) {
     JOY(R.string.mood_joy), CALM(R.string.mood_calm), TIRED(R.string.mood_tired),
     SAD(R.string.mood_sad), ANXIOUS(R.string.mood_anxious), ANGRY(R.string.mood_angry),
