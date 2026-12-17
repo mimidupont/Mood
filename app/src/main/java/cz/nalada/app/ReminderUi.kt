@@ -3,9 +3,8 @@ package cz.nalada.app
 import android.Manifest
 import android.app.TimePickerDialog
 import android.content.Context
-import android.content.Intent
+import android.widget.Toast
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -124,10 +123,9 @@ fun ReminderCard() {
                 Text(stringResource(R.string.notif_blocked), fontSize = 13.sp, lineHeight = 19.sp, color = Muted)
                 TextButton(
                     onClick = {
-                        ctx.startActivity(
-                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName),
-                        )
+                        if (!ctx.openNotificationSettings()) {
+                            Toast.makeText(ctx, ctx.getString(R.string.no_app_to_open), Toast.LENGTH_SHORT).show()
+                        }
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text(stringResource(R.string.open_settings), color = Indigo, fontWeight = FontWeight.Medium) }

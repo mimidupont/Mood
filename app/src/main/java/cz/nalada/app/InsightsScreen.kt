@@ -1,5 +1,6 @@
 package cz.nalada.app
 
+import android.widget.Toast
 import android.content.pm.ApplicationInfo
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -35,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -161,7 +161,13 @@ private fun DayBar(label: String, fullName: String, entry: MoodEntry?) {
 
 @Composable
 internal fun HelpDialog(onDismiss: () -> Unit) {
-    val uri = LocalUriHandler.current
+    val ctx = LocalContext.current
+    // The line whose call could not start (no dialer: Wi-Fi tablet, Chromebook, some work profiles): name to number.
+    var noDialer by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
+    val call = { name: String, number: String -> if (!ctx.openDial(number)) noDialer = name to number }
+    val chat = { url: String ->
+        if (!ctx.openWeb(url)) Toast.makeText(ctx, ctx.getString(R.string.no_app_to_open), Toast.LENGTH_SHORT).show()
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color.White,
@@ -169,11 +175,11 @@ internal fun HelpDialog(onDismiss: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.crisis_intro), fontSize = 14.sp, lineHeight = 20.sp, color = Ink)
-                CallRow("112", Helplines.EMERGENCY, null) { uri.openUri("tel:${Helplines.EMERGENCY}") }
+                CallRow("112", Helplines.EMERGENCY, null) { call("112", Helplines.EMERGENCY) }
                 Text(stringResource(R.string.country_cz), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Muted, modifier = Modifier.padding(top = 6.dp))
-                Helplines.czech.forEach { h -> CallRow(h.name, h.number, h.description, h.chatUrl?.let { u -> { uri.openUri(u) } }) { uri.openUri("tel:${h.dial}") } }
+                Helplines.czech.forEach { h -> CallRow(h.name, h.number, h.description, h.chatUrl?.let { u -> { chat(u) } }) { call(h.name, h.number) } }
                 Text(stringResource(R.string.country_sk), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Muted, modifier = Modifier.padding(top = 6.dp))
-                Helplines.slovak.forEach { h -> CallRow(h.name, h.number, h.description, h.chatUrl?.let { u -> { uri.openUri(u) } }) { uri.openUri("tel:${h.dial}") } }
+                Helplines.slovak.forEach { h -> CallRow(h.name, h.number, h.description, h.chatUrl?.let { u -> { chat(u) } }) { call(h.name, h.number) } }
                 Text(
                     stringResource(R.string.help_verified, verifiedLabel()),
                     fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 6.dp),
@@ -181,6 +187,44 @@ internal fun HelpDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close), color = Indigo) } },
+    )
+    noDialer?.let { (name, number) -> NoDialerDialog(name, number) { noDialer = null } }
+}
+
+/**
+ * Shown when this device cannot place a call: the number large enough to read out or type into another phone, and
+ * a Copy button (the clipboard needs no permission). Never a dead end in the crisis flow.
+ */
+@Composable
+private fun NoDialerDialog(name: String, number: String, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val shown = numberToShow(number)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color.White,
+        title = { Text(name, fontWeight = FontWeight.Bold, color = Ink) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.help_no_dialer), fontSize = 14.sp, lineHeight = 20.sp, color = Ink)
+                Text(
+                    shown, fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.Bold, color = Ink,
+                    modifier = Modifier.semantics { contentDescription = shown.toCharArray().joinToString(" ") },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (ctx.copyToClipboard(name, dialString(number))) {
+                        Toast.makeText(ctx, ctx.getString(R.string.number_copied), Toast.LENGTH_SHORT).show()
+                    }
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.copy_number), color = Indigo, fontWeight = FontWeight.SemiBold) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.close), color = Muted) }
+        },
     )
 }
 

@@ -352,6 +352,19 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   intensity is still read from the distance to the centre (`Intensity.of`, thresholds `MODERATE_FROM` /
   `STRONG_FROM` in `MoodBlend.kt`), shown under the orb with its dots, felt as a haptic tick when it changes, and read
   out by TalkBack. NOT done: no other cue replaces the rings while dragging.
+- **Crisis and help links never crash** (T15, Critical C1). Every intent that leaves the app now goes through
+  `ExternalIntents.kt`: `openDial` (ACTION_DIAL, no permission), `openWeb`, `openMail`, `openNotificationSettings`
+  (falls back to the app-info page), `openShareSheet` and `copyToClipboard`. Each catches `ActivityNotFoundException`
+  and `SecurityException` and returns false instead of throwing. `LocalUriHandler` is gone from the app (it turned a
+  missing app into a crash); T17 adds the CI grep that keeps it out.
+- In the crisis dialog, when a call cannot start (Wi-Fi tablet, Chromebook, some work profiles), a second dialog shows
+  the line's name, the number in large text and "Kopírovat číslo" (clipboard, no permission; a short "Číslo
+  zkopírováno" toast). A missing browser for a chat link, privacy page or licence, a missing mail app, or no
+  notification settings screen now shows the existing "no app to open" toast. Pure helpers `dialString` and
+  `numberToShow` are tested in `ExternalIntentsTest`. New strings `help_no_dialer`, `copy_number`, `number_copied`
+  (SK marked `TODO: SK proofread`).
+- NOT checked on a device without a dialer: no emulator is available here, and disabling the Phone app on the
+  founder's phone is a system change. It is on the phone smoke-test checklist (optional step).
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

@@ -177,7 +177,7 @@ suspend fun shareRecap(ctx: Context, image: ImageBitmap, chooserTitle: String) {
         .putExtra(Intent.EXTRA_STREAM, uri)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     send.clipData = ClipData.newRawUri(null, uri) // lets the share sheet show a preview
-    ctx.startActivity(Intent.createChooser(send, chooserTitle))
+    ctx.openShareSheet(send, chooserTitle) // never throws; without any share target nothing happens
 }
 
 /** Preview of the month card with a Share button. */
