@@ -1,7 +1,6 @@
 package cz.nalada.app
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -14,9 +13,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -60,10 +56,6 @@ fun OrbPicker(
         CustomAccessibilityAction(moodLabels[i]) { latest(OrbPoint(m.ax, m.ay)); true }
     }
     val halo by animateColorAsState(dominant.color, tween(400), label = "halo")
-    // Faint intensity rings (mild | moderate | strong) fade in only while the finger is on the orb,
-    // so the gradient stays clean the rest of the time.
-    var dragging by remember { mutableStateOf(false) }
-    val ringAlpha by animateFloatAsState(if (dragging) 1f else 0f, tween(if (dragging) 250 else 700), label = "rings")
     val breathing = rememberInfiniteTransition(label = "breathing")
     val breathe by breathing.animateFloat(
         initialValue = 1f, targetValue = 1.05f,
@@ -85,22 +77,17 @@ fun OrbPicker(
                         latest(OrbPoint(o.x / size.width, o.y / size.height).clampedToCircle())
 
                     val down = awaitFirstDown()
-                    dragging = true
                     emit(down.position)
                     down.consume()
-                    try {
-                        do {
-                            val event = awaitPointerEvent()
-                            event.changes.forEach {
-                                if (it.pressed) {
-                                    emit(it.position)
-                                    it.consume()
-                                }
+                    do {
+                        val event = awaitPointerEvent()
+                        event.changes.forEach {
+                            if (it.pressed) {
+                                emit(it.position)
+                                it.consume()
                             }
-                        } while (event.changes.any { it.pressed })
-                    } finally {
-                        dragging = false // also when the gesture is cancelled
-                    }
+                        }
+                    } while (event.changes.any { it.pressed })
                 }
             },
     ) {
@@ -127,11 +114,8 @@ fun OrbPicker(
                 center = g,
             )
         }
-        if (ringAlpha > 0.01f) {
-            for (f in listOf(Intensity.MODERATE_FROM, Intensity.STRONG_FROM)) {
-                drawCircle(Color.White.copy(alpha = 0.45f * ringAlpha), radius = r * f, center = center, style = Stroke(width = 1.5.dp.toPx()))
-            }
-        }
+        // No intensity rings on the orb: they broke up the smooth gradient. Intensity is still read from the distance
+        // to the centre (Intensity.of) and shown under the orb, felt as a haptic tick and read out by TalkBack.
         drawCircle(Color.White.copy(alpha = 0.85f), radius = r, center = center, style = Stroke(width = 3.dp.toPx()))
         val knob = Offset(point.x * size.width, point.y * size.height)
         drawCircle(Color.White, radius = 17.dp.toPx(), center = knob)
