@@ -398,6 +398,17 @@ Everything stays on the phone; the app has no internet access. Czech by default,
 - NOT done: no device or screenshot check of the icons (the phone was not connected); no terms-and-conditions page
   (none exists; Play does not require one, the privacy policy link stays). "Profil" is about you and your data on
   this phone; there is still no account.
+- **T27: English as a third language; language picker is a drop-down.** All 252 strings now also live in
+  `res/values-en/strings.xml` (my translation, marked "TODO: EN proofread"; English plurals use one/other only).
+  Profil › Jazyk shows one row with the current language and opens a short menu (Čeština, Slovenčina, English, each named
+  in itself) instead of a radio list. The first-start screen keeps one big button per language (now three) and reads
+  "Zvol jazyk · Zvoľ jazyk · Choose language". A phone in Czech or Slovak still gets that language suggested; any other
+  phone language now gets English (it used to get Czech): `LanguagePrefs.suggestedFor`. An unknown stored language falls
+  back to the suggestion. New `LanguageTest` fails if a key is missing in any language or a translation changes the
+  placeholders, so CLAUDE.md rule 2 now says "all three languages". NOT done: the English privacy texts (`ob3_*`,
+  `privacy_promise`) need the founder's approval like the Czech ones did under T12; the Play listing is still CS/SK only;
+  helpline names stay in Czech/Slovak because they are the services' own names; Obloha's star dates keep the "d. M."
+  pattern (scope freeze), which reads fine in English as "18. 12.".
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

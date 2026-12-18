@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English. Same keys as values/strings.xml (Czech, the default) and values-sk. Warm, informal "you", no medical claims,
+     no streak or guilt wording. Apostrophes are typographic (’) so nothing needs escaping. TODO: EN proofread. -->
+<resources>
+    <string name="app_name">Nálada</string>
+    <string name="how_do_you_feel">How are you feeling today?</string>
+    <string name="drag_hint">Drag your finger across the orb to find your shade.</string>
+    <string name="orb_description">Mood orb. Drag your finger to choose a mood.</string>
+    <string name="save_orb">Save today’s orb</string>
+    <string name="mood_joy">Joy</string>
+    <string name="mood_calm">Calm</string>
+    <string name="mood_tired">Tiredness</string>
+    <string name="mood_sad">Sadness</string>
+    <string name="mood_anxious">Anxiety</string>
+    <string name="mood_angry">Anger</string>
+    <string name="saved_today">Saved 💜</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_calendar">Calendar</string>
+    <string name="prev_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="entries_count">Days recorded: %1$d</string>
+    <string name="pick_day_hint">Tap an orb to see that day.</string>
+    <string name="tab_insights">Patterns</string>
+    <string name="this_week">This week</string>
+    <string name="noticed">What we noticed</string>
+    <string name="top_mood_insight">Over the last 30 days, the most frequent was: %1$s (%2$d of %3$d days).</string>
+    <string name="weekday_insight">Pattern: %1$s – %2$s (%3$d of %4$d).</string>
+    <string name="insights_empty">Record at least 7 days and your first patterns will appear.</string>
+    <string name="need_help">Do you need to talk to someone?</string>
+    <string name="crisis_button">Crisis help</string>
+    <string name="crisis_title">Crisis help</string>
+    <string name="crisis_intro">If your life or health is in immediate danger, call 112.</string>
+    <string name="country_cz">Czechia</string>
+    <string name="country_sk">Slovakia</string>
+    <string name="call">Call</string>
+    <string name="close">Close</string>
+    <string name="desc_adults">Adults</string>
+    <string name="desc_young">Children and young people, 24/7</string>
+    <string name="desc_crisis_any">Crisis help, 24/7</string>
+    <string name="tab_profile">Profile</string>
+    <string name="language_label">Language</string>
+    <string name="trg_sleep">Sleep</string>
+    <string name="trg_work">Work / school</string>
+    <string name="trg_people">People</string>
+    <string name="trg_exercise">Exercise</string>
+    <string name="trg_family">Family</string>
+    <string name="trg_health">Health</string>
+    <string name="trg_money">Money</string>
+    <string name="trg_weather">Weather</string>
+    <string name="details_button">Note and context</string>
+    <string name="details_button_filled">Note and context (%1$d)</string>
+    <string name="details_title">What is it connected to?</string>
+    <string name="note_label">Note</string>
+    <string name="done">Done</string>
+    <string name="trigger_insight">Connection: %1$s – %2$s (%3$d of %4$d).</string>
+    <string name="reminder_title">Reminder</string>
+    <string name="reminder_enable">Daily reminder</string>
+    <string name="reminder_time">Time: %1$s</string>
+    <string name="notif_channel">Daily reminder</string>
+    <string name="notif_title">Nálada</string>
+    <!-- Reminder texts rotate by day of year (notifTextIndex in Reminder.kt). Neutral invitations only: never mention missed days. -->
+    <string name="notif_text_1">How are you feeling today? Open your orb.</string>
+    <string name="notif_text_2">A moment for yourself: what shade is today?</string>
+    <string name="notif_text_3">How was your day? One swipe across the orb is enough.</string>
+    <string name="notif_text_4">Pause for a moment. How are you today?</string>
+    <string name="notif_text_5">Your companion is asking how you are today.</string>
+    <string name="notif_text_6">One colour for the whole day. Which will you pick?</string>
+    <string name="notif_blocked">Notifications are off. Turn them on in your phone’s settings.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="phrase_joy">What a lovely day!</string>
+    <string name="phrase_calm">A pleasant calm.</string>
+    <string name="phrase_tired">Let yourself rest today.</string>
+    <string name="phrase_sad">It’s OK to be sad. I’m here with you.</string>
+    <string name="phrase_anxious">Breathe in slowly.</string>
+    <string name="phrase_angry">Your anger is telling you something. Take a moment.</string>
+    <string name="calendar_empty">Nothing here yet. Your first orb is waiting for you on the Today tab.</string>
+    <string name="notif_public_text">You have a new reminder.</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="secure_label">Hide content in screenshots</string>
+    <string name="secure_desc">Protects the app’s screens in screenshots and in the recent apps view.</string>
+    <string name="skip">Skip</string>
+    <string name="next">Next</string>
+    <string name="start">Start</string>
+    <string name="onboarding_page">Page %1$d of %2$d</string>
+    <string name="ob1_title">Welcome to Nálada</string>
+    <string name="ob1_body">Each day, take a moment to notice how you feel. No judgement, no pressure.</string>
+    <string name="ob2_title">Find your shade</string>
+    <string name="ob2_body">Drag your finger across the orb. The colours blend, because feelings usually blend too.</string>
+    <string name="ob_companion_title">This is %1$s</string>
+    <string name="ob_companion_name">What will it be called?</string>
+    <string name="ob_companion_tap">Tap to see how it grows</string>
+    <string name="ob_companion_s1">You’ll find it at the top right of the Today screen. Tap it to open its card.</string>
+    <string name="ob_companion_s2">With every day you record, its little plant grows a bit. No streaks – it never wilts.</string>
+    <string name="ob_companion_s3">On its card you can change its name and choose an accessory. New accessories unlock over time.</string>
+    <string name="ob3_title">Your data belongs only to you</string>
+    <!-- Privacy wording: must stay literally true. English version awaits the founder's approval (T12 rule). -->
+    <string name="ob3_p1">Everything stays on this phone – unless you save a backup.</string>
+    <string name="ob3_p2">No server, no account. The app doesn’t even have internet access.</string>
+    <string name="ob3_p3">We don’t sell or share your data with anyone.</string>
+    <string name="ob3_note">You can save a backup any time in Profile. Without one, your entries disappear if you uninstall the app or lose your phone.</string>
+    <string name="ob_rem_title">Want a reminder in the evening?</string>
+    <string name="ob_rem_body">One gentle notification a day, at a time you choose. If you’ve already recorded the day, it won’t come. You can turn it off or change it any time in Profile.</string>
+    <string name="ob_rem_yes">Yes, remind me</string>
+    <string name="ob_rem_no">Not now</string>
+    <string name="show_intro">Show the introduction</string>
+    <string name="help_title">Help</string>
+    <string name="about_title">About the app</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="licenses_title">Open-source licences</string>
+    <string name="licenses_intro">Nálada is built on these open-source libraries. All of them are under the Apache 2.0 licence.</string>
+    <string name="licenses_read">Read the Apache 2.0 licence</string>
+    <string name="feedback">Write to the developer</string>
+    <string name="feedback_subject">Nálada %1$s – feedback</string>
+    <string name="no_app_to_open">There’s no app on this phone that can open this.</string>
+    <string name="disclaimer">Nálada is not a medical device and does not diagnose, treat, cure or prevent any illness. If you haven’t felt well for a long time, please reach out to a professional.</string>
+    <!-- Privacy wording: must stay literally true. English version awaits the founder's approval (T12 rule). -->
+    <string name="privacy_promise">Your entries stay only on this phone, unless you save them to a backup or a table. The app has no internet access, sends nothing to any server, and we don’t sell data to anyone.</string>
+    <string name="tab_sky">Sky</string>
+    <string name="sky_hint">Drag and turn the sky, pinch to zoom. Tap a star.</string>
+    <string name="sky_legend">Bigger stars have a note or context. Lines join consecutive days; faint lines mark the start of a month.</string>
+    <string name="sky_empty">Your sky is still empty. Every saved orb will light up here as a star.</string>
+    <string name="sky_desc">Planetarium. Number of stars: %1$d</string>
+    <string name="prev_star">Previous star</string>
+    <string name="next_star">Next star</string>
+    <string name="sky_newest">Newest</string>
+    <string name="shade_joy_calm">Contentment</string>
+    <string name="shade_calm_tired">Ease</string>
+    <string name="shade_tired_sad">Low spirits</string>
+    <string name="shade_sad_anxious">Helplessness</string>
+    <string name="shade_anxious_angry">Tension</string>
+    <string name="shade_angry_joy">Fire</string>
+    <string name="shade_mixed">Mixed feelings</string>
+    <string name="intensity_mild">mild intensity</string>
+    <string name="intensity_moderate">moderate intensity</string>
+    <string name="intensity_strong">strong intensity</string>
+    <!-- Companion. Klíček is the companion's name and stays as it is in every language. -->
+    <string name="companion_default_name">Klíček</string>
+    <string name="companion_open">Open: %s</string>
+    <string name="companion_name_label">Name</string>
+    <string name="companion_accessories">Accessories</string>
+    <string name="companion_no_streaks">It grows with every day you record. No streaks, it never wilts – a missed day takes nothing away.</string>
+    <string name="growth_sprout">Sprout</string>
+    <string name="growth_seedling">Seedling</string>
+    <string name="growth_leafy">Little leaves</string>
+    <string name="growth_bud">Bud</string>
+    <string name="growth_bloom">Bloom</string>
+    <string name="growth_double_bloom">Two blooms</string>
+    <string name="growth_full">In full bloom. It keeps growing with you.</string>
+    <string name="acc_none">None</string>
+    <string name="acc_bow">Bow</string>
+    <string name="acc_glasses">Glasses</string>
+    <string name="acc_headphones">Headphones</string>
+    <string name="acc_scarf">Scarf</string>
+    <string name="acc_stars">Little stars</string>
+    <string name="acc_beanie">Beanie</string>
+    <plurals name="saved_days">
+        <item quantity="one">%d day recorded</item>
+        <item quantity="other">%d days recorded</item>
+    </plurals>
+    <plurals name="growth_next">
+        <item quantity="one">%1$d more day until %2$s</item>
+        <item quantity="other">%1$d more days until %2$s</item>
+    </plurals>
+    <plurals name="unlock_in">
+        <item quantity="one">in %d day</item>
+        <item quantity="other">in %d days</item>
+    </plurals>
+
+    <!-- Widget -->
+    <string name="widget_description">Your Nálada friend on the home screen</string>
+    <string name="widget_prompt">How are you today?</string>
+    <string name="widget_saved">Today is recorded ✓</string>
+
+    <!-- 60-second tools -->
+    <string name="for_you_hint">For you</string>
+    <string name="for_you_title">A moment for you</string>
+    <string name="for_you_today">For today’s shade: %1$s</string>
+    <string name="for_you_more">More moments</string>
+    <string name="tool_minute">1 minute</string>
+    <string name="back_to_orb">Back to the orb</string>
+    <string name="tool_start">Start</string>
+    <string name="tool_stop">Stop</string>
+    <string name="tool_or_try">Or try:</string>
+    <string name="tool_done">Done. A minute just for you ✓</string>
+    <string name="tool_again">Once more</string>
+    <string name="tool_savor_note_label">What made you happy? (optional)</string>
+    <string name="tool_savor_add">Add to today’s note</string>
+    <string name="tool_breathe">Slow breathing</string>
+    <string name="tool_breathe_intro">Breathe in for 4, out for 6. A longer out-breath tells your body it’s safe. The circle shows you the pace.</string>
+    <string name="tool_shake">Shake it off</string>
+    <string name="tool_shake_intro">Clench, release, shake. Anger and tension need somewhere to go – this is a safe place.</string>
+    <string name="tool_ground">5-4-3-2-1</string>
+    <string name="tool_ground_intro">Bring your senses back to the present. You don’t have to write anything, just notice.</string>
+    <string name="tool_stretch">Stretch</string>
+    <string name="tool_stretch_intro">A minute of gentle movement to wake your body up. Sitting down is fine.</string>
+    <string name="tool_savor">Savour it</string>
+    <string name="tool_savor_intro">Good moments pass quickly. Stay with one for a minute and let it linger.</string>
+    <string name="step_in">Breathe in…</string>
+    <string name="step_out">…and slowly out</string>
+    <string name="step_squeeze">Clench your fists and shoulders</string>
+    <string name="step_release">Let go. Let it leave.</string>
+    <string name="step_shake_hands">Shake out your hands, as if shaking off water</string>
+    <string name="step_three_outbreaths">Three long breaths out through your mouth</string>
+    <string name="step_see5">Find 5 things you can see</string>
+    <string name="step_touch4">4 things you can touch</string>
+    <string name="step_hear3">3 sounds you can hear</string>
+    <string name="step_smell2">2 scents you can smell (or imagine)</string>
+    <string name="step_kind1">1 kind sentence for yourself</string>
+    <string name="step_shoulders">Lift your shoulders to your ears… and drop them</string>
+    <string name="step_head_left">Tilt your head towards your left shoulder</string>
+    <string name="step_head_right">And now to the right</string>
+    <string name="step_reach_up">Reach your arms up, as high as you can</string>
+    <string name="step_arms_down">Slowly lower them</string>
+    <string name="step_shake_legs">Shake out your legs</string>
+    <string name="step_one_breath">One deep breath in. Done.</string>
+    <string name="step_recall">Recall something that made you happy today</string>
+    <string name="step_body">Where do you feel it in your body? Breathe into that spot</string>
+    <string name="step_smile">Let the feeling stay a while</string>
+
+    <!-- Month recap -->
+    <string name="recap_button">Share month</string>
+    <string name="recap_subtitle">My month in Nálada</string>
+    <string name="recap_share">Share</string>
+    <string name="recap_privacy">The picture shows only your constellation, the number of days and your most frequent shades. No notes or tags.</string>
+    <string name="recap_image_description">%1$s: the month’s constellation, %2$s</string>
+    <!-- Backup (T9) -->
+    <string name="backup_title">Backup</string>
+    <string name="backup_desc">A backup is a file with all your days, notes and tags. Where you save it is up to you – the app itself sends nothing anywhere. The file is not encrypted, so only save it somewhere safe.</string>
+    <string name="backup_save">Save a backup</string>
+    <string name="backup_restore">Restore from a backup</string>
+    <string name="backup_csv">Save as a table (CSV)</string>
+    <string name="backup_restore_confirm">Restore</string>
+    <string name="cancel">Cancel</string>
+    <string name="backup_keep">Days that are only on this phone stay. Nothing is deleted.</string>
+    <string name="backup_nothing_new">Everything in the backup is already on this phone.</string>
+    <string name="backup_saved">Backup saved.</string>
+    <string name="csv_saved">Table saved.</string>
+    <string name="backup_save_failed">The file couldn’t be saved. Try another place.</string>
+    <string name="backup_error_unreadable">This file isn’t a Nálada backup, or it’s damaged.</string>
+    <string name="backup_error_future">This backup is from a newer version of Nálada. Update the app and try again.</string>
+    <string name="backup_error_empty">The backup has no days to restore.</string>
+    <string name="csv_date">Date</string>
+    <string name="csv_shade">Shade</string>
+    <string name="csv_intensity">Intensity</string>
+    <string name="csv_top_mood">Strongest mood</string>
+    <string name="csv_tags">Tags</string>
+    <string name="csv_note">Note</string>
+    <plurals name="backup_found">
+        <item quantity="one">%d day found.</item>
+        <item quantity="other">%d days found.</item>
+    </plurals>
+    <plurals name="backup_overlap">
+        <item quantity="one">%d is already on this phone – the newer version will be kept.</item>
+        <item quantity="other">%d are already on this phone – the newer version will be kept.</item>
+    </plurals>
+    <plurals name="backup_skipped">
+        <item quantity="one">%d entry couldn’t be read and will be skipped.</item>
+        <item quantity="other">%d entries couldn’t be read and will be skipped.</item>
+    </plurals>
+    <plurals name="backup_imported">
+        <item quantity="one">%d day restored.</item>
+        <item quantity="other">%d days restored.</item>
+    </plurals>
+    <!-- Deleting (T10) -->
+    <string name="delete_day">Delete this day</string>
+    <string name="delete_day_confirm_title">Delete this day?</string>
+    <string name="delete_day_body">The entry for %1$s will be deleted, with its tags and note. This can’t be undone.</string>
+    <string name="delete_day_confirm">Delete</string>
+    <string name="delete_all_title">Delete data</string>
+    <string name="delete_all">Delete all data</string>
+    <string name="delete_all_confirm_title">Delete all data?</string>
+    <string name="delete_all_body">All days with their notes and tags, the companion’s name and accessory, and the reminder settings will be deleted. This can’t be undone.</string>
+    <string name="delete_all_backup_hint">Do you want to save them to a backup first?</string>
+    <string name="delete_all_backup_first">Save a backup first</string>
+    <string name="delete_all_confirm">Delete everything</string>
+    <string name="delete_all_done">All data has been deleted.</string>
+    <!-- Fill in / edit a day (T11) -->
+    <string name="day_fill">Fill in this day</string>
+    <string name="day_edit">Edit this day</string>
+    <string name="day_fill_title">Fill in a day</string>
+    <string name="day_edit_title">Edit a day</string>
+    <string name="day_save">Save the day</string>
+    <string name="day_fill_cell">%1$d, no entry</string>
+    <plurals name="day_edit_window">
+        <item quantity="one">Only the last day can be filled in or edited.</item>
+        <item quantity="other">Only the last %d days can be filled in or edited.</item>
+    </plurals>
+    <!-- Helplines (T13) -->
+    <string name="help_verified">Verified: %1$s</string>
+    <string name="help_chat">Chat</string>
+    <!-- No dialer (T15) -->
+    <string name="help_no_dialer">This device can’t make calls. Call this number from another phone:</string>
+    <string name="copy_number">Copy number</string>
+    <string name="number_copied">Number copied</string>
+</resources>
