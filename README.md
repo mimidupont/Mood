@@ -409,6 +409,14 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   `privacy_promise`) need the founder's approval like the Czech ones did under T12; the Play listing is still CS/SK only;
   helpline names stay in Czech/Slovak because they are the services' own names; Obloha's star dates keep the "d. M."
   pattern (scope freeze), which reads fine in English as "18. 12.".
+- **T28: Dnes shows that "Chvilka pro tebe" is one swipe away.** Once today is saved, two page dots sit under the Save
+  button (in the page's bottom padding, so the orb does not move) on both pages; TalkBack reads them as "Strana 1 z 2".
+  The dots that used to sit inside the "Pro tebe ›" link moved there, so the link is just text now. Once per install,
+  0.7 s after the first save (or on the first visit to an already saved day after updating), the second page slides in
+  about a quarter of the screen and back. With "remove animations" there is no slide, only the dots. Tune in
+  `ForYouHint.kt` (`PEEK_FRACTION`, `PEEK_MS`, `PEEK_DELAY_MS`); the "already shown" flag `for_you_peek_done` survives
+  "Smazat všechna data" because it is not personal data. NOT done: the page still only exists after saving (product
+  decision: check in first); no new strings were needed.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

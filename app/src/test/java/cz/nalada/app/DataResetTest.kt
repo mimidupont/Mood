@@ -13,8 +13,8 @@ class DataResetTest {
     }
 
     @Test fun deleteAllKeepsLanguageOnboardingAndPrivacySwitch() {
-        // keys owned by LanguagePrefs, OnboardingPrefs and PrivacyPrefs
-        listOf("lang", "onboarding_done_v1", "secure_screens").forEach {
+        // keys owned by LanguagePrefs, OnboardingPrefs, PrivacyPrefs and ForYouHint
+        listOf("lang", "onboarding_done_v1", "secure_screens", "for_you_peek_done").forEach {
             assertTrue("$it must survive", it !in DELETE_ALL_PREF_KEYS)
         }
     }

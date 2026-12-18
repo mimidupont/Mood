@@ -1,9 +1,15 @@
 package cz.nalada.app
 
 import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -106,7 +112,23 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     // Predictive back (default from Android 16): on "Chvilka pro tebe", back returns to the orb instead of leaving the app.
     BackHandler(enabled = pager.currentPage == 1) { scope.launch { pager.animateScrollToPage(0) } }
 
-    HorizontalPager(state = pager, modifier = modifier.fillMaxSize(), verticalAlignment = Alignment.Top) { page ->
+    // Once per install, right after today is saved (or on the first visit to a saved day after updating), the second
+    // page slides in a little and back, so people learn it is there. Tuning: ForYouHint.PEEK_*.
+    val ctx = LocalContext.current
+    val motionOn = remember { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
+    LaunchedEffect(hasSaved) {
+        if (!hasSaved || ForYouHint.done(ctx)) return@LaunchedEffect
+        if (!motionOn) { ForYouHint.setDone(ctx); return@LaunchedEffect }
+        delay(ForYouHint.PEEK_DELAY_MS)
+        if (!ForYouHint.shouldPeek(hasSaved, pager.currentPage == 0 && !pager.isScrollInProgress, ForYouHint.done(ctx), motionOn)) return@LaunchedEffect
+        ForYouHint.setDone(ctx)
+        val distance = pager.layoutInfo.pageSize * ForYouHint.PEEK_FRACTION
+        pager.animateScrollBy(distance, tween(ForYouHint.PEEK_MS, easing = FastOutSlowInEasing))
+        pager.animateScrollToPage(0, animationSpec = tween(ForYouHint.PEEK_MS, easing = FastOutSlowInEasing))
+    }
+
+    Box(modifier.fillMaxSize()) {
+    HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) { page ->
         if (page == 1) {
             ForYouPage(
                 point = point,
@@ -184,8 +206,6 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                         modifier = Modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) { contentDescription = forYou },
                         colors = if (gentle) ButtonDefaults.textButtonColors(containerColor = FOR_YOU_HIGHLIGHT, contentColor = Indigo) else linkColors,
                     ) {
-                        PageDots(current = 0)
-                        Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.for_you_hint) + " ›", fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                     }
                 }
@@ -212,6 +232,16 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 )
             }
         }
+    }
+    // Page dots under the Save button, in the page's bottom padding: visible on both pages whenever "Chvilka pro tebe"
+    // exists, like in a photo gallery. TalkBack reads "Strana 1 z 2".
+    if (hasSaved) {
+        val pageLabel = stringResource(R.string.onboarding_page, pager.currentPage + 1, 2)
+        Box(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp)
+                .semantics { contentDescription = pageLabel },
+        ) { PageDots(current = pager.currentPage) }
+    }
     }
 
     if (showDetails) {
