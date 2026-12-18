@@ -8,11 +8,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -27,8 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -97,7 +96,16 @@ class MainActivity : ComponentActivity() {
                 }
 
                 var tab by rememberSaveable { mutableIntStateOf(0) }
-                val tabs = listOf(R.string.tab_today, R.string.tab_calendar, R.string.tab_insights, R.string.tab_sky, R.string.tab_settings)
+                // Five tabs, each with its own icon (drawn in res/drawable, no icon library). The last one, Profil,
+                // holds language, reminder, privacy, backup, deleting data, help and "about": it is about you and your
+                // data on this phone, not an account (there is none).
+                val tabs = listOf(
+                    R.string.tab_today to R.drawable.ic_tab_today,
+                    R.string.tab_calendar to R.drawable.ic_tab_calendar,
+                    R.string.tab_insights to R.drawable.ic_tab_insights,
+                    R.string.tab_sky to R.drawable.ic_tab_sky,
+                    R.string.tab_profile to R.drawable.ic_tab_profile,
+                )
                 // The sky tab is a darkened planetarium: dark bars, light system icons.
                 val dark = tab == SKY_TAB
                 LaunchedEffect(dark) { setSystemBars(dark) }
@@ -111,15 +119,16 @@ class MainActivity : ComponentActivity() {
                     containerColor = Color.Transparent,
                     bottomBar = {
                         NavigationBar(containerColor = if (dark) PlanetariumHall else Color.White.copy(alpha = 0.92f)) {
-                            tabs.forEachIndexed { i, label ->
+                            tabs.forEachIndexed { i, (label, icon) ->
                                 NavigationBarItem(
                                     selected = tab == i,
                                     onClick = { tab = i },
-                                    icon = {
-                                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (tab == i) accent else idle))
-                                    },
+                                    // the label below names the tab for TalkBack, so the icon itself stays silent
+                                    icon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp)) },
                                     label = { FitText(stringResource(label)) },
                                     colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = accent,
+                                        unselectedIconColor = idle,
                                         selectedTextColor = accent,
                                         unselectedTextColor = idle,
                                         indicatorColor = if (dark) Color(0xFF1C1940) else Color(0xFFE9E6FB),

@@ -387,6 +387,17 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   only) both `app-release.apk` and `app-release.aab` come out signed and verify. NOT done: the founder's upload key does
   not exist yet, so no Play-uploadable bundle was built and the tag workflow has not run ("Done when: tag
   `v1.7.0-ct1` produces a signed AAB that Play internal testing accepts" is still open).
+- **Bottom bar with real icons; "Nastavení" becomes "Profil"** (T26, founder decision of 18 Dec; a new ticket number,
+  not yet in the plan). Each of the five tabs now has its own outline icon instead of an 8 dp dot: a sun (Dnes), a
+  calendar sheet (Kalendář), rising bars (Vzorce), stars (Obloha) and head-and-shoulders (Profil). The icons are our
+  own vector drawables (`res/drawable/ic_tab_*.xml`), so no icon library was added. The last tab is now called
+  "Profil" (CS and SK); it holds the same things as before: language, reminder, privacy, backup, deleting data, help
+  and "O aplikaci". "Profil" fits its slot at full size, where "Nastavení"/"Nastavenia" had to shrink.
+- Texts that named the tab now say "v Profilu" (SK "v Profile"): `ob_rem_body` and the T12 privacy text `ob3_note`
+  (**founder to re-approve**: only the place name changed). The string key `tab_settings` is now `tab_profile`.
+- NOT done: no device or screenshot check of the icons (the phone was not connected); no terms-and-conditions page
+  (none exists; Play does not require one, the privacy policy link stays). "Profil" is about you and your data on
+  this phone; there is still no account.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

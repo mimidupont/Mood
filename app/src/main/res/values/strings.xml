@@ -36,7 +36,7 @@
     <string name="desc_adults">Dospělí</string>
     <string name="desc_young">Děti a mladí lidé, nonstop</string>
     <string name="desc_crisis_any">Krizová pomoc, nonstop</string>
-    <string name="tab_settings">Nastavení</string>
+    <string name="tab_profile">Profil</string>
     <string name="language_label">Jazyk</string>
     <string name="trg_sleep">Spánek</string>
     <string name="trg_work">Práce / škola</string>
@@ -96,9 +96,9 @@
     <string name="ob3_p1">Všechno zůstává jen v tomto telefonu – pokud si neuložíš zálohu.</string>
     <string name="ob3_p2">Žádný server, žádný účet. Aplikace nemá ani přístup k internetu.</string>
     <string name="ob3_p3">Tvoje data neprodáváme ani nesdílíme s nikým.</string>
-    <string name="ob3_note">Zálohu si můžeš kdykoli uložit v Nastavení. Bez ní záznamy zmizí při odinstalování aplikace nebo ztrátě telefonu.</string>
+    <string name="ob3_note">Zálohu si můžeš kdykoli uložit v Profilu. Bez ní záznamy zmizí při odinstalování aplikace nebo ztrátě telefonu.</string>
     <string name="ob_rem_title">Připomenout ti to večer?</string>
-    <string name="ob_rem_body">Jedno jemné upozornění denně, v čase, který si vybereš. Když už máš den zaznamenaný, nepřijde. Vypnout nebo změnit ho můžeš kdykoli v Nastavení.</string>
+    <string name="ob_rem_body">Jedno jemné upozornění denně, v čase, který si vybereš. Když už máš den zaznamenaný, nepřijde. Vypnout nebo změnit ho můžeš kdykoli v Profilu.</string>
     <string name="ob_rem_yes">Ano, připomeň mi</string>
     <string name="ob_rem_no">Teď ne</string>
     <string name="show_intro">Zobrazit úvod</string>
