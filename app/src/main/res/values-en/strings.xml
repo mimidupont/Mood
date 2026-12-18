@@ -93,7 +93,7 @@
     <string name="ob_companion_s2">With every day you record, its little plant grows a bit. No streaks – it never wilts.</string>
     <string name="ob_companion_s3">On its card you can change its name and choose an accessory. New accessories unlock over time.</string>
     <string name="ob3_title">Your data belongs only to you</string>
-    <!-- Privacy wording: must stay literally true. English version awaits the founder's approval (T12 rule). -->
+    <!-- Privacy wording: must stay literally true. English version approved by the founder 2026-12-18; change only with a new approval. -->
     <string name="ob3_p1">Everything stays on this phone – unless you save a backup.</string>
     <string name="ob3_p2">No server, no account. The app doesn’t even have internet access.</string>
     <string name="ob3_p3">We don’t sell or share your data with anyone.</string>
@@ -114,7 +114,7 @@
     <string name="feedback_subject">Nálada %1$s – feedback</string>
     <string name="no_app_to_open">There’s no app on this phone that can open this.</string>
     <string name="disclaimer">Nálada is not a medical device and does not diagnose, treat, cure or prevent any illness. If you haven’t felt well for a long time, please reach out to a professional.</string>
-    <!-- Privacy wording: must stay literally true. English version awaits the founder's approval (T12 rule). -->
+    <!-- Privacy wording: must stay literally true. English version approved by the founder 2026-12-18; change only with a new approval. -->
     <string name="privacy_promise">Your entries stay only on this phone, unless you save them to a backup or a table. The app has no internet access, sends nothing to any server, and we don’t sell data to anyone.</string>
     <string name="tab_sky">Sky</string>
     <string name="sky_hint">Drag and turn the sky, pinch to zoom. Tap a star.</string>

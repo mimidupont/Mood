@@ -92,7 +92,7 @@
     <string name="ob_companion_s2">S každým zaznamenaným dnem mu kousek povyroste rostlinka. Žádné série – nikdy neuvadne.</string>
     <string name="ob_companion_s3">Na jeho kartě mu změníš jméno a vybereš doplněk. Nové doplňky se odemykají postupně.</string>
     <string name="ob3_title">Tvoje data patří jen tobě</string>
-    <!-- T12: privacy wording updated for backups; must stay literally true. Approved by the founder 2026-12-17; change only with a new approval. -->
+    <!-- T12: privacy wording updated for backups; must stay literally true. Approved by the founder 2026-12-17 (ob3_note "v Profilu" re-approved 2026-12-18, T26); change only with a new approval. -->
     <string name="ob3_p1">Všechno zůstává jen v tomto telefonu – pokud si neuložíš zálohu.</string>
     <string name="ob3_p2">Žádný server, žádný účet. Aplikace nemá ani přístup k internetu.</string>
     <string name="ob3_p3">Tvoje data neprodáváme ani nesdílíme s nikým.</string>
