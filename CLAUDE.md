@@ -1,7 +1,7 @@
 # Nálada – notes for Claude Code
 
 Nálada is a private, offline daily mood check-in for Android (Kotlin, Jetpack Compose, Room, WorkManager).
-Czech is the default language; Slovak is a full second language. Package / namespace: `cz.nalada.app`.
+Czech is the default language; Slovak and English are full second and third languages. Package / namespace: `cz.nalada.app`.
 
 - Product context and history: `README.md` (one section per version; read it before changing behaviour).
 - Strategy and roadmap: `docs/Nalada-Strategy-and-Roadmap.md`.
@@ -9,7 +9,7 @@ Czech is the default language; Slovak is a full second language. Package / names
 
 ## Layout
 - All source: `app/src/main/java/cz/nalada/app/` (flat package; one file per screen or model).
-- Strings: `app/src/main/res/values/strings.xml` (Czech) and `values-sk/strings.xml` (Slovak).
+- Strings: `app/src/main/res/values/strings.xml` (Czech), `values-sk/strings.xml` (Slovak) and `values-en/strings.xml` (English).
 - Unit tests (JUnit 4, JVM only): `app/src/test/java/cz/nalada/app/`. 13 test files already exist; keep them green.
 - Room schemas are exported to `app/schemas/` (DB is version 2; see `Db.kt`, `MIGRATION_1_2`).
 
@@ -22,10 +22,11 @@ Czech is the default language; Slovak is a full second language. Package / names
 ## Hard rules (do not break these)
 1. **No network.** The app must never get the `INTERNET` permission or any analytics, crash-reporting, ads or
    network library. After any dependency change, check the merged release manifest for new permissions and report them.
-   The privacy texts (`ob3_*`, `privacy_promise`, both languages) and the Play Data safety form depend on this.
-2. **Both languages, always.** Every new or changed user-facing string goes into BOTH `values/strings.xml` and
-   `values-sk/strings.xml` with the same key. Use Czech/Slovak plurals (`one`/`few`/`many`/`other`) where counts appear.
-   If unsure of the Slovak wording, write your best version and mark it `<!-- TODO: SK proofread -->`.
+   The privacy texts (`ob3_*`, `privacy_promise`, all languages) and the Play Data safety form depend on this.
+2. **All three languages, always.** Every new or changed user-facing string goes into `values/strings.xml`,
+   `values-sk/strings.xml` AND `values-en/strings.xml` with the same key (`LanguageTest` fails otherwise). Use
+   Czech/Slovak plurals (`one`/`few`/`many`/`other`) and English `one`/`other` where counts appear. If unsure of the
+   Slovak or English wording, write your best version and mark it `<!-- TODO: SK proofread -->` / `EN proofread`.
 3. **No streaks, no guilt.** Never add copy or mechanics that punish missed days. The companion never wilts.
 4. **No medical claims** in UI text ("helps with anxiety", "therapy", "treats"). Wellbeing language only.
 5. **Data safety.** Any change to the database needs a Room migration with the schema exported, plus a test.

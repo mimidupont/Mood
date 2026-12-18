@@ -387,6 +387,36 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   only) both `app-release.apk` and `app-release.aab` come out signed and verify. NOT done: the founder's upload key does
   not exist yet, so no Play-uploadable bundle was built and the tag workflow has not run ("Done when: tag
   `v1.7.0-ct1` produces a signed AAB that Play internal testing accepts" is still open).
+- **Bottom bar with real icons; "Nastavení" becomes "Profil"** (T26, founder decision of 18 Dec; a new ticket number,
+  not yet in the plan). Each of the five tabs now has its own outline icon instead of an 8 dp dot: a sun (Dnes), a
+  calendar sheet (Kalendář), rising bars (Vzorce), stars (Obloha) and head-and-shoulders (Profil). The icons are our
+  own vector drawables (`res/drawable/ic_tab_*.xml`), so no icon library was added. The last tab is now called
+  "Profil" (CS and SK); it holds the same things as before: language, reminder, privacy, backup, deleting data, help
+  and "O aplikaci". "Profil" fits its slot at full size, where "Nastavení"/"Nastavenia" had to shrink.
+- Texts that named the tab now say "v Profilu" (SK "v Profile"): `ob_rem_body` and the T12 privacy text `ob3_note`
+  (**founder to re-approve**: only the place name changed). The string key `tab_settings` is now `tab_profile`.
+- NOT done: no device or screenshot check of the icons (the phone was not connected); no terms-and-conditions page
+  (none exists; Play does not require one, the privacy policy link stays). "Profil" is about you and your data on
+  this phone; there is still no account.
+- **T27: English as a third language; language picker is a drop-down.** All 252 strings now also live in
+  `res/values-en/strings.xml` (my translation, marked "TODO: EN proofread"; English plurals use one/other only).
+  Profil › Jazyk shows one row with the current language and opens a short menu (Čeština, Slovenčina, English, each named
+  in itself) instead of a radio list. The first-start screen keeps one big button per language (now three) and reads
+  "Zvol jazyk · Zvoľ jazyk · Choose language". A phone in Czech or Slovak still gets that language suggested; any other
+  phone language now gets English (it used to get Czech): `LanguagePrefs.suggestedFor`. An unknown stored language falls
+  back to the suggestion. New `LanguageTest` fails if a key is missing in any language or a translation changes the
+  placeholders, so CLAUDE.md rule 2 now says "all three languages". NOT done: the English privacy texts (`ob3_*`,
+  `privacy_promise`) need the founder's approval like the Czech ones did under T12; the Play listing is still CS/SK only;
+  helpline names stay in Czech/Slovak because they are the services' own names; Obloha's star dates keep the "d. M."
+  pattern (scope freeze), which reads fine in English as "18. 12.".
+- **T28: Dnes shows that "Chvilka pro tebe" is one swipe away.** Once today is saved, two page dots sit under the Save
+  button (in the page's bottom padding, so the orb does not move) on both pages; TalkBack reads them as "Strana 1 z 2".
+  The dots that used to sit inside the "Pro tebe ›" link moved there, so the link is just text now. Once per install,
+  0.7 s after the first save (or on the first visit to an already saved day after updating), the second page slides in
+  about a quarter of the screen and back. With "remove animations" there is no slide, only the dots. Tune in
+  `ForYouHint.kt` (`PEEK_FRACTION`, `PEEK_MS`, `PEEK_DELAY_MS`); the "already shown" flag `for_you_peek_done` survives
+  "Smazat všechna data" because it is not personal data. NOT done: the page still only exists after saving (product
+  decision: check in first); no new strings were needed.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.
