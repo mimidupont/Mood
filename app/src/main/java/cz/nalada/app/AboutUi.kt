@@ -1,8 +1,6 @@
 package cz.nalada.app
 
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,9 +27,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
 
 // TODO(founder): the public privacy-policy page (a web page, not a PDF). Placeholder until it is published.
+// Both values are checked by ReleaseConfigTest (T16): un-ignore its first test when the real ones go in.
 const val PRIVACY_POLICY_URL = "https://example.com/nalada/privacy-TODO"
 
 // TODO(founder): the support address for "Napsat vývojáři". Placeholder until it exists.
@@ -54,13 +52,9 @@ private val OPEN_SOURCE_LIBRARIES = listOf(
     "Kotlin Coroutines" to "JetBrains s.r.o.",
 )
 
-/** Opens a browser page or a mail app through the system. The app itself sends nothing and needs no INTERNET. */
-private fun Context.openExternal(intent: Intent) {
-    try {
-        startActivity(intent)
-    } catch (e: ActivityNotFoundException) {
-        Toast.makeText(this, getString(R.string.no_app_to_open), Toast.LENGTH_SHORT).show()
-    }
+/** A short note when no browser or mail app is installed; the links themselves go through ExternalIntents.kt. */
+private fun Context.noAppToast(opened: Boolean) {
+    if (!opened) Toast.makeText(this, getString(R.string.no_app_to_open), Toast.LENGTH_SHORT).show()
 }
 
 private fun Context.versionName(): String =
@@ -91,15 +85,11 @@ fun AboutCard() {
             CardTitle(stringResource(R.string.about_title))
             Text(stringResource(R.string.about_version, version), fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 4.dp))
             LinkRow(stringResource(R.string.privacy_policy)) {
-                ctx.openExternal(Intent(Intent.ACTION_VIEW, PRIVACY_POLICY_URL.toUri()))
+                ctx.noAppToast(ctx.openWeb(PRIVACY_POLICY_URL))
             }
             LinkRow(stringResource(R.string.licenses_title)) { showLicenses = true }
             LinkRow(stringResource(R.string.feedback)) {
-                ctx.openExternal(
-                    Intent(Intent.ACTION_SENDTO, "mailto:".toUri())
-                        .putExtra(Intent.EXTRA_EMAIL, arrayOf(FEEDBACK_EMAIL))
-                        .putExtra(Intent.EXTRA_SUBJECT, subject),
-                )
+                ctx.noAppToast(ctx.openMail(FEEDBACK_EMAIL, subject))
             }
             Text(
                 stringResource(R.string.disclaimer),
@@ -108,7 +98,7 @@ fun AboutCard() {
         }
     }
     if (showLicenses) LicensesDialog(onOpenLicense = {
-        ctx.openExternal(Intent(Intent.ACTION_VIEW, APACHE_2_URL.toUri()))
+        ctx.noAppToast(ctx.openWeb(APACHE_2_URL))
     }) { showLicenses = false }
 }
 

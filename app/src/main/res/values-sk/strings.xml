@@ -306,4 +306,8 @@
     <!-- Linky pomoci (T13). TODO: SK proofread -->
     <string name="help_verified">Overené: %1$s</string>
     <string name="help_chat">Chat</string>
+    <!-- Bez vytáčania (T15). TODO: SK proofread -->
+    <string name="help_no_dialer">Z tohto zariadenia sa volať nedá. Zavolaj na toto číslo z iného telefónu:</string>
+    <string name="copy_number">Kopírovať číslo</string>
+    <string name="number_copied">Číslo skopírované</string>
 </resources>

@@ -352,6 +352,41 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   intensity is still read from the distance to the centre (`Intensity.of`, thresholds `MODERATE_FROM` /
   `STRONG_FROM` in `MoodBlend.kt`), shown under the orb with its dots, felt as a haptic tick when it changes, and read
   out by TalkBack. NOT done: no other cue replaces the rings while dragging.
+- **Crisis and help links never crash** (T15, Critical C1). Every intent that leaves the app now goes through
+  `ExternalIntents.kt`: `openDial` (ACTION_DIAL, no permission), `openWeb`, `openMail`, `openNotificationSettings`
+  (falls back to the app-info page), `openShareSheet` and `copyToClipboard`. Each catches `ActivityNotFoundException`
+  and `SecurityException` and returns false instead of throwing. `LocalUriHandler` is gone from the app (it turned a
+  missing app into a crash); T17 adds the CI grep that keeps it out.
+- In the crisis dialog, when a call cannot start (Wi-Fi tablet, Chromebook, some work profiles), a second dialog shows
+  the line's name, the number in large text and "Kopírovat číslo" (clipboard, no permission; a short "Číslo
+  zkopírováno" toast). A missing browser for a chat link, privacy page or licence, a missing mail app, or no
+  notification settings screen now shows the existing "no app to open" toast. Pure helpers `dialString` and
+  `numberToShow` are tested in `ExternalIntentsTest`. New strings `help_no_dialer`, `copy_number`, `number_copied`
+  (SK marked `TODO: SK proofread`).
+- NOT checked on a device without a dialer: no emulator is available here, and disabling the Phone app on the
+  founder's phone is a system change. It is on the phone smoke-test checklist (optional step).
+- **Release-config check, placeholders kept for now** (T16, High H1). `releaseConfigProblems(url, email)` in
+  `ReleaseConfig.kt` reports `example.com`, `TODO` (any case), spaces, a privacy URL that is not `https://`, and an
+  email without exactly one `@` and a domain. `ReleaseConfigTest` tests the rule and checks that today's placeholders
+  are caught. **Founder decision (17 Dec): keep the placeholders until the privacy page and mailbox exist**, so the
+  test of the real values, `theShippedValuesAreReal`, is `@Ignore`d with a TODO.
+- **Still to do before any Play upload:** put the real `PRIVACY_POLICY_URL` and `FEEDBACK_EMAIL` into `AboutUi.kt`
+  and remove that `@Ignore` in the same commit. The release-candidate build made today still opens
+  `example.com` from "Zásady ochrany soukromí" and writes to `TODO@example.com` from "Napsat vývojáři".
+- **Signed release builds and versioning** (T18). `app/build.gradle.kts` signs release builds when it finds the upload
+  key in `keystore.properties` (repo root, gitignored) or in the environment variables `NALADA_KEYSTORE`,
+  `NALADA_STORE_PW`, `NALADA_KEY_ALIAS`, `NALADA_KEY_PW`; without them the release stays unsigned, as before.
+  `.gitignore` now blocks `keystore.properties`, `*.jks` and `*.keystore`. Version is **1.7.0 / versionCode 6**, the
+  first closed-test upload.
+- `.github/workflows/release.yml` runs on `v*` tags: unit tests, a signed `bundleRelease` from four GitHub secrets
+  (`NALADA_KEYSTORE_B64` plus the three passwords/alias), an INTERNET check on the release manifest, a signature
+  check, and the `.aab` as an artifact. `gradlew` is now executable in git so Linux runners can start it.
+- `docs/RELEASE.md`: creating and backing up the upload key, `keystore.properties`, the GitHub secrets, versioning,
+  the release flow, and resetting a lost upload key through Play.
+- Checked here: the release build stays unsigned without signing values; with values (the debug key, for a local test
+  only) both `app-release.apk` and `app-release.aab` come out signed and verify. NOT done: the founder's upload key does
+  not exist yet, so no Play-uploadable bundle was built and the tag workflow has not run ("Done when: tag
+  `v1.7.0-ct1` produces a signed AAB that Play internal testing accepts" is still open).
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

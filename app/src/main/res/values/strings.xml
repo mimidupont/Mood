@@ -304,4 +304,8 @@
     <!-- Linky pomoci (T13) -->
     <string name="help_verified">Ověřeno: %1$s</string>
     <string name="help_chat">Chat</string>
+    <!-- Bez vytáčení (T15) -->
+    <string name="help_no_dialer">Z tohoto zařízení volat nejde. Zavolej na toto číslo z jiného telefonu:</string>
+    <string name="copy_number">Kopírovat číslo</string>
+    <string name="number_copied">Číslo zkopírováno</string>
 </resources>
