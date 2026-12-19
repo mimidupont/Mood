@@ -473,6 +473,16 @@ Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file
   `Notifier.clear` after saving today (Dnes, or the editor when the day is today) and after "Smazat všechna data" (R8).
   NOT done: the device check (Kalendář with the 7-day editor half-filled, tap the widget or the reminder → the same
   editor; after Save the notification is gone); a restore that brings in today does not clear the notification.
+- **T19: Restore and "Smazat všechna data" finish even if the screen goes away; nothing is left behind.** Both now run
+  inside `withContext(NonCancellable)`, so leaving Profil or closing the app halfway can no longer leave a restore
+  without its companion and notice, or a delete with the reminder still set (M1). "Smazat všechna data" runs a fixed
+  order (`runDeleteAll` in `DataReset.kt`): cancel the reminder and its notification, clear the settings, delete the
+  shared month card in `cache/share`, delete the entries, reload the companion, update the widget. The shared card
+  used to stay in the cache after the delete (M2); leftovers older than an hour (`SHARE_MAX_AGE_MS`) are also removed at
+  every app start. The reminder switch in Profil now reads its settings again after the delete (`vm.dataResets` keys
+  `ReminderCard`), so it shows "off" at once instead of the old time (M3). Tested in `DeleteAllTest` (order, finishing
+  after the caller is cancelled, cache clean-up) with plain `runBlocking`, so `kotlinx-coroutines-test` was not added.
+  NOT done: the device check (after the delete, the switch shows off without leaving Profil; `cache/share` is empty).
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

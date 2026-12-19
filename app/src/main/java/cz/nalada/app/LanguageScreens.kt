@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.role
@@ -98,7 +99,8 @@ fun SettingsScreen(
                 LanguageDropdown(current, onLanguage)
             }
         }
-        ReminderCard()
+        val resets by vm.dataResets.collectAsStateWithLifecycle()
+        ReminderCard(resets)
         PrivacyCard()
         BackupCard(vm)
         HelpCard()

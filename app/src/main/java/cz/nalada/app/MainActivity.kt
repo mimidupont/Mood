@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -76,6 +77,10 @@ class MainActivity : ComponentActivity() {
         setSystemBars(dark = false)
         PrivacyPrefs.apply(window, PrivacyPrefs.secure(this))
         ReminderScheduler.sync(applicationContext)
+        // A shared month card is only needed while the share sheet reads it; remove leftovers older than an hour (T19).
+        lifecycleScope.launch(Dispatchers.IO) {
+            deleteShareFiles(shareCacheDir(applicationContext), System.currentTimeMillis(), SHARE_MAX_AGE_MS)
+        }
         setContent {
             MaterialTheme {
                 var setupDone by remember { mutableStateOf(LanguagePrefs.stored(this@MainActivity) != null) }

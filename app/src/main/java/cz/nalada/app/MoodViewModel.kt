@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import androidx.lifecycle.AndroidViewModel
@@ -203,18 +204,22 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
         val preview = _pendingImport.value ?: return
         _pendingImport.value = null
         viewModelScope.launch {
-            val written = db.withTransaction {
-                val plan = planMerge(dao.getAll().associateBy { it.date }, preview.backup.entries)
-                dao.upsertAll(plan.toWrite)
-                plan.toWrite.size
+            // T19: runs to the end even if the screen is closed halfway, so the user's "Obnovit" is never half done
+            // (the entries are one transaction either way; this also covers the companion and the notice).
+            withContext(NonCancellable) {
+                val written = db.withTransaction {
+                    val plan = planMerge(dao.getAll().associateBy { it.date }, preview.backup.entries)
+                    dao.upsertAll(plan.toWrite)
+                    plan.toWrite.size
+                }
+                val ctx = getApplication<Application>()
+                val c = companionToApply(CompanionPrefs.stored(ctx), preview.backup.companion)
+                c.name?.let { CompanionPrefs.setName(ctx, it) }
+                c.accessory?.let { CompanionPrefs.setAccessory(ctx, Accessory.parse(it)) }
+                reloadCompanion()
+                MoodWidget.update(ctx)
+                _backupNotice.value = BackupNotice.Imported(written)
             }
-            val ctx = getApplication<Application>()
-            val c = companionToApply(CompanionPrefs.stored(ctx), preview.backup.companion)
-            c.name?.let { CompanionPrefs.setName(ctx, it) }
-            c.accessory?.let { CompanionPrefs.setAccessory(ctx, Accessory.parse(it)) }
-            reloadCompanion()
-            MoodWidget.update(ctx)
-            _backupNotice.value = BackupNotice.Imported(written)
         }
     }
 
@@ -233,17 +238,26 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
      * scheduled alarm). Language, onboarding and the privacy switch stay (see [DELETE_ALL_PREF_KEYS]).
      */
     fun deleteAllData() {
+        val ctx = getApplication<Application>()
         viewModelScope.launch {
-            val ctx = getApplication<Application>()
-            dao.deleteAll()
-            clearUserPrefs(ctx)
-            ReminderScheduler.cancel(ctx)
-            Notifier.clear(ctx)
-            reloadCompanion()
-            MoodWidget.update(ctx)
+            runDeleteAll(object : DeleteAllSteps {
+                override suspend fun cancelReminder() { ReminderScheduler.cancel(ctx); Notifier.clear(ctx) }
+                override suspend fun clearPrefs() = clearUserPrefs(ctx)
+                override suspend fun clearShareCache() {
+                    withContext(Dispatchers.IO) { deleteShareFiles(shareCacheDir(ctx), System.currentTimeMillis(), 0) }
+                }
+                override suspend fun deleteEntries() = dao.deleteAll()
+                override suspend fun reloadCompanion() = this@MoodViewModel.reloadCompanion()
+                override suspend fun updateWidget() = MoodWidget.update(ctx)
+            })
+            _dataResets.value += 1
             _backupNotice.value = BackupNotice.DataDeleted
         }
     }
+
+    private val _dataResets = MutableStateFlow(0)
+    /** Goes up by one after every "Smazat všechna data", so cards that read settings directly read them again (T19). */
+    val dataResets: StateFlow<Int> = _dataResets.asStateFlow()
 
     // ---- The companion: grows with every saved day, wears an unlocked accessory ----
 

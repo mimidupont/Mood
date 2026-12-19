@@ -48,15 +48,16 @@ fun showReminderTimePicker(ctx: Context, hour: Int, minute: Int, onPick: (hour: 
     TimePickerDialog(ctx, { _, h, m -> onPick(h, m) }, hour, minute, true).show()
 }
 
+/** [resets] changes after "Smazat všechna data", so the switch and time are read again and show "off" at once (T19). */
 @Composable
-fun ReminderCard() {
+fun ReminderCard(resets: Int = 0) {
     val ctx = LocalContext.current
-    var enabled by remember { mutableStateOf(ReminderPrefs.enabled(ctx)) }
-    var hour by remember { mutableIntStateOf(ReminderPrefs.hour(ctx)) }
-    var minute by remember { mutableIntStateOf(ReminderPrefs.minute(ctx)) }
+    var enabled by remember(resets) { mutableStateOf(ReminderPrefs.enabled(ctx)) }
+    var hour by remember(resets) { mutableIntStateOf(ReminderPrefs.hour(ctx)) }
+    var minute by remember(resets) { mutableIntStateOf(ReminderPrefs.minute(ctx)) }
     var allowed by remember { mutableStateOf(NotificationManagerCompat.from(ctx).areNotificationsEnabled()) }
     // also remembers a refusal from onboarding, so the hint below shows up here later instead of nagging there
-    var deniedOnce by remember { mutableStateOf(ReminderPrefs.notifDenied(ctx)) }
+    var deniedOnce by remember(resets) { mutableStateOf(ReminderPrefs.notifDenied(ctx)) }
 
     // The user may have changed the permission in system settings and come back.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {

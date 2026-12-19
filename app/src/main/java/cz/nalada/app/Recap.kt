@@ -167,7 +167,7 @@ fun renderRecap(recap: MonthRecap, look: MascotLook, texts: RecapTexts, measurer
 /** Writes the card to the app's cache and opens the system share sheet. Nothing is uploaded by the app itself. */
 suspend fun shareRecap(ctx: Context, image: ImageBitmap, chooserTitle: String) {
     val uri = withContext(Dispatchers.IO) {
-        val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
+        val dir = shareCacheDir(ctx).apply { mkdirs() }
         val file = File(dir, "nalada-month.png")
         file.outputStream().use { image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
         FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", file)
