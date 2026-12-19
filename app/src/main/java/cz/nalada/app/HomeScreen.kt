@@ -154,9 +154,12 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                     )
                 }
                 val companionLabel = stringResource(R.string.companion_open, companion.name)
+                val companionName = companion.name
                 Mascot(
                     point,
-                    Modifier.size(64.dp).clickable(onClickLabel = companionLabel, role = Role.Button) { showCompanion = true },
+                    // the drawing itself is silent, so the button needs its own label, or TalkBack says "unlabelled" (T22)
+                    Modifier.size(64.dp).clickable(onClickLabel = companionLabel, role = Role.Button) { showCompanion = true }
+                        .semantics { contentDescription = companionName },
                 )
             }
 

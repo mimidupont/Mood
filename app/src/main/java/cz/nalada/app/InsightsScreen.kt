@@ -239,13 +239,23 @@ private fun CallRow(name: String, number: String, description: Int?, onChat: (()
                 fontSize = 12.sp, color = Muted,
             )
         }
+        // TalkBack used to hear five buttons all called "Zavolat"; each now says whom it reaches (T22).
+        val who = if (name == number) number else "$name, $number"
+        val callLabel = stringResource(R.string.help_call_cd, who)
+        val chatLabel = stringResource(R.string.help_chat_cd, name)
         if (onChat != null) {
             // a verified web chat of the same service, opened in the browser (the app itself has no internet)
-            TextButton(onClick = onChat, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(
+                onClick = onChat,
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = chatLabel },
+            ) {
                 Text(stringResource(R.string.help_chat), color = Indigo, fontWeight = FontWeight.SemiBold)
             }
         }
-        TextButton(onClick = onCall, modifier = Modifier.heightIn(min = 48.dp)) {
+        TextButton(
+            onClick = onCall,
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = callLabel },
+        ) {
             Text(stringResource(R.string.call), color = Indigo, fontWeight = FontWeight.SemiBold)
         }
     }

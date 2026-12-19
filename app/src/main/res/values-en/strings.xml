@@ -287,6 +287,8 @@
     <string name="day_edit_title">Edit a day</string>
     <string name="day_save">Save the day</string>
     <string name="day_fill_cell">%1$d, no entry</string>
+    <!-- TalkBack action on a saved calendar day (T22). -->
+    <string name="day_show">Show day</string>
     <plurals name="day_edit_window">
         <item quantity="one">Only the last day can be filled in or edited.</item>
         <item quantity="other">Only the last %d days can be filled in or edited.</item>
@@ -294,6 +296,9 @@
     <!-- Helplines (T13) -->
     <string name="help_verified">Verified: %1$s</string>
     <string name="help_chat">Chat</string>
+    <!-- TalkBack labels for the help dialog buttons (T22): the line name and number, or just "112". -->
+    <string name="help_call_cd">Call: %1$s</string>
+    <string name="help_chat_cd">Chat: %1$s</string>
     <!-- No dialer (T15) -->
     <string name="help_no_dialer">This device can’t make calls. Call this number from another phone:</string>
     <string name="copy_number">Copy number</string>

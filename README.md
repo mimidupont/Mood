@@ -507,6 +507,16 @@ Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file
   NOT done: Android's per-app language setting (`localeConfig`, founder decided against it on 19 Dec), the widget
   picker's description in the phone's language, and the device check CS → SK → EN (every tab, dialogs, widget, CSV
   header, channel name in system settings).
+- **T22: TalkBack hears what each control does.** The help dialog's buttons used to be five identical "Zavolat"
+  (M6); each now says whom it reaches, "Zavolat: Linka bezpečí, 116 111" or "Zavolat: 112", and the chat button
+  "Chat: …" (`help_call_cd`, `help_chat_cd`). Saved calendar days read the full date and the shade
+  ("17. prosince 2026: Spokojenost") instead of "17: Klid", with the action "Zobrazit den" (`day_show`; a tap opens
+  the day's detail, where editing is a button, so this is the label inside the 7-day window too, not "Upravit den" as
+  the ticket suggested) (L10). Empty days that can be filled in read once instead of "14., bez záznamu, 14" (R14). The
+  companion on Dnes and in onboarding is read by its name instead of "unlabelled button" (R14). The orb's breathing
+  halo now stops when "remove animations" is on, like every other animation (R15). NOT done: the TalkBack walkthrough
+  on a device (Save disabled/enabled, the day editor, the delete dialogs, the import summary) that the ticket wants
+  recorded here.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

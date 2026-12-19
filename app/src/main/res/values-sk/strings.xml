@@ -302,6 +302,8 @@
     <string name="day_edit_title">Upraviť deň</string>
     <string name="day_save">Uložiť deň</string>
     <string name="day_fill_cell">%1$d., bez záznamu</string>
+    <!-- TalkBack action on a saved calendar day (T22). -->
+    <string name="day_show">Zobraziť deň</string>
     <plurals name="day_edit_window">
         <item quantity="one">Doplniť alebo upraviť sa dá len posledný deň.</item>
         <item quantity="few">Doplniť alebo upraviť sa dajú len posledné %d dni.</item>
@@ -311,6 +313,9 @@
     <!-- Linky pomoci (T13). TODO: SK proofread -->
     <string name="help_verified">Overené: %1$s</string>
     <string name="help_chat">Chat</string>
+    <!-- TalkBack labels for the help dialog buttons (T22): the line name and number, or just "112". -->
+    <string name="help_call_cd">Zavolať: %1$s</string>
+    <string name="help_chat_cd">Chat: %1$s</string>
     <!-- Bez vytáčania (T15). TODO: SK proofread -->
     <string name="help_no_dialer">Z tohto zariadenia sa volať nedá. Zavolaj na toto číslo z iného telefónu:</string>
     <string name="copy_number">Kopírovať číslo</string>

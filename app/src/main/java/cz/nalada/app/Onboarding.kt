@@ -238,7 +238,8 @@ private fun CompanionPage(name: String, onNameChange: (String) -> Unit) {
     ) {
         Mascot(
             Mood.JOY,
-            Modifier.size(120.dp).clickable(onClickLabel = tapLabel, role = Role.Button) { preview = (preview + 1) % Growth.entries.size },
+            Modifier.size(120.dp).clickable(onClickLabel = tapLabel, role = Role.Button) { preview = (preview + 1) % Growth.entries.size }
+                .semantics { contentDescription = shown }, // named, not "unlabelled" (T22)
             look,
         )
         Text(

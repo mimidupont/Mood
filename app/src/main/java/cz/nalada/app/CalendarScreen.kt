@@ -1,5 +1,9 @@
 package cz.nalada.app
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -214,19 +218,29 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
 private fun DayCell(date: LocalDate, entry: MoodEntry?, isToday: Boolean, editable: Boolean, onClick: () -> Unit) {
     val ring = if (isToday) Modifier.border(2.dp, Indigo, CircleShape) else Modifier
     if (entry != null) {
-        val top = MoodBlend.top3(entry.point()).first()
-        val desc = "${date.dayOfMonth}: ${stringResource(top.mood.label)}"
+        // T22: the full date and the shade ("17. prosince 2026: Spokojenost"), not just "17: Klid". A tap opens the
+        // day's detail (editing is a button there), so the action is "Zobrazit den" inside the edit window too.
+        val dateLabel = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(appLocale()))
+        val desc = "$dateLabel: ${stringResource(Shade.of(entry.point()).label)}"
+        val showLabel = stringResource(R.string.day_show)
         MoodThumb(
             entry.point(),
             Modifier.fillMaxSize().then(ring).padding(if (isToday) 3.dp else 0.dp)
-                .clip(CircleShape).clickable(onClick = onClick).semantics { contentDescription = desc },
+                .clip(CircleShape).clickable(onClickLabel = showLabel, onClick = onClick)
+                .semantics { contentDescription = desc },
         )
     } else {
         // An empty day inside the edit window can be tapped to fill it in; other empty days are just numbers.
         val fillLabel = stringResource(R.string.day_fill_cell, date.dayOfMonth)
+        val fillAction = stringResource(R.string.day_fill)
+        // clearAndSetSemantics: the day number inside is part of the label, so TalkBack reads it once, not twice (T22)
         val tap = if (editable) {
-            Modifier.clip(CircleShape).clickable(onClickLabel = stringResource(R.string.day_fill), onClick = onClick)
-                .semantics { contentDescription = fillLabel }
+            Modifier.clip(CircleShape).clickable(onClickLabel = fillAction, onClick = onClick)
+                .clearAndSetSemantics {
+                    contentDescription = fillLabel
+                    role = Role.Button
+                    onClick(label = fillAction) { onClick(); true }
+                }
         } else Modifier
         Box(
             Modifier.fillMaxSize().then(ring).border(1.5.dp, Color(0xFFCFCBE6), CircleShape).then(tap),
