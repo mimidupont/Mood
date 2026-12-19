@@ -1,5 +1,26 @@
 # Nálada – implementation plan for Claude Code (v1.7 "launch prep")
 
+> **REVISED 17 Dec 2026 (board decisions, see `docs/BOARD_DECISIONS.md`). This order and these dates replace the
+> calendar further down.**
+>
+> - Public launch by **Tue 20 Jan 2027** at the latest. The closed test must be live with 12+ testers by
+>   **Tue 22 Dec** (Sun 27 Dec at the latest).
+> - T1–T13 are done (PRs #9, #10, #13).
+> - The detailed tickets **T14–T25 are in `docs/Nalada-Tech-Status.md`, section 6.** Use their text.
+> - No paid features in 2027. Never add Play Billing or any library that brings network permissions.
+>
+> | Order | Ticket | Deadline |
+> |---|---|---|
+> | 1 | **T15** Crisis/help links never crash (Critical) | Mon 21 Dec |
+> | 2 | **T16** No placeholders in a release (founder supplies the privacy URL and feedback email) | Mon 21 Dec |
+> | 3 | **T18** Signed AAB and versioning (versionCode 6 for the first closed-test upload) | Mon 21 Dec |
+> | 4 | Smoke test of the signed release on a real device + API 36 emulator → **upload to closed testing** | Tue 22 Dec |
+> | 5 | **T14** Migration safety net + release-build backup round trip | Tue 29 Dec |
+> | 6 | **T17** CI on GitHub Actions with the INTERNET-permission guard | Tue 29 Dec |
+> | 7 | **T19–T23** robustness, Dnes refresh, backup file robustness, accessibility, back navigation | Fri 8 Jan |
+> | 8 | Launch build (final icon, SK proofread applied) uploaded to production as soon as access is granted | ~Tue 12 Jan |
+> | later | **T24** large screens (before the first update after April 2027), **T25** API 37 (before Aug 2027) | — |
+
 Source: `docs/Nalada-Strategy-and-Roadmap.md` (sections 1, 1a, 3, 5, 8). Code references were checked against v1.6.
 Rules for all tickets: see `CLAUDE.md` (no network, CS + SK strings, migrations + tests, README entry).
 
