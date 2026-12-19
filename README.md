@@ -465,6 +465,14 @@ Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file
   in `DraftSyncTest`. A change made elsewhere wins over an unsaved orb move (the import is the newer, deliberate act).
   NOT done: the device checks (draft survives Dnes → Kalendář → Dnes; with "Don't keep activities" an open details
   sheet comes back with its text; an import with a newer today shows on Dnes and closing the sheet keeps it).
+- **T32: Reminder and widget taps resume the app; the reminder goes away once today is saved.** Both used
+  `NEW_TASK | CLEAR_TOP` without `SINGLE_TOP`, which finished the running screen and started a new one, so a tap while a
+  draft or the 7-day editor was open threw it away (R3). Both now use `openAppPendingIntent` (`AppIntents.kt`): the
+  launcher's own intent with `NEW_TASK | RESET_TASK_IF_NEEDED`, immutable, one request code each, so a running app comes
+  to the front as it was (`AppIntentsTest` guards the flags). The reminder notification has a fixed id and is removed by
+  `Notifier.clear` after saving today (Dnes, or the editor when the day is today) and after "Smazat všechna data" (R8).
+  NOT done: the device check (Kalendář with the 7-day editor half-filled, tap the widget or the reminder → the same
+  editor; after Save the notification is gone); a restore that brings in today does not clear the notification.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

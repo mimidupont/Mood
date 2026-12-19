@@ -99,6 +99,7 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
             // The date is read when the user saves, never cached, so a save after midnight can't touch yesterday.
             val date = LocalDate.now().toString()
             dao.upsert(MoodEntry(date, p.x, p.y, at, note.trim(), triggers))
+            Notifier.clear(getApplication()) // today is answered; the evening reminder has nothing left to ask (T32)
             MoodWidget.update(getApplication())
         }
     }
@@ -111,6 +112,7 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             if (date.isAfter(LocalDate.now())) return@launch
             dao.upsert(MoodEntry(date.toString(), p.x, p.y, System.currentTimeMillis(), note.trim(), triggers))
+            if (date == LocalDate.now()) Notifier.clear(getApplication())
             MoodWidget.update(getApplication())
         }
     }
@@ -236,6 +238,7 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
             dao.deleteAll()
             clearUserPrefs(ctx)
             ReminderScheduler.cancel(ctx)
+            Notifier.clear(ctx)
             reloadCompanion()
             MoodWidget.update(ctx)
             _backupNotice.value = BackupNotice.DataDeleted

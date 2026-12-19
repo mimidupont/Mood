@@ -178,6 +178,8 @@ class TimeChangeReceiver : BroadcastReceiver() {
 
 object Notifier {
     private const val CHANNEL = "daily_reminder"
+    /** The one reminder notification; fixed so [clear] can find it. */
+    const val NOTIFICATION_ID = 1
 
     fun post(ctx: Context) {
         val allowed = Build.VERSION.SDK_INT < 33 ||
@@ -186,11 +188,7 @@ object Notifier {
 
         val loc = LanguagePrefs.localized(ctx) // notification text follows the in-app language, not the phone's
         ensureChannel(ctx, loc.getString(R.string.notif_channel))
-        val open = PendingIntent.getActivity(
-            ctx, 0,
-            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        val open = ctx.openAppPendingIntent(OPEN_APP_FROM_REMINDER) // resumes the app as it was (T32)
         // Lock screen: show only a neutral line, never the mood wording.
         val publicVersion = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
@@ -207,7 +205,12 @@ object Notifier {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(publicVersion)
             .build()
-        NotificationManagerCompat.from(ctx).notify(1, n)
+        NotificationManagerCompat.from(ctx).notify(NOTIFICATION_ID, n)
+    }
+
+    /** Takes the reminder out of the shade: once today is saved (or all data deleted) it has nothing left to ask. */
+    fun clear(ctx: Context) {
+        NotificationManagerCompat.from(ctx).cancel(NOTIFICATION_ID)
     }
 
     fun ensureChannel(ctx: Context, name: String) {

@@ -1,11 +1,9 @@
 package cz.nalada.app
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.widget.RemoteViews
 import androidx.compose.ui.geometry.Size
@@ -60,12 +58,8 @@ object MoodWidget {
             setContentDescription(R.id.widget_mascot, settings.name)
             setTextViewText(R.id.widget_name, settings.name)
             setTextViewText(R.id.widget_status, loc.getString(if (today != null) R.string.widget_saved else R.string.widget_prompt))
-            val open = PendingIntent.getActivity(
-                ctx, 1,
-                Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
-            setOnClickPendingIntent(R.id.widget_root, open)
+            // resumes the app as it was (T32), instead of restarting it
+            setOnClickPendingIntent(R.id.widget_root, ctx.openAppPendingIntent(OPEN_APP_FROM_WIDGET))
         }
         manager.updateAppWidget(ids, views)
     }
