@@ -246,6 +246,9 @@
     <string name="csv_top_mood">Strongest mood</string>
     <string name="csv_tags">Tags</string>
     <string name="csv_note">Note</string>
+    <!-- File names suggested in the file picker (T21). Lowercase, no spaces or diacritics. -->
+    <string name="backup_file_prefix">nalada-backup</string>
+    <string name="csv_file_prefix">nalada-table</string>
     <plurals name="backup_found">
         <item quantity="one">%d day found.</item>
         <item quantity="other">%d days found.</item>

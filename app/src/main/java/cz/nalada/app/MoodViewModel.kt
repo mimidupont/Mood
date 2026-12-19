@@ -141,12 +141,16 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearBackupNotice() { _backupNotice.value = null }
 
+    /**
+     * Writes [text] to the file the user picked. Mode "wt" truncates: with plain "w" some providers keep the old bytes
+     * after the end when a longer file is overwritten, leaving junk rows in a CSV (T21). A provider that does not know
+     * "wt" throws IllegalArgumentException (or FileNotFoundException); then "w" is used.
+     */
     private suspend fun writeTo(uri: Uri, text: String): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            getApplication<Application>().contentResolver.openOutputStream(uri, "w")?.use {
-                it.write(text.toByteArray(Charsets.UTF_8))
-            } != null
-        }.getOrDefault(false)
+        val resolver = getApplication<Application>().contentResolver
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        fun write(mode: String): Boolean = resolver.openOutputStream(uri, mode)?.use { it.write(bytes) } != null
+        runCatching { write("wt") }.recoverCatching { write("w") }.getOrDefault(false)
     }
 
     /** Reads at most [BACKUP_MAX_BYTES]; null if the file can't be read or is larger. */
@@ -168,7 +172,10 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
 
     fun exportBackup(uri: Uri) {
         viewModelScope.launch {
-            val text = encodeBackup(dao.getAll(), CompanionPrefs.stored(getApplication()), ZonedDateTime.now())
+            val entries = dao.getAll()
+            val companion = CompanionPrefs.stored(getApplication())
+            // off the main thread: years of notes make a big string (T21)
+            val text = withContext(Dispatchers.Default) { encodeBackup(entries, companion, ZonedDateTime.now()) }
             _backupNotice.value = if (writeTo(uri, text)) BackupNotice.BackupSaved else BackupNotice.SaveFailed
         }
     }

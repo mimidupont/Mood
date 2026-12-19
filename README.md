@@ -483,6 +483,17 @@ Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file
   `ReminderCard`), so it shows "off" at once instead of the old time (M3). Tested in `DeleteAllTest` (order, finishing
   after the caller is cancelled, cache clean-up) with plain `runBlocking`, so `kotlinx-coroutines-test` was not added.
   NOT done: the device check (after the delete, the switch shows off without leaving Profil; `cache/share` is empty).
+- **T21: Backup files are written cleanly, read safely and named in the user's language.** Saving now opens the
+  picked file with mode `"wt"` (truncate) and falls back to `"w"` for providers that don't know it: with `"w"` some
+  providers kept old bytes after the end when a longer file was overwritten, so a CSV got junk rows (M5). The backup
+  JSON is built on `Dispatchers.Default` like the CSV already was (L9). CSV cells starting with `=`, `+`, `-` or `@`
+  get a leading `'`, so Excel and LibreOffice show them as text instead of running them as formulas (L4,
+  `csvField`). A restore leaves out days after today (counted as skipped) and caps `savedAt` at now, so a file with a
+  future time can't win every later merge against the user's real edits (L5; `parseBackup(text, today, nowMillis)`).
+  The suggested file names follow the in-app language (founder OK, 19 Dec): CS and SK `nalada-zaloha-…json` /
+  `nalada-tabulka-…csv`, EN `nalada-backup-…json` / `nalada-table-…csv` (`backup_file_prefix`, `csv_file_prefix`);
+  import never looks at the name. New BackupTest cases cover all of it. NOT done: the device check (overwrite an
+  older, larger CSV and get a clean file).
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

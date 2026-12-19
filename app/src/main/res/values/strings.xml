@@ -251,6 +251,9 @@
     <string name="csv_top_mood">Nejsilnější nálada</string>
     <string name="csv_tags">Štítky</string>
     <string name="csv_note">Poznámka</string>
+    <!-- File names suggested in the file picker (T21). Lowercase, no spaces or diacritics. -->
+    <string name="backup_file_prefix">nalada-zaloha</string>
+    <string name="csv_file_prefix">nalada-tabulka</string>
     <plurals name="backup_found">
         <item quantity="one">Načten %d den.</item>
         <item quantity="few">Načteny %d dny.</item>
