@@ -46,7 +46,6 @@ private val OPEN_SOURCE_LIBRARIES = listOf(
     "AndroidX Core, Core SplashScreen" to "The Android Open Source Project",
     "AndroidX Lifecycle" to "The Android Open Source Project",
     "AndroidX Room" to "The Android Open Source Project",
-    "AndroidX WorkManager" to "The Android Open Source Project",
     "Jetpack Compose (UI, Foundation, Material 3)" to "The Android Open Source Project",
     "Kotlin Standard Library" to "JetBrains s.r.o.",
     "Kotlin Coroutines" to "JetBrains s.r.o.",

@@ -203,7 +203,7 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * "Smazat všechna data": every entry, the companion's name and accessory, and the reminder (settings and the
-     * scheduled job). Language, onboarding and the privacy switch stay (see [DELETE_ALL_PREF_KEYS]).
+     * scheduled alarm). Language, onboarding and the privacy switch stay (see [DELETE_ALL_PREF_KEYS]).
      */
     fun deleteAllData() {
         viewModelScope.launch {

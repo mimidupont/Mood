@@ -1,1 +1,1 @@
-# Project-specific R8 rules. Room, WorkManager and Compose ship their own consumer rules.
+# Project-specific R8 rules. Room and Compose ship their own consumer rules.

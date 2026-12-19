@@ -428,5 +428,31 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   the January launch; the remaining Compose lint findings (locale read in composition and similar) are code quality,
   not crashes, and are left for later.
 
+## v1.8 - complete, private, bug-free
+
+Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file).
+
+- **T30: The daily reminder uses AlarmManager; WorkManager is gone.** WorkManager was the only library that added
+  permissions the app does not need (ACCESS_NETWORK_STATE, WAKE_LOCK, FOREGROUND_SERVICE) plus its own services,
+  receivers and start-up code. `ReminderScheduler` keeps its API (`sync`, `schedule`, `cancel`), so no caller changed;
+  it now sets one **inexact** `setAndAllowWhileIdle(RTC_WAKEUP, …)` alarm (fires in Doze, may be a few minutes late, no
+  exact-alarm permission). The new `ReminderReceiver` (not exported, reached only by our immutable explicit
+  PendingIntent) runs the old worker logic off the main thread with `goAsync()`: post only if the reminder is on, the
+  alarm is not over 3 hours late and today is not saved, and always set the next day's alarm while the reminder is on
+  (`reminderOutcome`, tested in `ReminderFireTest`). `TimeChangeReceiver` now also handles `BOOT_COMPLETED` and
+  `MY_PACKAGE_REPLACED`, because alarms do not survive a reboot or update; `RECEIVE_BOOT_COMPLETED` is declared by the
+  app itself now. Users updating from 1.7 need nothing: `MainActivity` already calls `sync()` on start, and the old
+  WorkManager job disappears with the library. WorkManager is also gone from the licence list.
+  **Merged release manifest, `uses-permission` (exactly these 3):** `android.permission.POST_NOTIFICATIONS`,
+  `android.permission.RECEIVE_BOOT_COMPLETED`, `cz.nalada.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
+  (androidx.core, signature-level, internal to the app). No INTERNET, ACCESS_NETWORK_STATE, WAKE_LOCK,
+  FOREGROUND_SERVICE or `*_EXACT_ALARM`; no `<queries>`. Components left: MainActivity (launcher), the widget,
+  FileProvider, ReminderReceiver, TimeChangeReceiver (all not exported), androidx.startup and Room's unused
+  invalidation service (not exported), ProfileInstallReceiver (exported but guarded by `android.permission.DUMP`).
+  NOT done yet: the device checks (reminder 2 minutes ahead with and without the app open, after a reboot, quiet after
+  saving, cancelled when switched off and by "Smazat všechna data") and the Doze check on an Android 14+ emulator
+  (`dumpsys deviceidle force-idle`, `dumpsys alarm`); WorkManager's leftover internal database file
+  (`androidx.work.workdb`, no user data) stays in app storage until uninstall.
+
 ## Next steps
 Database encryption and an app lock, the final icon artwork.
