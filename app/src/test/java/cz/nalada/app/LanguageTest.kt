@@ -47,6 +47,19 @@ class LanguageTest {
         }
     }
 
+    /** Names that stay as they are in every language (T33); every other Czech or Slovak letter in English is a slip. */
+    private val keptNames = listOf("Nálada", "Náladě", "Klíček")
+    private val czSkLetters = Regex("[áčďéěíňóřšťúůýžľĺŕôäÁČĎÉĚÍŇÓŘŠŤÚŮÝŽĽĹŔÔÄ]")
+
+    @Test fun englishHasNoCzechOrSlovakTextLeft() {
+        val text = entry.findAll(files.getValue(LanguagePrefs.EN).readText())
+        val slips = text.mapNotNull { m ->
+            val v = keptNames.fold(m.groupValues[3]) { acc, n -> acc.replace(n, "") }
+            czSkLetters.find(v)?.let { "${m.groupValues[2]}: ${m.groupValues[3].trim().take(60)}" }
+        }.toList()
+        assertEquals("English strings with Czech/Slovak letters", emptyList<String>(), slips)
+    }
+
     @Test fun czechAndSlovakPhonesKeepTheirLanguageOthersGetEnglish() {
         assertEquals(LanguagePrefs.CS, LanguagePrefs.suggestedFor("cs"))
         assertEquals(LanguagePrefs.SK, LanguagePrefs.suggestedFor("sk"))

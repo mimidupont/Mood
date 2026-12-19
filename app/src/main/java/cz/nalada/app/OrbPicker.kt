@@ -51,7 +51,8 @@ fun OrbPicker(
     val moodLabels = Mood.entries.map { stringResource(it.label) }
     val shadeName = stringResource(Shade.of(point).label)
     val intensityName = stringResource(Intensity.of(point).label)
-    val state = "$shadeName, $intensityName. ${moodLabels[dominant.ordinal]} ${MoodBlend.top3(point).first().percent} %"
+    val percent = stringResource(R.string.percent_value, MoodBlend.top3(point).first().percent)
+    val state = "$shadeName, $intensityName. ${moodLabels[dominant.ordinal]} $percent"
     val actions = Mood.entries.mapIndexed { i, m ->
         CustomAccessibilityAction(moodLabels[i]) { latest(OrbPoint(m.ax, m.ay)); true }
     }

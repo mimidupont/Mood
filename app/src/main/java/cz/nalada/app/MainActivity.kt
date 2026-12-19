@@ -60,6 +60,8 @@ class MainActivity : ComponentActivity() {
     private fun changeLanguage(lang: String) {
         val changed = lang != Locale.getDefault().language
         LanguagePrefs.save(this, lang)
+        // The system draws the reminder channel's name in its settings; rename it now, not at the next reminder (T33).
+        if (changed) Notifier.renameChannel(applicationContext)
         if (changed) recreate()
     }
 
@@ -93,8 +95,9 @@ class MainActivity : ComponentActivity() {
                     return@MaterialTheme
                 }
                 if (!onboarded) {
-                    OnboardingScreen(vm.companion.value.name) { name ->
-                        if (name.isNotBlank() && name.trim() != vm.companion.value.name) vm.setCompanionName(name)
+                    val companion by vm.companion.collectAsStateWithLifecycle()
+                    OnboardingScreen(companion.name) { name ->
+                        if (name.isNotBlank() && name.trim() != companion.name) vm.setCompanionName(name)
                         OnboardingPrefs.setDone(this@MainActivity, true)
                         onboarded = true
                     }
@@ -157,7 +160,7 @@ class MainActivity : ComponentActivity() {
                         SKY_TAB -> SkyScreen(vm, Modifier.padding(bottom = pad.calculateBottomPadding()))
                         else -> SettingsScreen(
                             vm = vm,
-                            current = Locale.getDefault().language,
+                            current = LanguagePrefs.effective(this@MainActivity),
                             onLanguage = ::changeLanguage,
                             onShowIntro = {
                                 OnboardingPrefs.setDone(this@MainActivity, false)

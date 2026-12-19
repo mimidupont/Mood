@@ -43,11 +43,10 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
-import java.util.Locale
 
 @Composable
 fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
-    val locale = Locale.getDefault()
+    val locale = appLocale()
     var monthKey by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var showRecap by rememberSaveable { mutableStateOf(false) }

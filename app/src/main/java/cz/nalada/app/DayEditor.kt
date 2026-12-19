@@ -39,7 +39,6 @@ import androidx.compose.ui.window.DialogProperties
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 
 /** The orb's starting point for a day without an entry: the same spot as a new day on Dnes. */
 private const val NEW_DAY_X = 0.70f
@@ -66,7 +65,7 @@ fun DayEditorDialog(
     var showDetails by rememberSaveable(key) { mutableStateOf(false) }
     val point = OrbPoint(x, y)
     val haptic = LocalHapticFeedback.current
-    val label = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(Locale.getDefault()))
+    val label = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(appLocale()))
     val detailCount = parseTriggers(triggerStr).size + if (note.isNotBlank()) 1 else 0
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {

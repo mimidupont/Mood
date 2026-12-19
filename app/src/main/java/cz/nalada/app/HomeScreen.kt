@@ -59,7 +59,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 
 @Composable
 fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
@@ -106,7 +105,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     val detailCount = parseTriggers(triggerStr).size + if (note.isNotBlank()) 1 else 0
     val haptic = LocalHapticFeedback.current
     val today = dateKey.format(
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(Locale.getDefault()),
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(appLocale()),
     )
 
     // Dnes has two pages in one tab: the orb, and (once today is saved) "Chvilka pro tebe" one swipe to the left.

@@ -106,7 +106,7 @@ private fun MoodPill(s: MoodShare, compact: Boolean, modifier: Modifier = Modifi
         ) {
             Box(Modifier.size(if (compact) 10.dp else 14.dp).clip(CircleShape).background(s.mood.color))
             Spacer(Modifier.width(if (compact) 5.dp else 8.dp))
-            val label = "${stringResource(s.mood.label)} ${s.percent} %"
+            val label = "${stringResource(s.mood.label)} ${stringResource(R.string.percent_value, s.percent)}"
             if (compact) {
                 FitText(label, maxSize = 12.sp, minSize = 9.sp, fontWeight = FontWeight.Medium, color = Ink)
             } else {

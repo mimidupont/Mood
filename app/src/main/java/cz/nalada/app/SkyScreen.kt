@@ -73,7 +73,6 @@ import java.time.Month
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle as DateTextStyle
-import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -132,7 +131,7 @@ private const val METEOR_MS = 900L
 @Composable
 fun SkyScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
-    val locale = Locale.getDefault()
+    val locale = appLocale()
     val density = LocalDensity.current.density
     val entries by remember { vm.all }.collectAsStateWithLifecycle(initialValue = emptyList())
     val stars = remember(entries) { buildStars(entries) }
@@ -477,7 +476,7 @@ private fun DrawScope.drawMeteor(r: Random, t: Float, w: Float, h: Float) {
 
 @Composable
 private fun StarCard(star: Star, hasPrev: Boolean, hasNext: Boolean, onPrev: () -> Unit, onNext: () -> Unit) {
-    val locale = Locale.getDefault()
+    val locale = appLocale()
     val date = LocalDate.parse(star.entry.date).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))
     val names = star.entry.triggerSet().map { stringResource(it.label) }
     val prev = stringResource(R.string.prev_star)

@@ -52,6 +52,7 @@ fun showReminderTimePicker(ctx: Context, hour: Int, minute: Int, onPick: (hour: 
 @Composable
 fun ReminderCard(resets: Int = 0) {
     val ctx = LocalContext.current
+    val noAppText = stringResource(R.string.no_app_to_open)
     var enabled by remember(resets) { mutableStateOf(ReminderPrefs.enabled(ctx)) }
     var hour by remember(resets) { mutableIntStateOf(ReminderPrefs.hour(ctx)) }
     var minute by remember(resets) { mutableIntStateOf(ReminderPrefs.minute(ctx)) }
@@ -125,7 +126,7 @@ fun ReminderCard(resets: Int = 0) {
                 TextButton(
                     onClick = {
                         if (!ctx.openNotificationSettings()) {
-                            Toast.makeText(ctx, ctx.getString(R.string.no_app_to_open), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(ctx, noAppText, Toast.LENGTH_SHORT).show()
                         }
                     },
                     modifier = Modifier.heightIn(min = 48.dp),

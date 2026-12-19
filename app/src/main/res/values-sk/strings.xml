@@ -135,6 +135,8 @@
     <string name="intensity_mild">mierna intenzita</string>
     <string name="intensity_moderate">stredná intenzita</string>
     <string name="intensity_strong">silná intenzita</string>
+    <!-- A mood share on the pills and for TalkBack (T33). Czech and Slovak put a space before %, English does not. -->
+    <string name="percent_value">%1$d %%</string>
     <!-- Companion -->
     <string name="companion_default_name">Klíčok</string>
     <string name="companion_open">Otvoriť: %s</string>

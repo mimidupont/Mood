@@ -134,6 +134,8 @@
     <string name="intensity_mild">mild intensity</string>
     <string name="intensity_moderate">moderate intensity</string>
     <string name="intensity_strong">strong intensity</string>
+    <!-- A mood share on the pills and for TalkBack (T33). Czech and Slovak put a space before %, English does not. -->
+    <string name="percent_value">%1$d%%</string>
     <!-- Companion. Klíček is the companion's name and stays as it is in every language. -->
     <string name="companion_default_name">Klíček</string>
     <string name="companion_open">Open: %s</string>

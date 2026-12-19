@@ -213,6 +213,14 @@ object Notifier {
         NotificationManagerCompat.from(ctx).cancel(NOTIFICATION_ID)
     }
 
+    /** After an in-app language change: gives an existing channel its name in the new language (none yet: nothing). */
+    fun renameChannel(ctx: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+        if (nm.getNotificationChannel(CHANNEL) == null) return
+        ensureChannel(ctx, LanguagePrefs.localized(ctx).getString(R.string.notif_channel))
+    }
+
     fun ensureChannel(ctx: Context, name: String) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = ctx.getSystemService(NotificationManager::class.java)

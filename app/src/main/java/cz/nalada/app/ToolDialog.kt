@@ -1,6 +1,7 @@
 package cz.nalada.app
 
 import android.provider.Settings
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -132,7 +133,7 @@ private fun RunningTool(tool: Tool, point: OrbPoint, modifier: Modifier, onFinis
     val motion = remember { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
     val haptic = LocalHapticFeedback.current
     var elapsed by remember { mutableLongStateOf(0L) }
-    var shownStep by remember { mutableStateOf(0) }
+    var shownStep by remember { mutableIntStateOf(0) }
 
     // The screen stays on for the minute.
     val view = LocalView.current

@@ -494,6 +494,19 @@ Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file
   `nalada-tabulka-…csv`, EN `nalada-backup-…json` / `nalada-table-…csv` (`backup_file_prefix`, `csv_file_prefix`);
   import never looks at the name. New BackupTest cases cover all of it. NOT done: the device check (overwrite an
   older, larger CSV and get a clean file).
+- **T33: Language follows the app everywhere Compose draws it; `lintRelease` has 0 errors, with no baseline.** The 11
+  lint errors are fixed, not hidden: the 7 `Locale.getDefault()` reads in composables (Dnes, Kalendář, the day editor,
+  Vzorce, Obloha's date labels and star card, Profil's language row) now use `appLocale()` (`AppLocale.kt`, from the
+  Activity's configuration, which Compose observes); the 3 toasts read their text with `stringResource` in composition;
+  onboarding collects the companion as state instead of reading `StateFlow.value`; the 60-second tool's step counter
+  uses `mutableIntStateOf`. Percentages come from the new `percent_value` string (CS/SK "42 %", EN "42%") on the mood
+  pills and in the orb's TalkBack state. Changing the language in Profil also renames the reminder channel, so system
+  settings show it in the new language at once (`Notifier.renameChannel`; nothing happens if no reminder was ever
+  posted). `LanguageTest` now fails when an English string contains Czech or Slovak letters, except the names Nálada and
+  Klíček. Lint still reports 37 warnings (dependency versions, KTX suggestions and similar); they don't fail the build.
+  NOT done: Android's per-app language setting (`localeConfig`, founder decided against it on 19 Dec), the widget
+  picker's description in the phone's language, and the device check CS → SK → EN (every tab, dialogs, widget, CSV
+  header, channel name in system settings).
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.
