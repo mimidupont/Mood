@@ -89,7 +89,7 @@ private fun JSONObject.num(key: String): Number? = opt(key) as? Number
 
 fun parseBackup(text: String): BackupParse {
     val root = try {
-        JSONTokener(text.removePrefix("﻿")).nextValue() as? JSONObject
+        JSONTokener(text.removePrefix("\uFEFF")).nextValue() as? JSONObject
     } catch (e: JSONException) {
         null
     } ?: return BackupParse.Failed(BackupError.UNREADABLE)
@@ -189,7 +189,7 @@ private fun csvField(s: String): String =
  * diacritics; CRLF line ends. It is not a backup and cannot be imported.
  */
 fun encodeCsv(entries: List<MoodEntry>, labels: CsvLabels): String {
-    val sb = StringBuilder("﻿")
+    val sb = StringBuilder("\uFEFF")
     sb.append(labels.header.joinToString(CSV_SEP, transform = ::csvField)).append("\r\n")
     entries.sortedBy { it.date }.forEach { e ->
         val p = e.point()

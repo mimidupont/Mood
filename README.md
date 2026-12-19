@@ -417,6 +417,16 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   `ForYouHint.kt` (`PEEK_FRACTION`, `PEEK_MS`, `PEEK_DELAY_MS`); the "already shown" flag `for_you_peek_done` survives
   "Smazat všechna data" because it is not personal data. NOT done: the page still only exists after saving (product
   decision: check in first); no new strings were needed.
+- **T29: Play delivers every language; checks for the newest Android.** The app picks its language itself, but from an
+  App Bundle Play installs only the strings for the phone's language, so a Czech phone switched to English or Slovak
+  would have stayed Czech (debug and sideloaded APKs hid this). `bundle { language { enableSplit = false } }` in
+  `app/build.gradle.kts` now ships all three; checked in the bundle's `BundleConfig.pb`. Also: the byte-order marks in
+  `Backup.kt` are written as `\uFEFF` instead of invisible characters (lint error, same behaviour). Checked for Android
+  17 without an emulator: the release APK passes `zipalign -c -P 16` and its only native library
+  (`libandroidx.graphics.path.so`) has 16 KB-aligned segments, so it meets Play's 16 KB page-size rule. NOT done: no run
+  on an Android 17 (API 37) emulator yet (needs a system image download); `targetSdk` stays 36, which Play accepts for
+  the January launch; the remaining Compose lint findings (locale read in composition and similar) are code quality,
+  not crashes, and are left for later.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

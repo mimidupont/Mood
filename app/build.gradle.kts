@@ -54,6 +54,12 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+    // The language is picked inside the app (LanguagePrefs), not by the phone. Play would otherwise install only the
+    // strings for the phone's language from the bundle, and a Czech phone switched to English or Slovak would stay
+    // Czech. All three languages together are a few kB.
+    bundle {
+        language { enableSplit = false }
+    }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
