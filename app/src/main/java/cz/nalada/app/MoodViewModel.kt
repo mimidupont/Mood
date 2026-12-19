@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -40,6 +41,9 @@ sealed interface BackupNotice {
     data object DataDeleted : BackupNotice
 }
 
+/** How many of Dnes's own write timestamps [MoodViewModel.isOwnWrite] remembers. */
+private const val OWN_WRITES_KEPT = 16
+
 class MoodViewModel(app: Application) : AndroidViewModel(app) {
     private val db = NaladaDb.get(app)
     private val dao = db.moods()
@@ -49,10 +53,28 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
     /** The current date. Updates itself at midnight and whenever the app returns to the foreground. */
     val todayDate: StateFlow<LocalDate> = _todayDate.asStateFlow()
 
+    /** Today's entry, or [TodayState.Loading] until the database has answered (T31: loading is not "no entry"). */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val today: StateFlow<MoodEntry?> = _todayDate
-        .flatMapLatest { dao.observeDay(it.toString()) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val today: StateFlow<TodayState> = _todayDate
+        .flatMapLatest { d -> dao.observeDay(d.toString()).map { TodayState.Loaded(d, it) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState.Loading)
+
+    /**
+     * `updatedAt` values written by Dnes itself, so it can tell its own save coming back from a change made elsewhere
+     * (an import, a delete). Only the last few are needed; they live as long as the ViewModel, which is enough because
+     * a write that comes back after process death has already been seen.
+     */
+    private val ownWrites = ArrayDeque<Long>()
+
+    private fun newOwnWrite(): Long = synchronized(ownWrites) {
+        // strictly increasing, so two quick writes never share a timestamp
+        val at = maxOf(System.currentTimeMillis(), (ownWrites.lastOrNull() ?: 0L) + 1)
+        ownWrites.addLast(at)
+        while (ownWrites.size > OWN_WRITES_KEPT) ownWrites.removeFirst()
+        at
+    }
+
+    fun isOwnWrite(updatedAt: Long): Boolean = synchronized(ownWrites) { updatedAt in ownWrites }
 
     init {
         viewModelScope.launch {
@@ -72,10 +94,11 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun saveToday(p: OrbPoint, note: String, triggers: String) {
+        val at = newOwnWrite()
         viewModelScope.launch {
             // The date is read when the user saves, never cached, so a save after midnight can't touch yesterday.
             val date = LocalDate.now().toString()
-            dao.upsert(MoodEntry(date, p.x, p.y, System.currentTimeMillis(), note.trim(), triggers))
+            dao.upsert(MoodEntry(date, p.x, p.y, at, note.trim(), triggers))
             MoodWidget.update(getApplication())
         }
     }
@@ -93,12 +116,14 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Stores today's note and tags right away, without touching the saved orb. Does nothing if today is not saved
-     * yet (the details then wait in the draft for Save). Like [saveToday], the date is read at the moment of the call.
+     * Stores the note and tags of the saved day [date] right away, without touching the saved orb. Does nothing if that
+     * day is not saved (the details then wait in the draft for Save). [date] is the day the user was editing, so a
+     * sheet closed just after midnight still updates the day it was opened for (T31).
      */
-    fun updateTodayDetails(note: String, triggers: String) {
+    fun updateTodayDetails(date: LocalDate, note: String, triggers: String) {
+        val at = newOwnWrite()
         viewModelScope.launch {
-            dao.updateDetails(LocalDate.now().toString(), note.trim(), triggers)
+            dao.updateDetails(date.toString(), note.trim(), triggers, at)
         }
     }
 

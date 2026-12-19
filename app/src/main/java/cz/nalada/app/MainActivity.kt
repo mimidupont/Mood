@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -96,6 +97,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 var tab by rememberSaveable { mutableIntStateOf(0) }
+                val tabStates = rememberSaveableStateHolder()
                 // Five tabs, each with its own icon (drawn in res/drawable, no icon library). The last one, Profil,
                 // holds language, reminder, privacy, backup, deleting data, help and "about": it is about you and your
                 // data on this phone, not an account (there is none).
@@ -139,6 +141,9 @@ class MainActivity : ComponentActivity() {
                     },
                 ) { pad ->
                     val m = Modifier.padding(pad)
+                    // Each tab keeps its saved state while another tab is open (T31): without this, an unsaved orb,
+                    // tags or note on Dnes were lost after a quick look at Kalendář.
+                    tabStates.SaveableStateProvider(tab) {
                     when (tab) {
                         0 -> HomeScreen(vm, m)
                         1 -> CalendarScreen(vm, m)
@@ -155,6 +160,7 @@ class MainActivity : ComponentActivity() {
                             },
                             modifier = m,
                         )
+                    }
                     }
                 }
                 }

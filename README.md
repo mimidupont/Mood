@@ -453,6 +453,18 @@ Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file
   saving, cancelled when switched off and by "Smazat všechna data") and the Doze check on an Android 14+ emulator
   (`dumpsys deviceidle force-idle`, `dumpsys alarm`); WorkManager's leftover internal database file
   (`androidx.work.workdb`, no user data) stays in app storage until uninstall.
+- **T31: The Dnes draft survives tab switches, process death and changes made elsewhere.** Four bugs from the
+  19 Dec review (R1, R2, M4, L1). (1) A quick look at Kalendář threw away an unsaved orb, tags and note: `MainActivity`
+  now wraps the tabs in `rememberSaveableStateHolder().SaveableStateProvider(tab)`, so each tab keeps its saved state.
+  (2) After process death, "not loaded yet" looked like "today was deleted" and reset the draft: `vm.today` is now a
+  `TodayState` (`Loading` / `Loaded(date, entry)`, `DraftSync.kt`). (3) A draft could overwrite a newer today brought
+  in by an import: Dnes remembers (saveable) the `updatedAt` it last loaded or wrote, and the ViewModel remembers its
+  own write timestamps (`isOwnWrite`), so its own save coming back is only synced, while a change made elsewhere
+  reloads the saved values. (4) Closing the details sheet after midnight updated the new day: `updateTodayDetails` now
+  takes the date of the entry being edited. The decision is the pure `draftAction` (KEEP / SYNC / LOAD / RESET), tested
+  in `DraftSyncTest`. A change made elsewhere wins over an unsaved orb move (the import is the newer, deliberate act).
+  NOT done: the device checks (draft survives Dnes → Kalendář → Dnes; with "Don't keep activities" an open details
+  sheet comes back with its text; an import with a newer today shows on Dnes and closing the sheet keeps it).
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.
