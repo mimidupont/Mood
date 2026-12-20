@@ -527,6 +527,20 @@ Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file
   app stays open; an unchanged editor closes at once; after moving the orb, back and Close both ask, "Keep editing"
   stays, "Discard" closes and 18 Dec still reads "Ease". New `DayEditChangedTest`. NOT done: the predictive-back
   animation on Android 15/16, which needs a newer phone or the deferred emulator.
+- **Device check, 20 Dec (Huawei P smart 2019, Android 10, release build of T23).** Passed: T30 reminder fires at the
+  set minute with the app process dead, stays quiet when today is saved and moves to the next day; with no entry it
+  posts (id 1, `daily_reminder`, private on the lock screen). T31 unsaved orb survives a tab switch, a language switch
+  and process death; the note sheet comes back with its text. T32 the widget/reminder open intent resumes the existing
+  task on the same tab, also after process death; the notification disappears as soon as today is saved. T19 after
+  "Delete everything" the reminder switch is off and no alarm is left; screenshot protection stays on. T33 CS/SK/EN
+  dates, months and "76 %"/"76%"; the channel is renamed in system settings at once ("Daily reminder" → "Denní
+  připomenutí"). T21 CSV saves clean (33 rows, EN header, `nalada-table-…`); backup → delete all → restore gives back
+  all 32 days and the companion. T22 crisis buttons read "Call: Linka bezpečí, 116 111" etc. **Open: after a reboot
+  the reminder is not rescheduled on this Huawei** until the app is opened (then it is). No Nálada process starts
+  for BOOT_COMPLETED or MY_PACKAGE_REPLACED, so EMUI's launch management most likely blocks the app; stock Android
+  should deliver both. NOT checked: tapping the notification itself (EMUI won't open the shade over adb; the same
+  intent passed), the CSV overwrite bug (the system picker won't overwrite), the widget tap (no widget placed),
+  predictive back (Android 13+).
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.
