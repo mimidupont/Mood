@@ -517,6 +517,16 @@ Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file
   halo now stops when "remove animations" is on, like every other animation (R15). NOT done: the TalkBack walkthrough
   on a device (Save disabled/enabled, the day editor, the delete dialogs, the import summary) that the ticket wants
   recorded here.
+- **T23: Back goes to Dnes, and an edited day is never thrown away without asking.** Back from Kalendář, Vzorce,
+  Obloha or Profil now returns to Dnes; back on Dnes leaves the app as before (L3; `BackHandler(tab != 0)` in
+  `MainActivity`, which also works with the system's predictive back). In the day editor, back and "Zavřít" ask
+  "Zahodit změny?" ("Zahodit" / "Pokračovat"; EN "Discard changes?" / "Keep editing") when something changed (L2,
+  `dayEditChanged` in `DayEditor.kt`). A new day counts as changed once the orb moved or a note or trigger was added; a
+  saved day once anything differs from what is stored, with triggers compared as a set. Opening and closing without
+  changes never asks. Checked on the Huawei (Android 10, release build, EN): back from Calendar lands on Dnes and the
+  app stays open; an unchanged editor closes at once; after moving the orb, back and Close both ask, "Keep editing"
+  stays, "Discard" closes and 18 Dec still reads "Ease". New `DayEditChangedTest`. NOT done: the predictive-back
+  animation on Android 15/16, which needs a newer phone or the deferred emulator.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

@@ -289,6 +289,11 @@
     <string name="day_fill_cell">%1$d, no entry</string>
     <!-- TalkBack action on a saved calendar day (T22). -->
     <string name="day_show">Show day</string>
+    <!-- Day editor closed with unsaved changes (T23). %1$s is the full date. -->
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard_body">Your changes to %1$s won\'t be saved.</string>
+    <string name="discard_confirm">Discard</string>
+    <string name="discard_keep">Keep editing</string>
     <plurals name="day_edit_window">
         <item quantity="one">Only the last day can be filled in or edited.</item>
         <item quantity="other">Only the last %d days can be filled in or edited.</item>

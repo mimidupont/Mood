@@ -1,5 +1,6 @@
 package cz.nalada.app
 
+import androidx.activity.compose.BackHandler
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -105,6 +106,9 @@ class MainActivity : ComponentActivity() {
                 }
 
                 var tab by rememberSaveable { mutableIntStateOf(0) }
+                // Back from Kalendář, Vzorce, Obloha or Profil goes to Dnes first; back on Dnes leaves the app (T23).
+                // BackHandler registers an OnBackPressedCallback, so the system's predictive back still works.
+                BackHandler(enabled = tab != 0) { tab = 0 }
                 val tabStates = rememberSaveableStateHolder()
                 // Five tabs, each with its own icon (drawn in res/drawable, no icon library). The last one, Profil,
                 // holds language, reminder, privacy, backup, deleting data, help and "about": it is about you and your

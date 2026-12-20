@@ -304,6 +304,11 @@
     <string name="day_fill_cell">%1$d., bez záznamu</string>
     <!-- TalkBack action on a saved calendar day (T22). -->
     <string name="day_show">Zobraziť deň</string>
+    <!-- Day editor closed with unsaved changes (T23). %1$s is the full date. -->
+    <string name="discard_title">Zahodiť zmeny?</string>
+    <string name="discard_body">Úpravy dňa %1$s sa neuložia.</string>
+    <string name="discard_confirm">Zahodiť</string>
+    <string name="discard_keep">Pokračovať</string>
     <plurals name="day_edit_window">
         <item quantity="one">Doplniť alebo upraviť sa dá len posledný deň.</item>
         <item quantity="few">Doplniť alebo upraviť sa dajú len posledné %d dni.</item>
