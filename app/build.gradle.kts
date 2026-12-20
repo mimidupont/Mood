@@ -32,9 +32,9 @@ android {
         applicationId = "cz.nalada.app"
         minSdk = 26
         targetSdk = 36
-        // +1 for every upload to any Play track. 6 = first closed-test upload (RELEASE.md, "Versioning").
-        versionCode = 6
-        versionName = "1.7.0"
+        // +1 for every upload to any Play track (RELEASE.md, "Versioning"). 6 = 1.7.0 closed test, 7 = 1.8.0.
+        versionCode = 7
+        versionName = "1.8.0"
     }
     signingConfigs {
         if (hasReleaseSigning) {

@@ -601,6 +601,9 @@ Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file
   and the checks fail as they should when INTERNET or another permission is added to the manifest, or `Log.d`,
   `println` or `LocalUriHandler.current` to a source file. NOT done: a real run on GitHub, which happens with the v1.8
   PR; `example.com` in `AboutUi.kt` is not a failure yet, because T16b is waiting for the founder's values.
+- **Version 1.8.0 / versionCode 7** (`app/build.gradle.kts`). The version code only goes up, one step per Play upload;
+  7 is the first code above 1.7.0's 6. Tag the signed build `v1.8.0` (or `v1.8.0-ct1` for a closed-test upload) to run
+  `release.yml`.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.
