@@ -1,7 +1,12 @@
 package cz.nalada.app
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.TimePickerDefaults
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
 import android.Manifest
-import android.app.TimePickerDialog
 import android.content.Context
 import android.widget.Toast
 import android.os.Build
@@ -43,9 +48,34 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 /** "20:00" style, the same in both languages. */
 fun formatReminderTime(hour: Int, minute: Int) = "%d:%02d".format(hour, minute)
 
-/** The system time picker in 24-hour mode, shared by Settings and onboarding. */
-fun showReminderTimePicker(ctx: Context, hour: Int, minute: Int, onPick: (hour: Int, minute: Int) -> Unit) {
-    TimePickerDialog(ctx, { _, h, m -> onPick(h, m) }, hour, minute, true).show()
+/**
+ * The reminder time picker in 24-hour mode, shared by Profil and onboarding (T36, L6). A Compose dialog instead of
+ * the platform TimePickerDialog, which closed on rotation and leaked its window; this one keeps the half-picked time
+ * (rememberTimePickerState is saveable) and follows the app's language and colours.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReminderTimeDialog(hour: Int, minute: Int, onDismiss: () -> Unit, onPick: (hour: Int, minute: Int) -> Unit) {
+    val state = rememberTimePickerState(initialHour = hour, initialMinute = minute, is24Hour = true)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = {
+            TimePicker(
+                state = state,
+                colors = TimePickerDefaults.colors(selectorColor = Indigo, timeSelectorSelectedContainerColor = Color(0xFFE3E0F5)),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onPick(state.hour, state.minute) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.done), color = Indigo, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.cancel), color = Muted)
+            }
+        },
+    )
 }
 
 /** [resets] changes after "Smazat všechna data", so the switch and time are read again and show "off" at once (T19). */
@@ -57,6 +87,7 @@ fun ReminderCard(resets: Int = 0) {
     var hour by remember(resets) { mutableIntStateOf(ReminderPrefs.hour(ctx)) }
     var minute by remember(resets) { mutableIntStateOf(ReminderPrefs.minute(ctx)) }
     var allowed by remember { mutableStateOf(NotificationManagerCompat.from(ctx).areNotificationsEnabled()) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     // also remembers a refusal from onboarding, so the hint below shows up here later instead of nagging there
     var deniedOnce by remember(resets) { mutableStateOf(ReminderPrefs.notifDenied(ctx)) }
 
@@ -86,6 +117,15 @@ fun ReminderCard(resets: Int = 0) {
         }
     }
 
+    if (picking) {
+        ReminderTimeDialog(hour, minute, onDismiss = { picking = false }) { h, m ->
+            picking = false
+            hour = h; minute = m
+            ReminderPrefs.setTime(ctx, h, m)
+            ReminderScheduler.sync(ctx)
+        }
+    }
+
     SoftCard {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
             Text(
@@ -106,13 +146,7 @@ fun ReminderCard(resets: Int = 0) {
             }
             if (enabled) {
                 TextButton(
-                    onClick = {
-                        showReminderTimePicker(ctx, hour, minute) { h, m ->
-                            hour = h; minute = m
-                            ReminderPrefs.setTime(ctx, h, m)
-                            ReminderScheduler.sync(ctx)
-                        }
-                    },
+                    onClick = { picking = true },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text(

@@ -132,8 +132,9 @@ private fun RunningTool(tool: Tool, point: OrbPoint, modifier: Modifier, onFinis
     val ctx = LocalContext.current
     val motion = remember { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
     val haptic = LocalHapticFeedback.current
-    var elapsed by remember { mutableLongStateOf(0L) }
-    var shownStep by remember { mutableIntStateOf(0) }
+    // Saveable (T36, R17): rotation or process death mid-minute continues where it was instead of starting at 0:60.
+    var elapsed by rememberSaveable(tool) { mutableLongStateOf(0L) }
+    var shownStep by rememberSaveable(tool) { mutableIntStateOf(0) }
 
     // The screen stays on for the minute.
     val view = LocalView.current
@@ -143,7 +144,6 @@ private fun RunningTool(tool: Tool, point: OrbPoint, modifier: Modifier, onFinis
     }
     // Time only runs while the app is visible (frames stop in the background), so leaving pauses the minute.
     LaunchedEffect(tool) {
-        elapsed = 0L
         var last = withFrameMillis { it }
         while (true) {
             val now = withFrameMillis { it }

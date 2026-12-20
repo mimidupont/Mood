@@ -1,5 +1,7 @@
 package cz.nalada.app
 
+import android.content.pm.PackageManager
+import android.os.Build
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -56,8 +58,11 @@ private fun Context.noAppToast(opened: Boolean) {
     if (!opened) Toast.makeText(this, getString(R.string.no_app_to_open), Toast.LENGTH_SHORT).show()
 }
 
-private fun Context.versionName(): String =
-    runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
+// The (String, Int) overload is deprecated from API 33 (T36, L8).
+private fun Context.versionName(): String = runCatching {
+    if (Build.VERSION.SDK_INT >= 33) packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0)).versionName
+    else @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0).versionName
+}.getOrNull().orEmpty()
 
 /** "Pomoc": the crisis lines, reachable from Nastavení at any time (not only from Vzorce). */
 @Composable

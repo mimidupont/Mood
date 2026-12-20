@@ -307,7 +307,10 @@ private fun PrivacyPage() {
 
 @Composable
 private fun ReminderPage(hour: Int, minute: Int, onTimeChange: (Int, Int) -> Unit) {
-    val ctx = LocalContext.current
+    var picking by rememberSaveable { mutableStateOf(false) }
+    if (picking) {
+        ReminderTimeDialog(hour, minute, onDismiss = { picking = false }) { h, m -> picking = false; onTimeChange(h, m) }
+    }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
@@ -319,8 +322,8 @@ private fun ReminderPage(hour: Int, minute: Int, onTimeChange: (Int, Int) -> Uni
         Spacer(Modifier.height(20.dp))
         SoftCard {
             TextButton(
-                onClick = { showReminderTimePicker(ctx, hour, minute, onTimeChange) },
-                // TalkBack reads "Čas: 20:00, button"; the system picker it opens is accessible on its own
+                onClick = { picking = true },
+                // TalkBack reads "Čas: 20:00, button"; the Material time picker it opens is accessible on its own
                 modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 Text(

@@ -83,7 +83,12 @@ fun DayEditorDialog(
         if (dayEditChanged(existing, x, y, note, triggerStr, orbTouched)) confirmDiscard = true else onDismiss()
     }
 
-    Dialog(onDismissRequest = requestClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    // decorFitsSystemWindows = false: the gradient reaches under the system bars and safeDrawingPadding does the
+    // spacing, also on Android 15+ where the platform no longer pads a full-screen dialog's window (T36, L11).
+    Dialog(
+        onDismissRequest = requestClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
         Column(Modifier.fillMaxSize().background(AppGradient).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

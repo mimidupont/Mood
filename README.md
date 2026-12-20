@@ -567,6 +567,17 @@ Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file
   is registered with the three actions while Nálada is on screen and gone after Home; with no widget placed there is
   no midnight alarm. New `WidgetMidnightTest`. NOT done: the midnight switch on a placed widget and a real time-zone
   change in the foreground (both need the founder's test phone set up for it).
+- **T36: Lifecycle polish.** The reminder time is picked in a Material 3 `TimePicker` dialog (`ReminderTimeDialog`
+  in `ReminderUi.kt`, used by Profil and onboarding) instead of the platform `TimePickerDialog`, which closed on
+  rotation and leaked its window (L6); the half-picked time survives rotation and process death. The app version in
+  "O aplikaci" uses the `PackageInfoFlags` overload on API 33+ (L8). A running 60-second tool keeps its place after
+  rotation or process death instead of starting again at 0:60 (R17; `elapsed` / `shownStep` are `rememberSaveable`).
+  The day editor's full-screen dialog has `decorFitsSystemWindows = false`, so the gradient reaches under the system
+  bars and `safeDrawingPadding` does the spacing on every Android version (L11). Checked on the Huawei: the picker
+  came back after process death with 21 still selected, then Cancel kept 20:00; the Stretch tool went 0:45 → 0:38
+  across a process kill; the editor's content now starts right under the status bar (it used to get the status-bar
+  inset twice, 81 px lower) and Save keeps its margin above the bottom edge. NOT done: the editor on Android 15+,
+  where edge-to-edge is forced (needs a newer phone or the deferred emulator).
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.
