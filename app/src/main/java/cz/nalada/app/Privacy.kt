@@ -1,5 +1,7 @@
 package cz.nalada.app
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -45,12 +47,21 @@ tailrec fun Context.findActivity(): Activity? = when (this) {
 object PrivacyPrefs {
     private const val FILE = "settings"
     private const val KEY = "secure_screens"
+    private const val KEY_CALM_WIDGET = "calm_widget"
 
     fun secure(ctx: Context): Boolean =
         ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(KEY, !isDebuggable(ctx))
 
     fun set(ctx: Context, on: Boolean) {
         ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(KEY, on).apply()
+    }
+
+    /** "Calm face on the widget" (T34, founder 20 Dec: off by default, so the widget shows today's face). */
+    fun calmWidget(ctx: Context): Boolean =
+        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(KEY_CALM_WIDGET, false)
+
+    fun setCalmWidget(ctx: Context, on: Boolean) {
+        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(KEY_CALM_WIDGET, on).apply()
     }
 
     fun apply(window: Window, on: Boolean) {
@@ -63,6 +74,8 @@ object PrivacyPrefs {
 fun PrivacyCard() {
     val ctx = LocalContext.current
     var on by remember { mutableStateOf(PrivacyPrefs.secure(ctx)) }
+    var calmWidget by remember { mutableStateOf(PrivacyPrefs.calmWidget(ctx)) }
+    val scope = rememberCoroutineScope()
     SoftCard {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
             Text(
@@ -90,6 +103,26 @@ fun PrivacyCard() {
             }
             Text(
                 stringResource(R.string.secure_desc),
+                fontSize = 13.sp, lineHeight = 19.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp),
+            )
+            // The widget sits on the home screen, where anyone can see a sad or angry face (T34, R6).
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                    value = calmWidget, role = Role.Switch,
+                    onValueChange = { v ->
+                        calmWidget = v
+                        PrivacyPrefs.setCalmWidget(ctx, v)
+                        scope.launch { MoodWidget.update(ctx.applicationContext) }
+                    },
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(stringResource(R.string.calm_widget_label), fontSize = 16.sp, color = Ink, modifier = Modifier.weight(1f))
+                Switch(checked = calmWidget, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Indigo))
+            }
+            Text(
+                stringResource(R.string.calm_widget_desc),
                 fontSize = 13.sp, lineHeight = 19.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp),
             )
         }

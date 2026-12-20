@@ -1,5 +1,8 @@
 package cz.nalada.app
 
+import android.os.PersistableBundle
+import android.os.Build
+import android.content.ClipDescription
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -60,8 +63,21 @@ fun Context.openNotificationSettings(): Boolean =
 fun Context.openShareSheet(send: Intent, title: String): Boolean = tryStart(Intent.createChooser(send, title))
 
 /** Copies [text] to the clipboard. Needs no permission. */
-fun Context.copyToClipboard(label: String, text: String): Boolean = try {
-    (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(label, text))
+/**
+ * The clip is labelled just "Nálada" and marked sensitive (T34, R5): a helpline's name as the label, and the number
+ * in Android 13's copy preview or a keyboard's clipboard history, would show that someone looked for crisis help.
+ */
+const val CLIP_LABEL = "Nálada"
+
+/** Android's own key before API 33 added the constant; keyboards and the system already read it. */
+private const val EXTRA_IS_SENSITIVE_COMPAT = "android.content.extra.IS_SENSITIVE"
+
+fun Context.copyToClipboard(text: String): Boolean = try {
+    val clip = ClipData.newPlainText(CLIP_LABEL, text)
+    clip.description.extras = PersistableBundle().apply {
+        putBoolean(if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else EXTRA_IS_SENSITIVE_COMPAT, true)
+    }
+    (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
     true
 } catch (e: Exception) {
     false // some OEM clipboards throw on locked-down profiles; the number is still on screen

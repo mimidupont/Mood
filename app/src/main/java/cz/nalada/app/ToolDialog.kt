@@ -192,11 +192,13 @@ private fun DoneScreen(tool: Tool, modifier: Modifier, onAgain: () -> Unit, onCl
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp),
         )
         if (tool == Tool.SAVOR) {
-            OutlinedTextField(
-                value = text, onValueChange = { text = it.take(200) },
-                label = { Text(stringResource(R.string.tool_savor_note_label)) },
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-            )
+            NoKeyboardLearning {
+                OutlinedTextField(
+                    value = text, onValueChange = { text = it.take(200) },
+                    label = { Text(stringResource(R.string.tool_savor_note_label)) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                )
+            }
             Spacer(Modifier.height(12.dp))
             if (text.isNotBlank()) PrimaryButton(stringResource(R.string.tool_savor_add)) { onAddToNote(text.trim()) }
         }

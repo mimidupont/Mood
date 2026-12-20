@@ -249,14 +249,16 @@ private fun CompanionPage(name: String, onNameChange: (String) -> Unit) {
         )
         Spacer(Modifier.height(12.dp))
         PageTitle(stringResource(R.string.ob_companion_title, shown))
-        OutlinedTextField(
-            value = name,
-            onValueChange = onNameChange,
-            label = { Text(stringResource(R.string.ob_companion_name)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        )
+        NoKeyboardLearning {
+            OutlinedTextField(
+                value = name,
+                onValueChange = onNameChange,
+                label = { Text(stringResource(R.string.ob_companion_name)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            )
+        }
         Spacer(Modifier.height(16.dp))
         SoftCard {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

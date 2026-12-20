@@ -73,14 +73,16 @@ fun DetailsSheet(
                     )
                 }
             }
-            OutlinedTextField(
-                value = note,
-                onValueChange = { onNoteChange(it.take(NOTE_MAX)) },
-                label = { Text(stringResource(R.string.note_label)) },
-                supportingText = { Text("${note.length} / $NOTE_MAX", color = Muted) },
-                minLines = 3,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            NoKeyboardLearning {
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { onNoteChange(it.take(NOTE_MAX)) },
+                    label = { Text(stringResource(R.string.note_label)) },
+                    supportingText = { Text("${note.length} / $NOTE_MAX", color = Muted) },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Button(
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),

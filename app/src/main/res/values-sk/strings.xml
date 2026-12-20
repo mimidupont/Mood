@@ -77,6 +77,9 @@
     <string name="privacy_title">Súkromie</string>
     <string name="secure_label">Skryť obsah na snímkach obrazovky</string>
     <string name="secure_desc">Chráni obrazovky aplikácie pri snímkach a v prehľade posledných aplikácií.</string>
+    <!-- Privacy card switch (T34, R6). -->
+    <string name="calm_widget_label">Pokojná tvár na widgete</string>
+    <string name="calm_widget_desc">Widget na ploche ukáže vždy pokojnú tvár, nie tú dnešnú.</string>
     <string name="skip">Preskočiť</string>
     <string name="next">Ďalej</string>
     <string name="start">Začať</string>

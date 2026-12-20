@@ -78,6 +78,9 @@
     <string name="privacy_title">Privacy</string>
     <string name="secure_label">Hide content in screenshots</string>
     <string name="secure_desc">Protects the app’s screens in screenshots and in the recent apps view.</string>
+    <!-- Privacy card switch (T34, R6). -->
+    <string name="calm_widget_label">Calm face on the widget</string>
+    <string name="calm_widget_desc">The home-screen widget always shows a calm face instead of today\'s.</string>
     <string name="skip">Skip</string>
     <string name="next">Next</string>
     <string name="start">Start</string>

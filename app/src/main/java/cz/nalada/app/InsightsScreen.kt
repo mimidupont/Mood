@@ -216,7 +216,7 @@ private fun NoDialerDialog(name: String, number: String, onDismiss: () -> Unit) 
         confirmButton = {
             TextButton(
                 onClick = {
-                    if (ctx.copyToClipboard(name, dialString(number))) {
+                    if (ctx.copyToClipboard(dialString(number))) {
                         Toast.makeText(ctx, copiedText, Toast.LENGTH_SHORT).show()
                     }
                 },

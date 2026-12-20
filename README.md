@@ -541,6 +541,20 @@ Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file
   should deliver both. NOT checked: tapping the notification itself (EMUI won't open the shade over adb; the same
   intent passed), the CSV overwrite bug (the system picker won't overwrite), the widget tap (no widget placed),
   predictive back (Android 13+).
+- **T34: Small privacy hardening.** "Copy number" in the crisis dialog now labels the clip just "Nálada" instead of
+  the helpline's name, and marks it sensitive (`ClipDescription.EXTRA_IS_SENSITIVE` on 33+, the
+  `android.content.extra.IS_SENSITIVE` key below), so Android 13's copy preview and keyboard clipboard histories hide
+  it (R5, `copyToClipboard` in `ExternalIntents.kt`). The note, the savour line and the companion's name (Dnes sheet,
+  60-second tool, companion sheet, onboarding) ask the keyboard not to learn from what is typed: `NoKeyboardLearning`
+  in `PrivateInput.kt` adds `IME_FLAG_NO_PERSONALIZED_LEARNING` through Compose's experimental
+  `InterceptPlatformTextInput`, so it works with Compose 1.11 (R7). Checked on the Huawei: the note field reaches the
+  keyboard with `imeOptions=0x43000000`, flag included. New switch in Profil > Privacy, "Klidná tvář na widgetu" /
+  "Pokojná tvár na widgete" / "Calm face on the widget": the home-screen widget then always shows a calm face instead
+  of today's (R6, `widgetFace` in `MoodWidget.kt`; founder 20 Dec: off by default, so the widget keeps today's face).
+  It stays on "Delete everything", like the screenshot switch. The widget's code comment no longer claims it never
+  shows a mood. NOT done: the "••••" copy preview, which needs Android 13+; the widget with the switch on, since no
+  widget is placed on the test phone. `<!-- TODO: SK proofread -->` is not needed; the SK texts follow the existing
+  privacy wording.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.
