@@ -1,6 +1,7 @@
 # Nálada – notes for Claude Code
 
-Nálada is a private, offline daily mood check-in for Android (Kotlin, Jetpack Compose, Room, WorkManager).
+Nálada is a private, offline daily mood check-in for Android (Kotlin, Jetpack Compose, Room; the daily reminder uses an inexact
+AlarmManager alarm, no WorkManager since v1.8).
 Czech is the default language; Slovak and English are full second and third languages. Package / namespace: `cz.nalada.app`.
 
 - Product context and history: `README.md` (one section per version; read it before changing behaviour).
@@ -10,7 +11,7 @@ Czech is the default language; Slovak and English are full second and third lang
 ## Layout
 - All source: `app/src/main/java/cz/nalada/app/` (flat package; one file per screen or model).
 - Strings: `app/src/main/res/values/strings.xml` (Czech), `values-sk/strings.xml` (Slovak) and `values-en/strings.xml` (English).
-- Unit tests (JUnit 4, JVM only): `app/src/test/java/cz/nalada/app/`. 13 test files already exist; keep them green.
+- Unit tests (JUnit 4, JVM only): `app/src/test/java/cz/nalada/app/`. 33 test files exist; keep them green.
 - Room schemas are exported to `app/schemas/` (DB is version 2; see `Db.kt`, `MIGRATION_1_2`).
 
 ## Build and test (Windows, run from the repo root)
@@ -21,7 +22,8 @@ Czech is the default language; Slovak and English are full second and third lang
 
 ## Hard rules (do not break these)
 1. **No network.** The app must never get the `INTERNET` permission or any analytics, crash-reporting, ads or
-   network library. After any dependency change, check the merged release manifest for new permissions and report them.
+   network library. After any dependency change, check the merged release manifest for new permissions and report them,
+   and regenerate `app/release-dependencies.txt` (command at its top) so `LicencesTest` checks the licence list in Profil.
    The privacy texts (`ob3_*`, `privacy_promise`, all languages) and the Play Data safety form depend on this.
 2. **All three languages, always.** Every new or changed user-facing string goes into `values/strings.xml`,
    `values-sk/strings.xml` AND `values-en/strings.xml` with the same key (`LanguageTest` fails otherwise). Use

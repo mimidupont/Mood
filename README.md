@@ -4,8 +4,8 @@ What it does: a private daily mood check-in. On "Dnes" you drag a multicolour or
 shade, intensity and top-3 mood mix update live, with a light haptic tick on every change) and save it; once saved,
 a swipe left opens "Chvilka pro tebe" (a 60-second tool and crisis lines). The companion Klíček grows with every saved
 day. Kalendář, Vzorce (patterns), Obloha (a planetarium of your days) and a home-screen widget complete it.
-Everything stays on the phone; the app has no internet access. Czech by default, Slovak when the phone language is Slovak
-(or chosen in the app).
+Everything stays on the phone; the app has no internet access. Czech, Slovak and English: a Czech or Slovak phone
+starts in its own language, any other phone in English, and Profil switches between the three at any time.
 
 ## Run on your phone
 1. Open this folder in Android Studio (Ladybug or newer). Accept the Gradle sync / wrapper download prompt.
@@ -578,6 +578,17 @@ Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file
   across a process kill; the editor's content now starts right under the status bar (it used to get the status-bar
   inset twice, 81 px lower) and Save keeps its margin above the bottom edge. NOT done: the editor on Android 15+,
   where edge-to-edge is forced (needs a newer phone or the deferred emulator).
+- **T37: Docs and licences.** "Open-source licences" in Profil now names everything the release build ships, not
+  only the direct dependencies (R18): 11 entries covering 42 Maven groups (AndroidX support libraries such as Startup,
+  ProfileInstaller, Emoji2, SQLite and Collection, Guava ListenableFuture, JSpecify, Kotlin Serialization, JetBrains
+  Annotations; all Apache 2.0). `app/release-dependencies.txt` is the checked-in list from
+  `:app:dependencies --configuration releaseRuntimeClasspath` (the command is at its top), and the new `LicencesTest`
+  fails when a shipped group is missing from `OPEN_SOURCE_LIBRARIES` in `AboutUi.kt`, or a listed one is gone.
+  WorkManager left the list in T30. CLAUDE.md: the stack line names the AlarmManager reminder instead of WorkManager,
+  the test-file count is 33, and rule 1 asks to regenerate the dependency list after a dependency change (rule 2
+  already covered all three languages). The README intro says Czech, Slovak and English (R19, L12). Today the string
+  files have 264 keys; the "203 keys" in the T8 entry is left as it was then. Checked on the Huawei: the licence
+  dialog lists all 11 entries with their authors.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

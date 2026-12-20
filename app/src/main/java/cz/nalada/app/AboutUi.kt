@@ -39,18 +39,50 @@ const val FEEDBACK_EMAIL = "TODO@example.com"
 
 private const val APACHE_2_URL = "https://www.apache.org/licenses/LICENSE-2.0"
 
+/** One line in "Open-source libraries": [groups] are the Maven groups it stands for (checked by LicencesTest). */
+internal data class LicensedLibrary(val name: String, val author: String, val groups: Set<String>)
+
+private const val AOSP = "The Android Open Source Project"
+
 /**
- * Open-source libraries in the app, all under the Apache License 2.0. Names are not translated.
- * Keep in step with app/build.gradle.kts when a library is added.
+ * Every library shipped in the release build, all under the Apache License 2.0 (T37, R18). Names are not translated.
+ * LicencesTest fails when app/release-dependencies.txt lists a Maven group that no line here covers; regenerate that
+ * file after a dependency change (the command is at its top).
  */
-private val OPEN_SOURCE_LIBRARIES = listOf(
-    "AndroidX Activity" to "The Android Open Source Project",
-    "AndroidX Core, Core SplashScreen" to "The Android Open Source Project",
-    "AndroidX Lifecycle" to "The Android Open Source Project",
-    "AndroidX Room" to "The Android Open Source Project",
-    "Jetpack Compose (UI, Foundation, Material 3)" to "The Android Open Source Project",
-    "Kotlin Standard Library" to "JetBrains s.r.o.",
-    "Kotlin Coroutines" to "JetBrains s.r.o.",
+internal val OPEN_SOURCE_LIBRARIES = listOf(
+    LicensedLibrary("AndroidX Activity", AOSP, setOf("androidx.activity")),
+    LicensedLibrary("AndroidX Core, Core SplashScreen", AOSP, setOf("androidx.core")),
+    LicensedLibrary(
+        "AndroidX Lifecycle, SavedState, NavigationEvent", AOSP,
+        setOf("androidx.lifecycle", "androidx.savedstate", "androidx.navigationevent"),
+    ),
+    LicensedLibrary("AndroidX Room, SQLite", AOSP, setOf("androidx.room", "androidx.sqlite")),
+    LicensedLibrary(
+        "Jetpack Compose (Runtime, UI, Foundation, Animation, Material, Material 3)", AOSP,
+        setOf(
+            "androidx.compose", "androidx.compose.runtime", "androidx.compose.ui", "androidx.compose.foundation",
+            "androidx.compose.animation", "androidx.compose.material", "androidx.compose.material3",
+        ),
+    ),
+    LicensedLibrary(
+        "AndroidX Annotation, AppCompat Resources, Arch Core, Autofill, Collection, Concurrent, CustomView, " +
+            "DocumentFile, DynamicAnimation, Emoji2, Graphics, Interpolator, Legacy, Loader, LocalBroadcastManager, " +
+            "Print, ProfileInstaller, Startup, Tracing, Transition, VectorDrawable, VersionedParcelable, Window",
+        AOSP,
+        setOf(
+            "androidx.annotation", "androidx.appcompat", "androidx.arch.core", "androidx.autofill", "androidx.collection",
+            "androidx.concurrent", "androidx.customview", "androidx.documentfile", "androidx.dynamicanimation",
+            "androidx.emoji2", "androidx.graphics", "androidx.interpolator", "androidx.legacy", "androidx.loader",
+            "androidx.localbroadcastmanager", "androidx.print", "androidx.profileinstaller", "androidx.startup",
+            "androidx.tracing", "androidx.transition", "androidx.vectordrawable", "androidx.versionedparcelable",
+            "androidx.window",
+        ),
+    ),
+    LicensedLibrary("Guava ListenableFuture", "The Guava Authors", setOf("com.google.guava")),
+    LicensedLibrary("JSpecify", "The JSpecify Authors", setOf("org.jspecify")),
+    LicensedLibrary("Kotlin Standard Library", "JetBrains s.r.o.", setOf("org.jetbrains.kotlin")),
+    LicensedLibrary("Kotlin Coroutines, Kotlin Serialization", "JetBrains s.r.o.", setOf("org.jetbrains.kotlinx")),
+    LicensedLibrary("JetBrains Annotations", "JetBrains s.r.o.", setOf("org.jetbrains")),
 )
 
 /** A short note when no browser or mail app is installed; the links themselves go through ExternalIntents.kt. */
