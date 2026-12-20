@@ -1,0 +1,52 @@
+# Everyday CI (T17): every pull request and every push to main. Unsigned; the signed bundle is release.yml (tags only).
+name: Android CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Unit tests (LanguageTest, LicencesTest, ...), lint with no baseline (0 errors since T33), both release outputs.
+      - name: Tests, lint and release build
+        run: ./gradlew --no-daemon testDebugUnitTest lintRelease assembleRelease bundleRelease
+
+      - name: Permissions, logging, links, ignored tests
+        run: bash ci/check.sh
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            app/build/reports/tests/
+            app/build/reports/lint-results-release.html
+          if-no-files-found: ignore
+
+      - name: Upload the unsigned bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: nalada-unsigned-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error

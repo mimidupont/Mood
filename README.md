@@ -589,6 +589,18 @@ Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file
   already covered all three languages). The README intro says Czech, Slovak and English (R19, L12). Today the string
   files have 264 keys; the "203 keys" in the T8 entry is left as it was then. Checked on the Huawei: the licence
   dialog lists all 11 entries with their authors.
+- **T17: CI on every pull request.** `.github/workflows/android.yml` runs on every PR and every push to `main`:
+  `testDebugUnitTest lintRelease assembleRelease bundleRelease` (lint has no baseline; 0 errors since T33), then
+  `ci/check.sh`, and uploads the test reports, the lint report and the unsigned AAB. `ci/check.sh` (also runs locally
+  in Git Bash after a release build) fails when the merged release manifest asks for anything not in
+  `ci/allowed-permissions.txt` (exactly the 3 after T30) or declares `<queries>` not in `ci/allowed-queries.txt`
+  (none), always on INTERNET; on `android.util.Log` or `println` in `app/src/main`; on Compose's `LocalUriHandler`;
+  and on more than one `@Ignore` (`MAX_IGNORED`, the ReleaseConfigTest placeholder until T16b). It prints the
+  `TODO: SK proofread` (10) and `EN proofread` (1) counts as warnings. `LanguageTest` now checks every `<plurals>`
+  has one/few/many/other in CS and SK and one/other in EN. Checked locally: the full CI command passes (161 tests),
+  and the checks fail as they should when INTERNET or another permission is added to the manifest, or `Log.d`,
+  `println` or `LocalUriHandler.current` to a source file. NOT done: a real run on GitHub, which happens with the v1.8
+  PR; `example.com` in `AboutUi.kt` is not a failure yet, because T16b is waiting for the founder's values.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

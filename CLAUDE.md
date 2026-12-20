@@ -18,6 +18,8 @@ Czech is the default language; Slovak and English are full second and third lang
 - Unit tests: `.\gradlew.bat testDebugUnitTest`
 - Debug build: `.\gradlew.bat assembleDebug`
 - Release build (R8 + resource shrinking are on, always check it still builds and runs): `.\gradlew.bat assembleRelease`
+- CI checks (permissions allow-list, no logging, no LocalUriHandler, at most one `@Ignore`), after a release build,
+  in Git Bash: `bash ci/check.sh`. GitHub Actions runs the same on every PR (`.github/workflows/android.yml`).
 - Merged manifest after a release build: `app\build\intermediates\merged_manifests\release\...\AndroidManifest.xml`
 
 ## Hard rules (do not break these)
