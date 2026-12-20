@@ -1,0 +1,2 @@
+# <queries> entries the release manifest may declare (T17): package names and intent actions, one per line.
+# None today: external apps are opened with plain intents and a "no app" fallback (ExternalIntents.kt).

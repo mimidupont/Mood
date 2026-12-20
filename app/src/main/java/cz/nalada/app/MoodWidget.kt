@@ -1,11 +1,13 @@
 package cz.nalada.app
 
+import java.time.ZonedDateTime
+import android.content.Intent
 import android.app.PendingIntent
+import android.app.AlarmManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.widget.RemoteViews
 import androidx.compose.ui.geometry.Size
@@ -23,10 +25,29 @@ import java.time.LocalDate
 
 /**
  * Home-screen widget: the companion (its growth stage and accessory) with today's face, its name and one line.
- * Privacy: it never shows a mood name, the note or the tags - only the face and "saved today" / "how do you feel?".
+ * Privacy: it never shows a mood name, the note or the tags. The face does show today's mood (a sad or angry face is
+ * readable from across the room), so Profil > Privacy has "Calm face on the widget" ([widgetFace], T34).
  * Tapping it opens the app.
  */
 class MoodWidgetProvider : AppWidgetProvider() {
+    // The first widget placed / the last one removed: the midnight refresh only runs while a widget exists (T35).
+    override fun onEnabled(context: Context) = WidgetMidnight.schedule(context.applicationContext)
+
+    override fun onDisabled(context: Context) = WidgetMidnight.cancel(context.applicationContext)
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != WidgetMidnight.ACTION) return super.onReceive(context, intent)
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                MoodWidget.update(context.applicationContext)
+            } finally {
+                WidgetMidnight.sync(context.applicationContext) // tomorrow's, if a widget is still there
+                pending.finish()
+            }
+        }
+    }
+
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
@@ -39,20 +60,73 @@ class MoodWidgetProvider : AppWidgetProvider() {
     }
 }
 
+/**
+ * The face the widget draws. Not saved yet: a sleepy face that waits for you (the status line says so anyway).
+ * Saved: today's face, or a calm one when the user asked for it, so the home screen never shows how the day went.
+ */
+internal fun widgetFace(today: OrbPoint?, calm: Boolean): OrbPoint = when {
+    today == null -> OrbPoint(Mood.TIRED.ax, Mood.TIRED.ay)
+    calm -> OrbPoint(Mood.CALM.ax, Mood.CALM.ay)
+    else -> today
+}
+
+/** Local minute just after midnight when the widget switches from "saved today" to "how do you feel?" (T35). */
+const val WIDGET_REFRESH_MINUTE = 1
+
+/** The next refresh: 00:01 tomorrow (or today, just after midnight, if it is not 00:01 yet). */
+internal fun nextWidgetRefresh(now: ZonedDateTime): ZonedDateTime = nextTrigger(now, 0, WIDGET_REFRESH_MINUTE)
+
+/**
+ * One inexact alarm just after local midnight that redraws the widget (T35, R10). Before this the widget kept saying
+ * "saved today" until Android's own refresh, at least 30 minutes and much later if the phone slept. Same machinery as
+ * the reminder (T30): inexact, no permission, set again after reboot, update and clock changes.
+ */
+object WidgetMidnight {
+    const val ACTION = "cz.nalada.app.action.WIDGET_MIDNIGHT"
+    private const val REQUEST_CODE = 7002
+
+    private fun pendingIntent(ctx: Context, flags: Int): PendingIntent? = PendingIntent.getBroadcast(
+        ctx, REQUEST_CODE, Intent(ctx, MoodWidgetProvider::class.java).setAction(ACTION), PendingIntent.FLAG_IMMUTABLE or flags,
+    )
+
+    fun sync(ctx: Context) = if (MoodWidget.placed(ctx)) schedule(ctx) else cancel(ctx)
+
+    fun schedule(ctx: Context) {
+        val am = ctx.getSystemService(AlarmManager::class.java) ?: return
+        val pi = pendingIntent(ctx, PendingIntent.FLAG_UPDATE_CURRENT) ?: return
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextWidgetRefresh(ZonedDateTime.now()).toInstant().toEpochMilli(), pi)
+    }
+
+    fun cancel(ctx: Context) {
+        val pi = pendingIntent(ctx, PendingIntent.FLAG_NO_CREATE) ?: return
+        ctx.getSystemService(AlarmManager::class.java)?.cancel(pi)
+        pi.cancel()
+    }
+}
+
 object MoodWidget {
     private const val BITMAP_PX = 320
 
-    /** Redraws every placed widget. Cheap no-op when none is placed. Safe to call from any coroutine. */
-    suspend fun update(ctx: Context) = withContext(Dispatchers.Default) {
+    fun placed(ctx: Context): Boolean =
+        AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx, MoodWidgetProvider::class.java)).isNotEmpty()
+
+    /**
+     * Redraws every placed widget. Cheap no-op when none is placed. Safe to call from any coroutine, and it never
+     * throws (T35, R9): a full disk or a launcher hiccup must not crash the app, least of all in the background.
+     */
+    suspend fun update(ctx: Context) {
+        withContext(Dispatchers.Default) { runCatching { draw(ctx) } }
+    }
+
+    private suspend fun draw(ctx: Context) {
         val manager = AppWidgetManager.getInstance(ctx)
         val ids = manager.getAppWidgetIds(ComponentName(ctx, MoodWidgetProvider::class.java))
-        if (ids.isEmpty()) return@withContext
+        if (ids.isEmpty()) return
         val dao = NaladaDb.get(ctx).moods()
         val today = dao.getDay(LocalDate.now().toString())
         val settings = CompanionPrefs.load(ctx)
         val look = MascotLook.of(dao.count(), settings.accessory)
-        // not saved yet: a sleepy face that waits for you
-        val point = today?.point() ?: OrbPoint(Mood.TIRED.ax, Mood.TIRED.ay)
+        val point = widgetFace(today?.point(), PrivacyPrefs.calmWidget(ctx))
         val loc = LanguagePrefs.localized(ctx)
 
         val views = RemoteViews(ctx.packageName, R.layout.widget_mood).apply {
@@ -60,12 +134,8 @@ object MoodWidget {
             setContentDescription(R.id.widget_mascot, settings.name)
             setTextViewText(R.id.widget_name, settings.name)
             setTextViewText(R.id.widget_status, loc.getString(if (today != null) R.string.widget_saved else R.string.widget_prompt))
-            val open = PendingIntent.getActivity(
-                ctx, 1,
-                Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
-            setOnClickPendingIntent(R.id.widget_root, open)
+            // resumes the app as it was (T32), instead of restarting it
+            setOnClickPendingIntent(R.id.widget_root, ctx.openAppPendingIntent(OPEN_APP_FROM_WIDGET))
         }
         manager.updateAppWidget(ids, views)
     }

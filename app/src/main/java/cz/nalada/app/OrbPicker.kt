@@ -1,5 +1,8 @@
 package cz.nalada.app
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import android.provider.Settings
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -51,17 +54,22 @@ fun OrbPicker(
     val moodLabels = Mood.entries.map { stringResource(it.label) }
     val shadeName = stringResource(Shade.of(point).label)
     val intensityName = stringResource(Intensity.of(point).label)
-    val state = "$shadeName, $intensityName. ${moodLabels[dominant.ordinal]} ${MoodBlend.top3(point).first().percent} %"
+    val percent = stringResource(R.string.percent_value, MoodBlend.top3(point).first().percent)
+    val state = "$shadeName, $intensityName. ${moodLabels[dominant.ordinal]} $percent"
     val actions = Mood.entries.mapIndexed { i, m ->
         CustomAccessibilityAction(moodLabels[i]) { latest(OrbPoint(m.ax, m.ay)); true }
     }
     val halo by animateColorAsState(dominant.color, tween(400), label = "halo")
+    // The halo breathes, unless the user turned off animations (CLAUDE.md rule 7; it was the one place that didn't ask).
+    val ctx = LocalContext.current
+    val motionOn = remember { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
     val breathing = rememberInfiniteTransition(label = "breathing")
-    val breathe by breathing.animateFloat(
+    val breatheAnim by breathing.animateFloat(
         initialValue = 1f, targetValue = 1.05f,
         animationSpec = infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "breathe",
     )
+    val breathe = if (motionOn) breatheAnim else 1f
 
     Canvas(
         modifier = modifier

@@ -59,12 +59,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 
 @Composable
 fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
-    val savedEntry by vm.today.collectAsStateWithLifecycle()
+    val todayState by vm.today.collectAsStateWithLifecycle()
     val dateKey by vm.todayDate.collectAsStateWithLifecycle() // a new day starts a fresh draft
+    // Only a loaded entry for the day on screen counts; while loading, Dnes behaves as before the first save.
+    val savedEntry = (todayState as? TodayState.Loaded)?.takeIf { it.date == dateKey }?.entry
     var x by rememberSaveable(dateKey) { mutableFloatStateOf(0.70f) }
     var y by rememberSaveable(dateKey) { mutableFloatStateOf(0.36f) }
     var note by rememberSaveable(dateKey) { mutableStateOf("") }
@@ -77,18 +78,22 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     val companion by vm.companion.collectAsStateWithLifecycle()
     val days by vm.dayCount.collectAsStateWithLifecycle()
 
-    var hadSaved by rememberSaveable(dateKey) { mutableStateOf(false) }
+    // The `updatedAt` of the entry this draft was last loaded from or synced to (null: none seen today). Saveable, so
+    // after a tab switch or process death the same entry coming back is recognised and the draft is kept (T31).
+    var synced by rememberSaveable(dateKey) { mutableStateOf<Long?>(null) }
 
-    // Restore today's saved entry once, unless the user has already started editing.
-    LaunchedEffect(savedEntry) {
-        val e = savedEntry
-        if (e != null && !touched) { x = e.x; y = e.y; note = e.note; triggerStr = e.triggers }
-        if (e != null) hadSaved = true
-        // Today was deleted (Kalendář or "Smazat všechna data"): start a fresh draft, so a later Save can't bring the
-        // deleted note or tags back.
-        if (e == null && hadSaved) {
-            x = 0.70f; y = 0.36f; note = ""; triggerStr = ""
-            touched = false; orbTouched = false; hadSaved = false
+    LaunchedEffect(todayState, dateKey) {
+        when (draftAction(synced, todayState, dateKey, vm::isOwnWrite)) {
+            DraftAction.KEEP -> Unit
+            DraftAction.SYNC -> synced = savedEntry?.updatedAt
+            DraftAction.LOAD -> savedEntry?.let { e ->
+                x = e.x; y = e.y; note = e.note; triggerStr = e.triggers
+                touched = false; orbTouched = false; synced = e.updatedAt
+            }
+            DraftAction.RESET -> {
+                x = 0.70f; y = 0.36f; note = ""; triggerStr = ""
+                touched = false; orbTouched = false; synced = null
+            }
         }
     }
 
@@ -100,7 +105,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     val detailCount = parseTriggers(triggerStr).size + if (note.isNotBlank()) 1 else 0
     val haptic = LocalHapticFeedback.current
     val today = dateKey.format(
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(Locale.getDefault()),
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(appLocale()),
     )
 
     // Dnes has two pages in one tab: the orb, and (once today is saved) "Chvilka pro tebe" one swipe to the left.
@@ -149,9 +154,12 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                     )
                 }
                 val companionLabel = stringResource(R.string.companion_open, companion.name)
+                val companionName = companion.name
                 Mascot(
                     point,
-                    Modifier.size(64.dp).clickable(onClickLabel = companionLabel, role = Role.Button) { showCompanion = true },
+                    // the drawing itself is silent, so the button needs its own label, or TalkBack says "unlabelled" (T22)
+                    Modifier.size(64.dp).clickable(onClickLabel = companionLabel, role = Role.Button) { showCompanion = true }
+                        .semantics { contentDescription = companionName },
                 )
             }
 
@@ -200,7 +208,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                     val forYou = stringResource(R.string.for_you_title)
                     // After a strong difficult shade is saved, the way to "Chvilka pro tebe" gets a soft tint for the
                     // rest of that day: an invitation, never a pop-up. Same size, so the orb does not move.
-                    val gentle = savedEntry?.let { isStrongDifficult(it.point()) } == true
+                    val gentle = isStrongDifficult(savedEntry.point())
                     TextButton(
                         onClick = { scope.launch { pager.animateScrollToPage(1) } },
                         modifier = Modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) { contentDescription = forYou },
@@ -254,7 +262,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 showDetails = false
                 // On a saved day the edits are stored right away; before the first save they wait in the draft for Save.
                 val saved = savedEntry
-                if (saved != null && detailsChanged(saved, note, triggerStr)) vm.updateTodayDetails(note, triggerStr)
+                if (saved != null && detailsChanged(saved, note, triggerStr)) vm.updateTodayDetails(LocalDate.parse(saved.date), note, triggerStr)
             },
         )
     }
@@ -278,7 +286,8 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 note = appendToNote(note, moment)
                 // Once today is saved, the moment is stored at once: the user believes it was added, and a draft is lost
                 // on a new day or when the app is closed. Before that it waits in the draft (shown in the details count).
-                if (hasSaved) vm.updateTodayDetails(note, triggerStr) else touched = true
+                val saved = savedEntry
+                if (saved != null) vm.updateTodayDetails(LocalDate.parse(saved.date), note, triggerStr) else touched = true
             },
         )
     }

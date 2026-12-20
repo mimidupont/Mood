@@ -55,6 +55,9 @@ fun BackupCard(vm: MoodViewModel) {
     val ctx = LocalContext.current
     val pending by vm.pendingImport.collectAsStateWithLifecycle()
     val notice by vm.backupNotice.collectAsStateWithLifecycle()
+    // suggested file names follow the in-app language (T21)
+    val backupPrefix = stringResource(R.string.backup_file_prefix)
+    val csvPrefix = stringResource(R.string.csv_file_prefix)
 
     val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) vm.exportBackup(uri)
@@ -73,9 +76,9 @@ fun BackupCard(vm: MoodViewModel) {
                 stringResource(R.string.backup_desc),
                 fontSize = 13.sp, lineHeight = 19.sp, color = Muted, modifier = Modifier.padding(top = 4.dp),
             )
-            LinkRow(stringResource(R.string.backup_save)) { saveBackup.launch(backupFileName(LocalDate.now())) }
+            LinkRow(stringResource(R.string.backup_save)) { saveBackup.launch(backupFileName(backupPrefix, LocalDate.now())) }
             LinkRow(stringResource(R.string.backup_restore)) { openBackup.launch(BACKUP_PICK_TYPES) }
-            LinkRow(stringResource(R.string.backup_csv)) { saveCsv.launch(csvFileName(LocalDate.now())) }
+            LinkRow(stringResource(R.string.backup_csv)) { saveCsv.launch(csvFileName(csvPrefix, LocalDate.now())) }
         }
     }
 
@@ -94,7 +97,7 @@ fun BackupCard(vm: MoodViewModel) {
     }
     if (confirmDeleteAll) {
         DeleteAllDialog(
-            onBackupFirst = { confirmDeleteAll = false; saveBackup.launch(backupFileName(LocalDate.now())) },
+            onBackupFirst = { confirmDeleteAll = false; saveBackup.launch(backupFileName(backupPrefix, LocalDate.now())) },
             onConfirm = { confirmDeleteAll = false; vm.deleteAllData() },
             onCancel = { confirmDeleteAll = false },
         )

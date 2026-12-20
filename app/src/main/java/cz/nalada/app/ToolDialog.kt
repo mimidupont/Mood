@@ -1,6 +1,7 @@
 package cz.nalada.app
 
 import android.provider.Settings
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -131,8 +132,9 @@ private fun RunningTool(tool: Tool, point: OrbPoint, modifier: Modifier, onFinis
     val ctx = LocalContext.current
     val motion = remember { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
     val haptic = LocalHapticFeedback.current
-    var elapsed by remember { mutableLongStateOf(0L) }
-    var shownStep by remember { mutableStateOf(0) }
+    // Saveable (T36, R17): rotation or process death mid-minute continues where it was instead of starting at 0:60.
+    var elapsed by rememberSaveable(tool) { mutableLongStateOf(0L) }
+    var shownStep by rememberSaveable(tool) { mutableIntStateOf(0) }
 
     // The screen stays on for the minute.
     val view = LocalView.current
@@ -142,7 +144,6 @@ private fun RunningTool(tool: Tool, point: OrbPoint, modifier: Modifier, onFinis
     }
     // Time only runs while the app is visible (frames stop in the background), so leaving pauses the minute.
     LaunchedEffect(tool) {
-        elapsed = 0L
         var last = withFrameMillis { it }
         while (true) {
             val now = withFrameMillis { it }
@@ -191,11 +192,13 @@ private fun DoneScreen(tool: Tool, modifier: Modifier, onAgain: () -> Unit, onCl
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp),
         )
         if (tool == Tool.SAVOR) {
-            OutlinedTextField(
-                value = text, onValueChange = { text = it.take(200) },
-                label = { Text(stringResource(R.string.tool_savor_note_label)) },
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-            )
+            NoKeyboardLearning {
+                OutlinedTextField(
+                    value = text, onValueChange = { text = it.take(200) },
+                    label = { Text(stringResource(R.string.tool_savor_note_label)) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                )
+            }
             Spacer(Modifier.height(12.dp))
             if (text.isNotBlank()) PrimaryButton(stringResource(R.string.tool_savor_add)) { onAddToNote(text.trim()) }
         }

@@ -13,8 +13,11 @@ class BackupTest {
     private fun e(date: String, x: Float = 0.42f, y: Float = 0.61f, savedAt: Long = 1000L, note: String = "", t: String = "") =
         MoodEntry(date, x, y, savedAt, note, t)
 
-    private fun ok(text: String) = parseBackup(text) as BackupParse.Ok
-    private fun failed(text: String) = (parseBackup(text) as BackupParse.Failed).error
+    // The test files are dated January 2027; "today" is pinned after them so the future-date rule (T21) doesn't apply.
+    private val today = LocalDate.of(2027, 2, 1)
+    private val nowMs = today.atStartOfDay(ZoneId.of("Europe/Prague")).toInstant().toEpochMilli()
+    private fun ok(text: String) = parseBackup(text, today, nowMs) as BackupParse.Ok
+    private fun failed(text: String) = (parseBackup(text, today, nowMs) as BackupParse.Failed).error
 
     private fun file(entries: String, format: Any = 1, app: String = "cz.nalada.app") =
         """{"app":"$app","format":$format,"exportedAt":"2027-01-10T20:15:00+01:00","companion":{"accessory":"NONE"},"entries":[$entries]}"""
@@ -46,8 +49,33 @@ class BackupTest {
     }
 
     @Test fun fileNames() {
-        assertEquals("nalada-zaloha-2027-01-10.json", backupFileName(LocalDate.of(2027, 1, 10)))
-        assertEquals("nalada-tabulka-2027-01-10.csv", csvFileName(LocalDate.of(2027, 1, 10)))
+        assertEquals("nalada-zaloha-2027-01-10.json", backupFileName("nalada-zaloha", LocalDate.of(2027, 1, 10)))
+        assertEquals("nalada-tabulka-2027-01-10.csv", csvFileName("nalada-tabulka", LocalDate.of(2027, 1, 10)))
+        assertEquals("nalada-backup-2027-01-10.json", backupFileName("nalada-backup", LocalDate.of(2027, 1, 10)))
+        assertEquals("nalada-table-2027-01-10.csv", csvFileName("nalada-table", LocalDate.of(2027, 1, 10)))
+    }
+
+    // ---- T21: future dates and times ----
+
+    @Test fun daysAfterTodayAreSkippedAndCounted() {
+        val r = parseBackup(
+            file("""{"date":"2027-01-31","x":0.5,"y":0.5,"savedAt":1},{"date":"2027-02-01","x":0.5,"y":0.5,"savedAt":1},{"date":"2027-02-02","x":0.5,"y":0.5,"savedAt":1}"""),
+            today, nowMs,
+        ) as BackupParse.Ok
+        assertEquals(listOf("2027-01-31", "2027-02-01"), r.backup.entries.map { it.date }) // today itself is fine
+        assertEquals(1, r.skipped)
+    }
+
+    @Test fun onlyFutureDaysMeansNothingToRestore() {
+        assertEquals(BackupError.NO_ENTRIES, failed(file("""{"date":"2030-01-01","x":0.5,"y":0.5,"savedAt":1}""")))
+    }
+
+    @Test fun aSavedAtInTheFutureIsCappedAtNowSoItCannotWinEveryMerge() {
+        val e = ok(file("""{"date":"2027-01-09","x":0.5,"y":0.5,"savedAt":99999999999999}""")).backup.entries.single()
+        assertEquals(nowMs, e.updatedAt)
+        // a later edit on the phone (after "now") still wins the next merge
+        val local = e("2027-01-09", savedAt = nowMs + 1)
+        assertEquals(0, planMerge(mapOf(local.date to local), listOf(e)).replaced)
     }
 
     // ---- refusing files ----
@@ -196,6 +224,19 @@ class BackupTest {
         assertEquals(3, rows.size)
         assertEquals("2027-01-01;MIXED;MILD;", rows[1].substringBeforeLast(";").substringBeforeLast(";").substringBeforeLast(";") + ";")
         assertTrue(rows[2], rows[2].startsWith("2027-01-02;CALM;MODERATE;CALM;\"sleep, work\";"))
+    }
+
+    @Test fun csvCellsThatLookLikeFormulasStayText() {
+        // Excel/LibreOffice would run "=…", "+…", "-…" and "@…" as formulas (CSV injection)
+        assertEquals("'=SUM(A1:A9)", csvField("=SUM(A1:A9)"))
+        assertEquals("'+420 777", csvField("+420 777"))
+        assertEquals("'-1 den", csvField("-1 den"))
+        assertEquals("'@kamarad", csvField("@kamarad"))
+        assertEquals("\"'=HYPERLINK(\"\"x\"\";1)\"", csvField("=HYPERLINK(\"x\";1)")) // guarded, then quoted
+        assertEquals("káva = radost", csvField("káva = radost")) // only the first character matters
+        assertEquals("", csvField(""))
+        val csv = encodeCsv(listOf(e("2027-01-01", 0.5f, 0.5f, note = "=1+1")), labels)
+        assertTrue(csv, csv.endsWith(";'=1+1\r\n"))
     }
 
     @Test fun csvQuotesFieldsWithSeparatorsQuotesAndNewlines() {

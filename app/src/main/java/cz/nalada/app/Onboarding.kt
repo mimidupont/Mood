@@ -238,7 +238,8 @@ private fun CompanionPage(name: String, onNameChange: (String) -> Unit) {
     ) {
         Mascot(
             Mood.JOY,
-            Modifier.size(120.dp).clickable(onClickLabel = tapLabel, role = Role.Button) { preview = (preview + 1) % Growth.entries.size },
+            Modifier.size(120.dp).clickable(onClickLabel = tapLabel, role = Role.Button) { preview = (preview + 1) % Growth.entries.size }
+                .semantics { contentDescription = shown }, // named, not "unlabelled" (T22)
             look,
         )
         Text(
@@ -248,14 +249,16 @@ private fun CompanionPage(name: String, onNameChange: (String) -> Unit) {
         )
         Spacer(Modifier.height(12.dp))
         PageTitle(stringResource(R.string.ob_companion_title, shown))
-        OutlinedTextField(
-            value = name,
-            onValueChange = onNameChange,
-            label = { Text(stringResource(R.string.ob_companion_name)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        )
+        NoKeyboardLearning {
+            OutlinedTextField(
+                value = name,
+                onValueChange = onNameChange,
+                label = { Text(stringResource(R.string.ob_companion_name)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            )
+        }
         Spacer(Modifier.height(16.dp))
         SoftCard {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -304,7 +307,10 @@ private fun PrivacyPage() {
 
 @Composable
 private fun ReminderPage(hour: Int, minute: Int, onTimeChange: (Int, Int) -> Unit) {
-    val ctx = LocalContext.current
+    var picking by rememberSaveable { mutableStateOf(false) }
+    if (picking) {
+        ReminderTimeDialog(hour, minute, onDismiss = { picking = false }) { h, m -> picking = false; onTimeChange(h, m) }
+    }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
@@ -316,8 +322,8 @@ private fun ReminderPage(hour: Int, minute: Int, onTimeChange: (Int, Int) -> Uni
         Spacer(Modifier.height(20.dp))
         SoftCard {
             TextButton(
-                onClick = { showReminderTimePicker(ctx, hour, minute, onTimeChange) },
-                // TalkBack reads "Čas: 20:00, button"; the system picker it opens is accessible on its own
+                onClick = { picking = true },
+                // TalkBack reads "Čas: 20:00, button"; the Material time picker it opens is accessible on its own
                 modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 Text(

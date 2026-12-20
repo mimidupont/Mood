@@ -1,5 +1,6 @@
 package cz.nalada.app
 
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,17 +40,25 @@ import androidx.compose.ui.window.DialogProperties
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 
 /** The orb's starting point for a day without an entry: the same spot as a new day on Dnes. */
-private const val NEW_DAY_X = 0.70f
-private const val NEW_DAY_Y = 0.36f
+internal const val NEW_DAY_X = 0.70f
+internal const val NEW_DAY_Y = 0.36f
 
 /**
  * Fill in ([existing] == null) or edit a past day from Kalendář: the same orb, readout, tags and note as Dnes, saved
  * with [onSave]. Closing without saving keeps the day as it was. For a new day, Save waits for the orb to be touched,
  * like on Dnes, so an untouched draft never records a mood nobody chose.
  */
+/**
+ * Whether closing the editor now would lose something (T23). A new day counts as changed once the orb was moved or
+ * a note or trigger was added; a saved day once anything differs from what is stored. Triggers compare as sets, so
+ * ticking one on and off again is not a change.
+ */
+internal fun dayEditChanged(existing: MoodEntry?, x: Float, y: Float, note: String, triggers: String, orbTouched: Boolean): Boolean =
+    if (existing == null) orbTouched || note.isNotBlank() || parseTriggers(triggers).isNotEmpty()
+    else x != existing.x || y != existing.y || note != existing.note || parseTriggers(triggers) != existing.triggerSet()
+
 @Composable
 fun DayEditorDialog(
     date: LocalDate,
@@ -66,10 +75,20 @@ fun DayEditorDialog(
     var showDetails by rememberSaveable(key) { mutableStateOf(false) }
     val point = OrbPoint(x, y)
     val haptic = LocalHapticFeedback.current
-    val label = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(Locale.getDefault()))
+    val label = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(appLocale()))
     val detailCount = parseTriggers(triggerStr).size + if (note.isNotBlank()) 1 else 0
+    // Back, predictive back and "Zavřít" all come here: with changes, ask before a filled-in day is thrown away (T23).
+    var confirmDiscard by rememberSaveable(key) { mutableStateOf(false) }
+    val requestClose = {
+        if (dayEditChanged(existing, x, y, note, triggerStr, orbTouched)) confirmDiscard = true else onDismiss()
+    }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    // decorFitsSystemWindows = false: the gradient reaches under the system bars and safeDrawingPadding does the
+    // spacing, also on Android 15+ where the platform no longer pads a full-screen dialog's window (T36, L11).
+    Dialog(
+        onDismissRequest = requestClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
         Column(Modifier.fillMaxSize().background(AppGradient).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -80,7 +99,7 @@ fun DayEditorDialog(
                         modifier = Modifier.padding(top = 2.dp).semantics { heading() },
                     )
                 }
-                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                TextButton(onClick = requestClose, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.close), color = Muted)
                 }
             }
@@ -128,6 +147,26 @@ fun DayEditorDialog(
                 ),
             ) { Text(stringResource(R.string.day_save), fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
         }
+    }
+
+    if (confirmDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmDiscard = false },
+            title = { Text(stringResource(R.string.discard_title), fontWeight = FontWeight.Bold, color = Ink) },
+            text = { Text(stringResource(R.string.discard_body, label), fontSize = 15.sp, lineHeight = 22.sp, color = Ink) },
+            confirmButton = {
+                TextButton(
+                    onClick = { confirmDiscard = false; onDismiss() },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.discard_confirm), color = DANGER, fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = {
+                // the safe choice is the default-looking one: keep editing
+                TextButton(onClick = { confirmDiscard = false }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.discard_keep), color = Indigo, fontWeight = FontWeight.SemiBold)
+                }
+            },
+        )
     }
 
     if (showDetails) {

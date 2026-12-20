@@ -102,15 +102,17 @@ fun CompanionSheet(
                 modifier = Modifier.background(Color(0xFFF4F2FE), RoundedCornerShape(14.dp)).padding(12.dp),
             )
 
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it.take(CompanionPrefs.NAME_MAX) },
-                label = { Text(stringResource(R.string.companion_name_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { commit() }),
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            )
+            NoKeyboardLearning {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(CompanionPrefs.NAME_MAX) },
+                    label = { Text(stringResource(R.string.companion_name_label)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { commit() }),
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                )
+            }
 
             Text(
                 stringResource(R.string.companion_accessories), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink,

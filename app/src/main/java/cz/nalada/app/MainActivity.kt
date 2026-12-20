@@ -1,5 +1,10 @@
 package cz.nalada.app
 
+import androidx.core.content.ContextCompat
+import android.content.IntentFilter
+import android.content.Intent
+import android.content.BroadcastReceiver
+import androidx.activity.compose.BackHandler
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -24,6 +29,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -47,6 +54,33 @@ class MainActivity : ComponentActivity() {
         super.attachBaseContext(LanguagePrefs.localized(newBase))
     }
 
+    /**
+     * While the app is on screen, a clock or time-zone change (travel) or the date rolling over reaches Dnes and the
+     * widget at once, instead of at the next onResume (T35, R16). Registered only while started; not exported, so
+     * only the system can send it.
+     */
+    private val timeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            vm.refreshToday()
+            lifecycleScope.launch { MoodWidget.update(applicationContext) }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_DATE_CHANGED)
+        }
+        ContextCompat.registerReceiver(this, timeReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    override fun onStop() {
+        unregisterReceiver(timeReceiver)
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         vm.refreshToday()
@@ -58,6 +92,8 @@ class MainActivity : ComponentActivity() {
     private fun changeLanguage(lang: String) {
         val changed = lang != Locale.getDefault().language
         LanguagePrefs.save(this, lang)
+        // The system draws the reminder channel's name in its settings; rename it now, not at the next reminder (T33).
+        if (changed) Notifier.renameChannel(applicationContext)
         if (changed) recreate()
     }
 
@@ -75,6 +111,11 @@ class MainActivity : ComponentActivity() {
         setSystemBars(dark = false)
         PrivacyPrefs.apply(window, PrivacyPrefs.secure(this))
         ReminderScheduler.sync(applicationContext)
+        WidgetMidnight.sync(applicationContext) // widgets placed before T35 never got onEnabled
+        // A shared month card is only needed while the share sheet reads it; remove leftovers older than an hour (T19).
+        lifecycleScope.launch(Dispatchers.IO) {
+            deleteShareFiles(shareCacheDir(applicationContext), System.currentTimeMillis(), SHARE_MAX_AGE_MS)
+        }
         setContent {
             MaterialTheme {
                 var setupDone by remember { mutableStateOf(LanguagePrefs.stored(this@MainActivity) != null) }
@@ -87,8 +128,9 @@ class MainActivity : ComponentActivity() {
                     return@MaterialTheme
                 }
                 if (!onboarded) {
-                    OnboardingScreen(vm.companion.value.name) { name ->
-                        if (name.isNotBlank() && name.trim() != vm.companion.value.name) vm.setCompanionName(name)
+                    val companion by vm.companion.collectAsStateWithLifecycle()
+                    OnboardingScreen(companion.name) { name ->
+                        if (name.isNotBlank() && name.trim() != companion.name) vm.setCompanionName(name)
                         OnboardingPrefs.setDone(this@MainActivity, true)
                         onboarded = true
                     }
@@ -96,6 +138,10 @@ class MainActivity : ComponentActivity() {
                 }
 
                 var tab by rememberSaveable { mutableIntStateOf(0) }
+                // Back from Kalendář, Vzorce, Obloha or Profil goes to Dnes first; back on Dnes leaves the app (T23).
+                // BackHandler registers an OnBackPressedCallback, so the system's predictive back still works.
+                BackHandler(enabled = tab != 0) { tab = 0 }
+                val tabStates = rememberSaveableStateHolder()
                 // Five tabs, each with its own icon (drawn in res/drawable, no icon library). The last one, Profil,
                 // holds language, reminder, privacy, backup, deleting data, help and "about": it is about you and your
                 // data on this phone, not an account (there is none).
@@ -139,6 +185,9 @@ class MainActivity : ComponentActivity() {
                     },
                 ) { pad ->
                     val m = Modifier.padding(pad)
+                    // Each tab keeps its saved state while another tab is open (T31): without this, an unsaved orb,
+                    // tags or note on Dnes were lost after a quick look at Kalendář.
+                    tabStates.SaveableStateProvider(tab) {
                     when (tab) {
                         0 -> HomeScreen(vm, m)
                         1 -> CalendarScreen(vm, m)
@@ -147,7 +196,7 @@ class MainActivity : ComponentActivity() {
                         SKY_TAB -> SkyScreen(vm, Modifier.padding(bottom = pad.calculateBottomPadding()))
                         else -> SettingsScreen(
                             vm = vm,
-                            current = Locale.getDefault().language,
+                            current = LanguagePrefs.effective(this@MainActivity),
                             onLanguage = ::changeLanguage,
                             onShowIntro = {
                                 OnboardingPrefs.setDone(this@MainActivity, false)
@@ -155,6 +204,7 @@ class MainActivity : ComponentActivity() {
                             },
                             modifier = m,
                         )
+                    }
                     }
                 }
                 }

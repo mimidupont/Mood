@@ -50,9 +50,14 @@ sealed interface BackupParse {
     data class Failed(val error: BackupError) : BackupParse
 }
 
-fun backupFileName(date: LocalDate) = "nalada-zaloha-$date.json"
+/**
+ * Suggested file names; the user can change them in the file picker. [prefix] comes from strings.xml
+ * (`backup_file_prefix`, `csv_file_prefix`), so an English user gets "nalada-backup-…" (T21). Import never looks at the
+ * name, so older files with other names still restore.
+ */
+fun backupFileName(prefix: String, date: LocalDate) = "$prefix-$date.json"
 
-fun csvFileName(date: LocalDate) = "nalada-tabulka-$date.csv"
+fun csvFileName(prefix: String, date: LocalDate) = "$prefix-$date.csv"
 
 /** Float -> JSON number without float noise (0.42f is written as 0.42, not 0.41999998). */
 private fun Float.json(): Double = toString().toDouble()
@@ -87,7 +92,15 @@ fun encodeBackup(entries: List<MoodEntry>, companion: BackupCompanion, exportedA
 private fun JSONObject.str(key: String): String? = opt(key) as? String
 private fun JSONObject.num(key: String): Number? = opt(key) as? Number
 
-fun parseBackup(text: String): BackupParse {
+/**
+ * Reads a backup. Days after [today] are left out and counted as skipped, and `savedAt` is capped at [nowMillis]:
+ * a time in the future would otherwise win every later merge against the user's real edits (T21).
+ */
+fun parseBackup(
+    text: String,
+    today: LocalDate = LocalDate.now(),
+    nowMillis: Long = System.currentTimeMillis(),
+): BackupParse {
     val root = try {
         JSONTokener(text.removePrefix("\uFEFF")).nextValue() as? JSONObject
     } catch (e: JSONException) {
@@ -103,8 +116,8 @@ fun parseBackup(text: String): BackupParse {
     var skipped = 0
     val byDate = LinkedHashMap<String, MoodEntry>()
     for (i in 0 until arr.length()) {
-        val e = (arr.opt(i) as? JSONObject)?.let(::parseEntry)
-        if (e == null) { skipped++; continue }
+        val e = (arr.opt(i) as? JSONObject)?.let { parseEntry(it, nowMillis) }
+        if (e == null || LocalDate.parse(e.date).isAfter(today)) { skipped++; continue }
         val other = byDate[e.date]
         // a hand-edited file may list a day twice: keep the newer one, as the merge does
         if (other == null || e.updatedAt > other.updatedAt) byDate[e.date] = e
@@ -120,14 +133,14 @@ fun parseBackup(text: String): BackupParse {
 }
 
 /** One day from the file, or null if it is malformed. Coordinates are clamped to the orb; tags are normalised. */
-private fun parseEntry(o: JSONObject): MoodEntry? {
+private fun parseEntry(o: JSONObject, nowMillis: Long): MoodEntry? {
     val date = o.str("date")?.let {
         try { LocalDate.parse(it) } catch (e: DateTimeParseException) { null }
     } ?: return null
     val x = o.num("x")?.toFloat()?.takeIf { it.isFinite() } ?: return null
     val y = o.num("y")?.toFloat()?.takeIf { it.isFinite() } ?: return null
     val p = OrbPoint(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f)).clampedToCircle()
-    val savedAt = o.num("savedAt")?.toLong()?.coerceAtLeast(0L) ?: 0L
+    val savedAt = (o.num("savedAt")?.toLong() ?: 0L).coerceIn(0L, nowMillis)
     val note = o.str("note").orEmpty().trim().take(NOTE_MAX)
     val triggers = serializeTriggers(parseTriggers(o.str("triggers").orEmpty()))
     return MoodEntry(date.toString(), p.x, p.y, savedAt, note, triggers)
@@ -181,8 +194,14 @@ class CsvLabels(
 /** Semicolons: Czech and Slovak Excel use them as the list separator (the comma is the decimal mark there). */
 private const val CSV_SEP = ";"
 
-private fun csvField(s: String): String =
-    if (s.any { it == ';' || it == '"' || it == '\n' || it == '\r' || it == ',' }) "\"" + s.replace("\"", "\"\"") + "\"" else s
+/** A cell starting with one of these is read as a formula by Excel and LibreOffice (CSV injection). */
+private val FORMULA_START = charArrayOf('=', '+', '-', '@')
+
+/** Quotes when needed; a cell that would start a formula gets a leading ' so it shows as plain text (T21). */
+internal fun csvField(raw: String): String {
+    val s = if (raw.isNotEmpty() && raw[0] in FORMULA_START) "'$raw" else raw
+    return if (s.any { it == ';' || it == '"' || it == '\n' || it == '\r' || it == ',' }) "\"" + s.replace("\"", "\"\"") + "\"" else s
+}
 
 /**
  * A readable, export-only table: date, shade, intensity, top mood, tags, note. UTF-8 with a BOM so Excel shows

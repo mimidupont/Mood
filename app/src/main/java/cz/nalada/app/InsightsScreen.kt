@@ -47,14 +47,13 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
-import java.util.Locale
 
 private val Track = Color(0xFFEEEAF8)
 private val Hairline = Color(0xFFE3E1F0)
 
 @Composable
 fun InsightsScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
-    val locale = Locale.getDefault()
+    val locale = appLocale()
     val today by vm.todayDate.collectAsStateWithLifecycle()
     val entries by remember(today) { vm.range(today.minusDays(29), today) }
         .collectAsStateWithLifecycle(initialValue = emptyList())
@@ -162,11 +161,12 @@ private fun DayBar(label: String, fullName: String, entry: MoodEntry?) {
 @Composable
 internal fun HelpDialog(onDismiss: () -> Unit) {
     val ctx = LocalContext.current
+    val noAppText = stringResource(R.string.no_app_to_open) // read in composition, so it follows the language
     // The line whose call could not start (no dialer: Wi-Fi tablet, Chromebook, some work profiles): name to number.
     var noDialer by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
     val call = { name: String, number: String -> if (!ctx.openDial(number)) noDialer = name to number }
     val chat = { url: String ->
-        if (!ctx.openWeb(url)) Toast.makeText(ctx, ctx.getString(R.string.no_app_to_open), Toast.LENGTH_SHORT).show()
+        if (!ctx.openWeb(url)) Toast.makeText(ctx, noAppText, Toast.LENGTH_SHORT).show()
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -198,6 +198,7 @@ internal fun HelpDialog(onDismiss: () -> Unit) {
 @Composable
 private fun NoDialerDialog(name: String, number: String, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
+    val copiedText = stringResource(R.string.number_copied)
     val shown = numberToShow(number)
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -215,8 +216,8 @@ private fun NoDialerDialog(name: String, number: String, onDismiss: () -> Unit) 
         confirmButton = {
             TextButton(
                 onClick = {
-                    if (ctx.copyToClipboard(name, dialString(number))) {
-                        Toast.makeText(ctx, ctx.getString(R.string.number_copied), Toast.LENGTH_SHORT).show()
+                    if (ctx.copyToClipboard(dialString(number))) {
+                        Toast.makeText(ctx, copiedText, Toast.LENGTH_SHORT).show()
                     }
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
@@ -238,13 +239,23 @@ private fun CallRow(name: String, number: String, description: Int?, onChat: (()
                 fontSize = 12.sp, color = Muted,
             )
         }
+        // TalkBack used to hear five buttons all called "Zavolat"; each now says whom it reaches (T22).
+        val who = if (name == number) number else "$name, $number"
+        val callLabel = stringResource(R.string.help_call_cd, who)
+        val chatLabel = stringResource(R.string.help_chat_cd, name)
         if (onChat != null) {
             // a verified web chat of the same service, opened in the browser (the app itself has no internet)
-            TextButton(onClick = onChat, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(
+                onClick = onChat,
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = chatLabel },
+            ) {
                 Text(stringResource(R.string.help_chat), color = Indigo, fontWeight = FontWeight.SemiBold)
             }
         }
-        TextButton(onClick = onCall, modifier = Modifier.heightIn(min = 48.dp)) {
+        TextButton(
+            onClick = onCall,
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = callLabel },
+        ) {
             Text(stringResource(R.string.call), color = Indigo, fontWeight = FontWeight.SemiBold)
         }
     }

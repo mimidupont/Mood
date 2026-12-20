@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import androidx.lifecycle.AndroidViewModel
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -40,6 +42,9 @@ sealed interface BackupNotice {
     data object DataDeleted : BackupNotice
 }
 
+/** How many of Dnes's own write timestamps [MoodViewModel.isOwnWrite] remembers. */
+private const val OWN_WRITES_KEPT = 16
+
 class MoodViewModel(app: Application) : AndroidViewModel(app) {
     private val db = NaladaDb.get(app)
     private val dao = db.moods()
@@ -49,10 +54,28 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
     /** The current date. Updates itself at midnight and whenever the app returns to the foreground. */
     val todayDate: StateFlow<LocalDate> = _todayDate.asStateFlow()
 
+    /** Today's entry, or [TodayState.Loading] until the database has answered (T31: loading is not "no entry"). */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val today: StateFlow<MoodEntry?> = _todayDate
-        .flatMapLatest { dao.observeDay(it.toString()) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val today: StateFlow<TodayState> = _todayDate
+        .flatMapLatest { d -> dao.observeDay(d.toString()).map { TodayState.Loaded(d, it) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState.Loading)
+
+    /**
+     * `updatedAt` values written by Dnes itself, so it can tell its own save coming back from a change made elsewhere
+     * (an import, a delete). Only the last few are needed; they live as long as the ViewModel, which is enough because
+     * a write that comes back after process death has already been seen.
+     */
+    private val ownWrites = ArrayDeque<Long>()
+
+    private fun newOwnWrite(): Long = synchronized(ownWrites) {
+        // strictly increasing, so two quick writes never share a timestamp
+        val at = maxOf(System.currentTimeMillis(), (ownWrites.lastOrNull() ?: 0L) + 1)
+        ownWrites.addLast(at)
+        while (ownWrites.size > OWN_WRITES_KEPT) ownWrites.removeFirst()
+        at
+    }
+
+    fun isOwnWrite(updatedAt: Long): Boolean = synchronized(ownWrites) { updatedAt in ownWrites }
 
     init {
         viewModelScope.launch {
@@ -72,10 +95,12 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun saveToday(p: OrbPoint, note: String, triggers: String) {
+        val at = newOwnWrite()
         viewModelScope.launch {
             // The date is read when the user saves, never cached, so a save after midnight can't touch yesterday.
             val date = LocalDate.now().toString()
-            dao.upsert(MoodEntry(date, p.x, p.y, System.currentTimeMillis(), note.trim(), triggers))
+            dao.upsert(MoodEntry(date, p.x, p.y, at, note.trim(), triggers))
+            Notifier.clear(getApplication()) // today is answered; the evening reminder has nothing left to ask (T32)
             MoodWidget.update(getApplication())
         }
     }
@@ -88,17 +113,20 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             if (date.isAfter(LocalDate.now())) return@launch
             dao.upsert(MoodEntry(date.toString(), p.x, p.y, System.currentTimeMillis(), note.trim(), triggers))
+            if (date == LocalDate.now()) Notifier.clear(getApplication())
             MoodWidget.update(getApplication())
         }
     }
 
     /**
-     * Stores today's note and tags right away, without touching the saved orb. Does nothing if today is not saved
-     * yet (the details then wait in the draft for Save). Like [saveToday], the date is read at the moment of the call.
+     * Stores the note and tags of the saved day [date] right away, without touching the saved orb. Does nothing if that
+     * day is not saved (the details then wait in the draft for Save). [date] is the day the user was editing, so a
+     * sheet closed just after midnight still updates the day it was opened for (T31).
      */
-    fun updateTodayDetails(note: String, triggers: String) {
+    fun updateTodayDetails(date: LocalDate, note: String, triggers: String) {
+        val at = newOwnWrite()
         viewModelScope.launch {
-            dao.updateDetails(LocalDate.now().toString(), note.trim(), triggers)
+            dao.updateDetails(date.toString(), note.trim(), triggers, at)
         }
     }
 
@@ -113,12 +141,16 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearBackupNotice() { _backupNotice.value = null }
 
+    /**
+     * Writes [text] to the file the user picked. Mode "wt" truncates: with plain "w" some providers keep the old bytes
+     * after the end when a longer file is overwritten, leaving junk rows in a CSV (T21). A provider that does not know
+     * "wt" throws IllegalArgumentException (or FileNotFoundException); then "w" is used.
+     */
     private suspend fun writeTo(uri: Uri, text: String): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            getApplication<Application>().contentResolver.openOutputStream(uri, "w")?.use {
-                it.write(text.toByteArray(Charsets.UTF_8))
-            } != null
-        }.getOrDefault(false)
+        val resolver = getApplication<Application>().contentResolver
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        fun write(mode: String): Boolean = resolver.openOutputStream(uri, mode)?.use { it.write(bytes) } != null
+        runCatching { write("wt") }.recoverCatching { write("w") }.getOrDefault(false)
     }
 
     /** Reads at most [BACKUP_MAX_BYTES]; null if the file can't be read or is larger. */
@@ -140,7 +172,10 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
 
     fun exportBackup(uri: Uri) {
         viewModelScope.launch {
-            val text = encodeBackup(dao.getAll(), CompanionPrefs.stored(getApplication()), ZonedDateTime.now())
+            val entries = dao.getAll()
+            val companion = CompanionPrefs.stored(getApplication())
+            // off the main thread: years of notes make a big string (T21)
+            val text = withContext(Dispatchers.Default) { encodeBackup(entries, companion, ZonedDateTime.now()) }
             _backupNotice.value = if (writeTo(uri, text)) BackupNotice.BackupSaved else BackupNotice.SaveFailed
         }
     }
@@ -176,18 +211,22 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
         val preview = _pendingImport.value ?: return
         _pendingImport.value = null
         viewModelScope.launch {
-            val written = db.withTransaction {
-                val plan = planMerge(dao.getAll().associateBy { it.date }, preview.backup.entries)
-                dao.upsertAll(plan.toWrite)
-                plan.toWrite.size
+            // T19: runs to the end even if the screen is closed halfway, so the user's "Obnovit" is never half done
+            // (the entries are one transaction either way; this also covers the companion and the notice).
+            withContext(NonCancellable) {
+                val written = db.withTransaction {
+                    val plan = planMerge(dao.getAll().associateBy { it.date }, preview.backup.entries)
+                    dao.upsertAll(plan.toWrite)
+                    plan.toWrite.size
+                }
+                val ctx = getApplication<Application>()
+                val c = companionToApply(CompanionPrefs.stored(ctx), preview.backup.companion)
+                c.name?.let { CompanionPrefs.setName(ctx, it) }
+                c.accessory?.let { CompanionPrefs.setAccessory(ctx, Accessory.parse(it)) }
+                reloadCompanion()
+                MoodWidget.update(ctx)
+                _backupNotice.value = BackupNotice.Imported(written)
             }
-            val ctx = getApplication<Application>()
-            val c = companionToApply(CompanionPrefs.stored(ctx), preview.backup.companion)
-            c.name?.let { CompanionPrefs.setName(ctx, it) }
-            c.accessory?.let { CompanionPrefs.setAccessory(ctx, Accessory.parse(it)) }
-            reloadCompanion()
-            MoodWidget.update(ctx)
-            _backupNotice.value = BackupNotice.Imported(written)
         }
     }
 
@@ -203,19 +242,29 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * "Smazat všechna data": every entry, the companion's name and accessory, and the reminder (settings and the
-     * scheduled job). Language, onboarding and the privacy switch stay (see [DELETE_ALL_PREF_KEYS]).
+     * scheduled alarm). Language, onboarding and the privacy switch stay (see [DELETE_ALL_PREF_KEYS]).
      */
     fun deleteAllData() {
+        val ctx = getApplication<Application>()
         viewModelScope.launch {
-            val ctx = getApplication<Application>()
-            dao.deleteAll()
-            clearUserPrefs(ctx)
-            ReminderScheduler.cancel(ctx)
-            reloadCompanion()
-            MoodWidget.update(ctx)
+            runDeleteAll(object : DeleteAllSteps {
+                override suspend fun cancelReminder() { ReminderScheduler.cancel(ctx); Notifier.clear(ctx) }
+                override suspend fun clearPrefs() = clearUserPrefs(ctx)
+                override suspend fun clearShareCache() {
+                    withContext(Dispatchers.IO) { deleteShareFiles(shareCacheDir(ctx), System.currentTimeMillis(), 0) }
+                }
+                override suspend fun deleteEntries() = dao.deleteAll()
+                override suspend fun reloadCompanion() = this@MoodViewModel.reloadCompanion()
+                override suspend fun updateWidget() = MoodWidget.update(ctx)
+            })
+            _dataResets.value += 1
             _backupNotice.value = BackupNotice.DataDeleted
         }
     }
+
+    private val _dataResets = MutableStateFlow(0)
+    /** Goes up by one after every "Smazat všechna data", so cards that read settings directly read them again (T19). */
+    val dataResets: StateFlow<Int> = _dataResets.asStateFlow()
 
     // ---- The companion: grows with every saved day, wears an unlocked accessory ----
 

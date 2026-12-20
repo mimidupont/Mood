@@ -92,7 +92,6 @@ dependencies {
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
-    implementation("androidx.work:work-runtime-ktx:2.12.0")
     testImplementation("junit:junit:4.13.2")
     // Test-only: android.jar's org.json is a stub in JVM unit tests; Backup.kt uses the platform one at runtime.
     testImplementation("org.json:json:20250517")

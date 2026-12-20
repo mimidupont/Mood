@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- updatePeriodMillis: the shortest Android allows; it refreshes "saved today" after midnight. The app also
-     updates the widget whenever a day is saved or the companion changes. -->
+<!-- updatePeriodMillis: the shortest Android allows, as a fallback. Just after midnight an inexact alarm redraws the
+     widget (WidgetMidnight, T35); the app also updates it whenever a day is saved, the companion changes or the clock,
+     time zone or date changes. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_description"
     android:initialLayout="@layout/widget_mood"

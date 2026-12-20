@@ -77,6 +77,9 @@
     <string name="privacy_title">Soukromí</string>
     <string name="secure_label">Skrýt obsah na snímcích obrazovky</string>
     <string name="secure_desc">Chrání obrazovky aplikace při pořizování snímků a v přehledu posledních aplikací.</string>
+    <!-- Privacy card switch (T34, R6). -->
+    <string name="calm_widget_label">Klidná tvář na widgetu</string>
+    <string name="calm_widget_desc">Widget na ploše ukáže vždy klidnou tvář, ne tu dnešní.</string>
     <string name="skip">Přeskočit</string>
     <string name="next">Další</string>
     <string name="start">Začít</string>
@@ -133,6 +136,8 @@
     <string name="intensity_mild">mírná intenzita</string>
     <string name="intensity_moderate">střední intenzita</string>
     <string name="intensity_strong">silná intenzita</string>
+    <!-- A mood share on the pills and for TalkBack (T33). Czech and Slovak put a space before %, English does not. -->
+    <string name="percent_value">%1$d %%</string>
     <!-- Companion -->
     <string name="companion_default_name">Klíček</string>
     <string name="companion_open">Otevřít: %s</string>
@@ -251,6 +256,9 @@
     <string name="csv_top_mood">Nejsilnější nálada</string>
     <string name="csv_tags">Štítky</string>
     <string name="csv_note">Poznámka</string>
+    <!-- File names suggested in the file picker (T21). Lowercase, no spaces or diacritics. -->
+    <string name="backup_file_prefix">nalada-zaloha</string>
+    <string name="csv_file_prefix">nalada-tabulka</string>
     <plurals name="backup_found">
         <item quantity="one">Načten %d den.</item>
         <item quantity="few">Načteny %d dny.</item>
@@ -295,6 +303,13 @@
     <string name="day_edit_title">Upravit den</string>
     <string name="day_save">Uložit den</string>
     <string name="day_fill_cell">%1$d., bez záznamu</string>
+    <!-- TalkBack action on a saved calendar day (T22). -->
+    <string name="day_show">Zobrazit den</string>
+    <!-- Day editor closed with unsaved changes (T23). %1$s is the full date. -->
+    <string name="discard_title">Zahodit změny?</string>
+    <string name="discard_body">Úpravy dne %1$s se neuloží.</string>
+    <string name="discard_confirm">Zahodit</string>
+    <string name="discard_keep">Pokračovat</string>
     <plurals name="day_edit_window">
         <item quantity="one">Doplnit nebo upravit jde jen poslední den.</item>
         <item quantity="few">Doplnit nebo upravit jdou jen poslední %d dny.</item>
@@ -304,6 +319,9 @@
     <!-- Linky pomoci (T13) -->
     <string name="help_verified">Ověřeno: %1$s</string>
     <string name="help_chat">Chat</string>
+    <!-- TalkBack labels for the help dialog buttons (T22): the line name and number, or just "112". -->
+    <string name="help_call_cd">Zavolat: %1$s</string>
+    <string name="help_chat_cd">Chat: %1$s</string>
     <!-- Bez vytáčení (T15) -->
     <string name="help_no_dialer">Z tohoto zařízení volat nejde. Zavolej na toto číslo z jiného telefonu:</string>
     <string name="copy_number">Kopírovat číslo</string>

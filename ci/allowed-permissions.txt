@@ -1,0 +1,6 @@
+# Permissions the release build may request (T17). check.sh fails on any difference with the merged release
+# manifest, and always on android.permission.INTERNET (CLAUDE.md hard rule 1). After T30 (no WorkManager) there are
+# exactly three; the last is added by AndroidX for receivers registered NOT_EXPORTED below API 33 (signature-level).
+android.permission.POST_NOTIFICATIONS
+android.permission.RECEIVE_BOOT_COMPLETED
+cz.nalada.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

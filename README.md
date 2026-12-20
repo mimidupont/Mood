@@ -4,8 +4,8 @@ What it does: a private daily mood check-in. On "Dnes" you drag a multicolour or
 shade, intensity and top-3 mood mix update live, with a light haptic tick on every change) and save it; once saved,
 a swipe left opens "Chvilka pro tebe" (a 60-second tool and crisis lines). The companion Klíček grows with every saved
 day. Kalendář, Vzorce (patterns), Obloha (a planetarium of your days) and a home-screen widget complete it.
-Everything stays on the phone; the app has no internet access. Czech by default, Slovak when the phone language is Slovak
-(or chosen in the app).
+Everything stays on the phone; the app has no internet access. Czech, Slovak and English: a Czech or Slovak phone
+starts in its own language, any other phone in English, and Profil switches between the three at any time.
 
 ## Run on your phone
 1. Open this folder in Android Studio (Ladybug or newer). Accept the Gradle sync / wrapper download prompt.
@@ -427,6 +427,180 @@ Everything stays on the phone; the app has no internet access. Czech by default,
   on an Android 17 (API 37) emulator yet (needs a system image download); `targetSdk` stays 36, which Play accepts for
   the January launch; the remaining Compose lint findings (locale read in composition and similar) are code quality,
   not crashes, and are left for later.
+
+## v1.8 - complete, private, bug-free
+
+Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file).
+
+- **T30: The daily reminder uses AlarmManager; WorkManager is gone.** WorkManager was the only library that added
+  permissions the app does not need (ACCESS_NETWORK_STATE, WAKE_LOCK, FOREGROUND_SERVICE) plus its own services,
+  receivers and start-up code. `ReminderScheduler` keeps its API (`sync`, `schedule`, `cancel`), so no caller changed;
+  it now sets one **inexact** `setAndAllowWhileIdle(RTC_WAKEUP, …)` alarm (fires in Doze, may be a few minutes late, no
+  exact-alarm permission). The new `ReminderReceiver` (not exported, reached only by our immutable explicit
+  PendingIntent) runs the old worker logic off the main thread with `goAsync()`: post only if the reminder is on, the
+  alarm is not over 3 hours late and today is not saved, and always set the next day's alarm while the reminder is on
+  (`reminderOutcome`, tested in `ReminderFireTest`). `TimeChangeReceiver` now also handles `BOOT_COMPLETED` and
+  `MY_PACKAGE_REPLACED`, because alarms do not survive a reboot or update; `RECEIVE_BOOT_COMPLETED` is declared by the
+  app itself now. Users updating from 1.7 need nothing: `MainActivity` already calls `sync()` on start, and the old
+  WorkManager job disappears with the library. WorkManager is also gone from the licence list.
+  **Merged release manifest, `uses-permission` (exactly these 3):** `android.permission.POST_NOTIFICATIONS`,
+  `android.permission.RECEIVE_BOOT_COMPLETED`, `cz.nalada.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
+  (androidx.core, signature-level, internal to the app). No INTERNET, ACCESS_NETWORK_STATE, WAKE_LOCK,
+  FOREGROUND_SERVICE or `*_EXACT_ALARM`; no `<queries>`. Components left: MainActivity (launcher), the widget,
+  FileProvider, ReminderReceiver, TimeChangeReceiver (all not exported), androidx.startup and Room's unused
+  invalidation service (not exported), ProfileInstallReceiver (exported but guarded by `android.permission.DUMP`).
+  NOT done yet: the device checks (reminder 2 minutes ahead with and without the app open, after a reboot, quiet after
+  saving, cancelled when switched off and by "Smazat všechna data") and the Doze check on an Android 14+ emulator
+  (`dumpsys deviceidle force-idle`, `dumpsys alarm`); WorkManager's leftover internal database file
+  (`androidx.work.workdb`, no user data) stays in app storage until uninstall.
+- **T31: The Dnes draft survives tab switches, process death and changes made elsewhere.** Four bugs from the
+  19 Dec review (R1, R2, M4, L1). (1) A quick look at Kalendář threw away an unsaved orb, tags and note: `MainActivity`
+  now wraps the tabs in `rememberSaveableStateHolder().SaveableStateProvider(tab)`, so each tab keeps its saved state.
+  (2) After process death, "not loaded yet" looked like "today was deleted" and reset the draft: `vm.today` is now a
+  `TodayState` (`Loading` / `Loaded(date, entry)`, `DraftSync.kt`). (3) A draft could overwrite a newer today brought
+  in by an import: Dnes remembers (saveable) the `updatedAt` it last loaded or wrote, and the ViewModel remembers its
+  own write timestamps (`isOwnWrite`), so its own save coming back is only synced, while a change made elsewhere
+  reloads the saved values. (4) Closing the details sheet after midnight updated the new day: `updateTodayDetails` now
+  takes the date of the entry being edited. The decision is the pure `draftAction` (KEEP / SYNC / LOAD / RESET), tested
+  in `DraftSyncTest`. A change made elsewhere wins over an unsaved orb move (the import is the newer, deliberate act).
+  NOT done: the device checks (draft survives Dnes → Kalendář → Dnes; with "Don't keep activities" an open details
+  sheet comes back with its text; an import with a newer today shows on Dnes and closing the sheet keeps it).
+- **T32: Reminder and widget taps resume the app; the reminder goes away once today is saved.** Both used
+  `NEW_TASK | CLEAR_TOP` without `SINGLE_TOP`, which finished the running screen and started a new one, so a tap while a
+  draft or the 7-day editor was open threw it away (R3). Both now use `openAppPendingIntent` (`AppIntents.kt`): the
+  launcher's own intent with `NEW_TASK | RESET_TASK_IF_NEEDED`, immutable, one request code each, so a running app comes
+  to the front as it was (`AppIntentsTest` guards the flags). The reminder notification has a fixed id and is removed by
+  `Notifier.clear` after saving today (Dnes, or the editor when the day is today) and after "Smazat všechna data" (R8).
+  NOT done: the device check (Kalendář with the 7-day editor half-filled, tap the widget or the reminder → the same
+  editor; after Save the notification is gone); a restore that brings in today does not clear the notification.
+- **T19: Restore and "Smazat všechna data" finish even if the screen goes away; nothing is left behind.** Both now run
+  inside `withContext(NonCancellable)`, so leaving Profil or closing the app halfway can no longer leave a restore
+  without its companion and notice, or a delete with the reminder still set (M1). "Smazat všechna data" runs a fixed
+  order (`runDeleteAll` in `DataReset.kt`): cancel the reminder and its notification, clear the settings, delete the
+  shared month card in `cache/share`, delete the entries, reload the companion, update the widget. The shared card
+  used to stay in the cache after the delete (M2); leftovers older than an hour (`SHARE_MAX_AGE_MS`) are also removed at
+  every app start. The reminder switch in Profil now reads its settings again after the delete (`vm.dataResets` keys
+  `ReminderCard`), so it shows "off" at once instead of the old time (M3). Tested in `DeleteAllTest` (order, finishing
+  after the caller is cancelled, cache clean-up) with plain `runBlocking`, so `kotlinx-coroutines-test` was not added.
+  NOT done: the device check (after the delete, the switch shows off without leaving Profil; `cache/share` is empty).
+- **T21: Backup files are written cleanly, read safely and named in the user's language.** Saving now opens the
+  picked file with mode `"wt"` (truncate) and falls back to `"w"` for providers that don't know it: with `"w"` some
+  providers kept old bytes after the end when a longer file was overwritten, so a CSV got junk rows (M5). The backup
+  JSON is built on `Dispatchers.Default` like the CSV already was (L9). CSV cells starting with `=`, `+`, `-` or `@`
+  get a leading `'`, so Excel and LibreOffice show them as text instead of running them as formulas (L4,
+  `csvField`). A restore leaves out days after today (counted as skipped) and caps `savedAt` at now, so a file with a
+  future time can't win every later merge against the user's real edits (L5; `parseBackup(text, today, nowMillis)`).
+  The suggested file names follow the in-app language (founder OK, 19 Dec): CS and SK `nalada-zaloha-…json` /
+  `nalada-tabulka-…csv`, EN `nalada-backup-…json` / `nalada-table-…csv` (`backup_file_prefix`, `csv_file_prefix`);
+  import never looks at the name. New BackupTest cases cover all of it. NOT done: the device check (overwrite an
+  older, larger CSV and get a clean file).
+- **T33: Language follows the app everywhere Compose draws it; `lintRelease` has 0 errors, with no baseline.** The 11
+  lint errors are fixed, not hidden: the 7 `Locale.getDefault()` reads in composables (Dnes, Kalendář, the day editor,
+  Vzorce, Obloha's date labels and star card, Profil's language row) now use `appLocale()` (`AppLocale.kt`, from the
+  Activity's configuration, which Compose observes); the 3 toasts read their text with `stringResource` in composition;
+  onboarding collects the companion as state instead of reading `StateFlow.value`; the 60-second tool's step counter
+  uses `mutableIntStateOf`. Percentages come from the new `percent_value` string (CS/SK "42 %", EN "42%") on the mood
+  pills and in the orb's TalkBack state. Changing the language in Profil also renames the reminder channel, so system
+  settings show it in the new language at once (`Notifier.renameChannel`; nothing happens if no reminder was ever
+  posted). `LanguageTest` now fails when an English string contains Czech or Slovak letters, except the names Nálada and
+  Klíček. Lint still reports 37 warnings (dependency versions, KTX suggestions and similar); they don't fail the build.
+  NOT done: Android's per-app language setting (`localeConfig`, founder decided against it on 19 Dec), the widget
+  picker's description in the phone's language, and the device check CS → SK → EN (every tab, dialogs, widget, CSV
+  header, channel name in system settings).
+- **T22: TalkBack hears what each control does.** The help dialog's buttons used to be five identical "Zavolat"
+  (M6); each now says whom it reaches, "Zavolat: Linka bezpečí, 116 111" or "Zavolat: 112", and the chat button
+  "Chat: …" (`help_call_cd`, `help_chat_cd`). Saved calendar days read the full date and the shade
+  ("17. prosince 2026: Spokojenost") instead of "17: Klid", with the action "Zobrazit den" (`day_show`; a tap opens
+  the day's detail, where editing is a button, so this is the label inside the 7-day window too, not "Upravit den" as
+  the ticket suggested) (L10). Empty days that can be filled in read once instead of "14., bez záznamu, 14" (R14). The
+  companion on Dnes and in onboarding is read by its name instead of "unlabelled button" (R14). The orb's breathing
+  halo now stops when "remove animations" is on, like every other animation (R15). NOT done: the TalkBack walkthrough
+  on a device (Save disabled/enabled, the day editor, the delete dialogs, the import summary) that the ticket wants
+  recorded here.
+- **T23: Back goes to Dnes, and an edited day is never thrown away without asking.** Back from Kalendář, Vzorce,
+  Obloha or Profil now returns to Dnes; back on Dnes leaves the app as before (L3; `BackHandler(tab != 0)` in
+  `MainActivity`, which also works with the system's predictive back). In the day editor, back and "Zavřít" ask
+  "Zahodit změny?" ("Zahodit" / "Pokračovat"; EN "Discard changes?" / "Keep editing") when something changed (L2,
+  `dayEditChanged` in `DayEditor.kt`). A new day counts as changed once the orb moved or a note or trigger was added; a
+  saved day once anything differs from what is stored, with triggers compared as a set. Opening and closing without
+  changes never asks. Checked on the Huawei (Android 10, release build, EN): back from Calendar lands on Dnes and the
+  app stays open; an unchanged editor closes at once; after moving the orb, back and Close both ask, "Keep editing"
+  stays, "Discard" closes and 18 Dec still reads "Ease". New `DayEditChangedTest`. NOT done: the predictive-back
+  animation on Android 15/16, which needs a newer phone or the deferred emulator.
+- **Device check, 20 Dec (Huawei P smart 2019, Android 10, release build of T23).** Passed: T30 reminder fires at the
+  set minute with the app process dead, stays quiet when today is saved and moves to the next day; with no entry it
+  posts (id 1, `daily_reminder`, private on the lock screen). T31 unsaved orb survives a tab switch, a language switch
+  and process death; the note sheet comes back with its text. T32 the widget/reminder open intent resumes the existing
+  task on the same tab, also after process death; the notification disappears as soon as today is saved. T19 after
+  "Delete everything" the reminder switch is off and no alarm is left; screenshot protection stays on. T33 CS/SK/EN
+  dates, months and "76 %"/"76%"; the channel is renamed in system settings at once ("Daily reminder" → "Denní
+  připomenutí"). T21 CSV saves clean (33 rows, EN header, `nalada-table-…`); backup → delete all → restore gives back
+  all 32 days and the companion. T22 crisis buttons read "Call: Linka bezpečí, 116 111" etc. **Open: after a reboot
+  the reminder is not rescheduled on this Huawei** until the app is opened (then it is). No Nálada process starts
+  for BOOT_COMPLETED or MY_PACKAGE_REPLACED, so EMUI's launch management most likely blocks the app; stock Android
+  should deliver both. NOT checked: tapping the notification itself (EMUI won't open the shade over adb; the same
+  intent passed), the CSV overwrite bug (the system picker won't overwrite), the widget tap (no widget placed),
+  predictive back (Android 13+).
+- **T34: Small privacy hardening.** "Copy number" in the crisis dialog now labels the clip just "Nálada" instead of
+  the helpline's name, and marks it sensitive (`ClipDescription.EXTRA_IS_SENSITIVE` on 33+, the
+  `android.content.extra.IS_SENSITIVE` key below), so Android 13's copy preview and keyboard clipboard histories hide
+  it (R5, `copyToClipboard` in `ExternalIntents.kt`). The note, the savour line and the companion's name (Dnes sheet,
+  60-second tool, companion sheet, onboarding) ask the keyboard not to learn from what is typed: `NoKeyboardLearning`
+  in `PrivateInput.kt` adds `IME_FLAG_NO_PERSONALIZED_LEARNING` through Compose's experimental
+  `InterceptPlatformTextInput`, so it works with Compose 1.11 (R7). Checked on the Huawei: the note field reaches the
+  keyboard with `imeOptions=0x43000000`, flag included. New switch in Profil > Privacy, "Klidná tvář na widgetu" /
+  "Pokojná tvár na widgete" / "Calm face on the widget": the home-screen widget then always shows a calm face instead
+  of today's (R6, `widgetFace` in `MoodWidget.kt`; founder 20 Dec: off by default, so the widget keeps today's face).
+  It stays on "Delete everything", like the screenshot switch. The widget's code comment no longer claims it never
+  shows a mood. NOT done: the "••••" copy preview, which needs Android 13+; the widget with the switch on, since no
+  widget is placed on the test phone. `<!-- TODO: SK proofread -->` is not needed; the SK texts follow the existing
+  privacy wording.
+- **T35: A new day reaches every screen and the widget.** `MoodWidget.update` never throws any more (R9): a full disk
+  or a launcher error used to crash the app, in the background when Android asked for a refresh. Just after local
+  midnight (00:01, `WIDGET_REFRESH_MINUTE`) an inexact alarm redraws the widget, so "saved today" turns into "how do
+  you feel?" within minutes of the phone waking instead of after Android's own refresh, 30 minutes or more later
+  (R10, `WidgetMidnight` in `MoodWidget.kt`). It exists only while a widget is placed (`onEnabled` / `onDisabled`,
+  plus `sync` at app start for widgets placed before this version) and, like the reminder, is set again after reboot,
+  update and clock changes; no new permission. While the app is on screen, a clock, time-zone or date change reaches
+  Dnes and the widget at once instead of at the next `onResume` (R16; a `NOT_EXPORTED` receiver registered in
+  `onStart`, removed in `onStop`). `TimeChangeReceiver` also redraws the widget. Checked on the Huawei: the receiver
+  is registered with the three actions while Nálada is on screen and gone after Home; with no widget placed there is
+  no midnight alarm. New `WidgetMidnightTest`. NOT done: the midnight switch on a placed widget and a real time-zone
+  change in the foreground (both need the founder's test phone set up for it).
+- **T36: Lifecycle polish.** The reminder time is picked in a Material 3 `TimePicker` dialog (`ReminderTimeDialog`
+  in `ReminderUi.kt`, used by Profil and onboarding) instead of the platform `TimePickerDialog`, which closed on
+  rotation and leaked its window (L6); the half-picked time survives rotation and process death. The app version in
+  "O aplikaci" uses the `PackageInfoFlags` overload on API 33+ (L8). A running 60-second tool keeps its place after
+  rotation or process death instead of starting again at 0:60 (R17; `elapsed` / `shownStep` are `rememberSaveable`).
+  The day editor's full-screen dialog has `decorFitsSystemWindows = false`, so the gradient reaches under the system
+  bars and `safeDrawingPadding` does the spacing on every Android version (L11). Checked on the Huawei: the picker
+  came back after process death with 21 still selected, then Cancel kept 20:00; the Stretch tool went 0:45 → 0:38
+  across a process kill; the editor's content now starts right under the status bar (it used to get the status-bar
+  inset twice, 81 px lower) and Save keeps its margin above the bottom edge. NOT done: the editor on Android 15+,
+  where edge-to-edge is forced (needs a newer phone or the deferred emulator).
+- **T37: Docs and licences.** "Open-source licences" in Profil now names everything the release build ships, not
+  only the direct dependencies (R18): 11 entries covering 42 Maven groups (AndroidX support libraries such as Startup,
+  ProfileInstaller, Emoji2, SQLite and Collection, Guava ListenableFuture, JSpecify, Kotlin Serialization, JetBrains
+  Annotations; all Apache 2.0). `app/release-dependencies.txt` is the checked-in list from
+  `:app:dependencies --configuration releaseRuntimeClasspath` (the command is at its top), and the new `LicencesTest`
+  fails when a shipped group is missing from `OPEN_SOURCE_LIBRARIES` in `AboutUi.kt`, or a listed one is gone.
+  WorkManager left the list in T30. CLAUDE.md: the stack line names the AlarmManager reminder instead of WorkManager,
+  the test-file count is 33, and rule 1 asks to regenerate the dependency list after a dependency change (rule 2
+  already covered all three languages). The README intro says Czech, Slovak and English (R19, L12). Today the string
+  files have 264 keys; the "203 keys" in the T8 entry is left as it was then. Checked on the Huawei: the licence
+  dialog lists all 11 entries with their authors.
+- **T17: CI on every pull request.** `.github/workflows/android.yml` runs on every PR and every push to `main`:
+  `testDebugUnitTest lintRelease assembleRelease bundleRelease` (lint has no baseline; 0 errors since T33), then
+  `ci/check.sh`, and uploads the test reports, the lint report and the unsigned AAB. `ci/check.sh` (also runs locally
+  in Git Bash after a release build) fails when the merged release manifest asks for anything not in
+  `ci/allowed-permissions.txt` (exactly the 3 after T30) or declares `<queries>` not in `ci/allowed-queries.txt`
+  (none), always on INTERNET; on `android.util.Log` or `println` in `app/src/main`; on Compose's `LocalUriHandler`;
+  and on more than one `@Ignore` (`MAX_IGNORED`, the ReleaseConfigTest placeholder until T16b). It prints the
+  `TODO: SK proofread` (10) and `EN proofread` (1) counts as warnings. `LanguageTest` now checks every `<plurals>`
+  has one/few/many/other in CS and SK and one/other in EN. Checked locally: the full CI command passes (161 tests),
+  and the checks fail as they should when INTERNET or another permission is added to the manifest, or `Log.d`,
+  `println` or `LocalUriHandler.current` to a source file. NOT done: a real run on GitHub, which happens with the v1.8
+  PR; `example.com` in `AboutUi.kt` is not a failure yet, because T16b is waiting for the founder's values.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

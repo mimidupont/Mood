@@ -78,6 +78,9 @@
     <string name="privacy_title">Privacy</string>
     <string name="secure_label">Hide content in screenshots</string>
     <string name="secure_desc">Protects the app’s screens in screenshots and in the recent apps view.</string>
+    <!-- Privacy card switch (T34, R6). -->
+    <string name="calm_widget_label">Calm face on the widget</string>
+    <string name="calm_widget_desc">The home-screen widget always shows a calm face instead of today\'s.</string>
     <string name="skip">Skip</string>
     <string name="next">Next</string>
     <string name="start">Start</string>
@@ -134,6 +137,8 @@
     <string name="intensity_mild">mild intensity</string>
     <string name="intensity_moderate">moderate intensity</string>
     <string name="intensity_strong">strong intensity</string>
+    <!-- A mood share on the pills and for TalkBack (T33). Czech and Slovak put a space before %, English does not. -->
+    <string name="percent_value">%1$d%%</string>
     <!-- Companion. Klíček is the companion's name and stays as it is in every language. -->
     <string name="companion_default_name">Klíček</string>
     <string name="companion_open">Open: %s</string>
@@ -246,6 +251,9 @@
     <string name="csv_top_mood">Strongest mood</string>
     <string name="csv_tags">Tags</string>
     <string name="csv_note">Note</string>
+    <!-- File names suggested in the file picker (T21). Lowercase, no spaces or diacritics. -->
+    <string name="backup_file_prefix">nalada-backup</string>
+    <string name="csv_file_prefix">nalada-table</string>
     <plurals name="backup_found">
         <item quantity="one">%d day found.</item>
         <item quantity="other">%d days found.</item>
@@ -282,6 +290,13 @@
     <string name="day_edit_title">Edit a day</string>
     <string name="day_save">Save the day</string>
     <string name="day_fill_cell">%1$d, no entry</string>
+    <!-- TalkBack action on a saved calendar day (T22). -->
+    <string name="day_show">Show day</string>
+    <!-- Day editor closed with unsaved changes (T23). %1$s is the full date. -->
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard_body">Your changes to %1$s won\'t be saved.</string>
+    <string name="discard_confirm">Discard</string>
+    <string name="discard_keep">Keep editing</string>
     <plurals name="day_edit_window">
         <item quantity="one">Only the last day can be filled in or edited.</item>
         <item quantity="other">Only the last %d days can be filled in or edited.</item>
@@ -289,6 +304,9 @@
     <!-- Helplines (T13) -->
     <string name="help_verified">Verified: %1$s</string>
     <string name="help_chat">Chat</string>
+    <!-- TalkBack labels for the help dialog buttons (T22): the line name and number, or just "112". -->
+    <string name="help_call_cd">Call: %1$s</string>
+    <string name="help_chat_cd">Chat: %1$s</string>
     <!-- No dialer (T15) -->
     <string name="help_no_dialer">This device can’t make calls. Call this number from another phone:</string>
     <string name="copy_number">Copy number</string>
