@@ -172,7 +172,18 @@ class ReminderReceiver : BroadcastReceiver() {
  */
 class TimeChangeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        ReminderScheduler.sync(context.applicationContext)
+        val ctx = context.applicationContext
+        ReminderScheduler.sync(ctx)
+        WidgetMidnight.sync(ctx) // the widget's midnight alarm is an absolute time too (T35)
+        // a new zone or clock can mean a new day: redraw the widget now, not at the next midnight
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                MoodWidget.update(ctx)
+            } finally {
+                pending.finish()
+            }
+        }
     }
 }
 

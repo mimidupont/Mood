@@ -1,5 +1,9 @@
 package cz.nalada.app
 
+import androidx.core.content.ContextCompat
+import android.content.IntentFilter
+import android.content.Intent
+import android.content.BroadcastReceiver
 import androidx.activity.compose.BackHandler
 import android.content.Context
 import android.os.Bundle
@@ -50,6 +54,33 @@ class MainActivity : ComponentActivity() {
         super.attachBaseContext(LanguagePrefs.localized(newBase))
     }
 
+    /**
+     * While the app is on screen, a clock or time-zone change (travel) or the date rolling over reaches Dnes and the
+     * widget at once, instead of at the next onResume (T35, R16). Registered only while started; not exported, so
+     * only the system can send it.
+     */
+    private val timeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            vm.refreshToday()
+            lifecycleScope.launch { MoodWidget.update(applicationContext) }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_DATE_CHANGED)
+        }
+        ContextCompat.registerReceiver(this, timeReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    override fun onStop() {
+        unregisterReceiver(timeReceiver)
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         vm.refreshToday()
@@ -80,6 +111,7 @@ class MainActivity : ComponentActivity() {
         setSystemBars(dark = false)
         PrivacyPrefs.apply(window, PrivacyPrefs.secure(this))
         ReminderScheduler.sync(applicationContext)
+        WidgetMidnight.sync(applicationContext) // widgets placed before T35 never got onEnabled
         // A shared month card is only needed while the share sheet reads it; remove leftovers older than an hour (T19).
         lifecycleScope.launch(Dispatchers.IO) {
             deleteShareFiles(shareCacheDir(applicationContext), System.currentTimeMillis(), SHARE_MAX_AGE_MS)

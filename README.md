@@ -555,6 +555,18 @@ Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file
   shows a mood. NOT done: the "••••" copy preview, which needs Android 13+; the widget with the switch on, since no
   widget is placed on the test phone. `<!-- TODO: SK proofread -->` is not needed; the SK texts follow the existing
   privacy wording.
+- **T35: A new day reaches every screen and the widget.** `MoodWidget.update` never throws any more (R9): a full disk
+  or a launcher error used to crash the app, in the background when Android asked for a refresh. Just after local
+  midnight (00:01, `WIDGET_REFRESH_MINUTE`) an inexact alarm redraws the widget, so "saved today" turns into "how do
+  you feel?" within minutes of the phone waking instead of after Android's own refresh, 30 minutes or more later
+  (R10, `WidgetMidnight` in `MoodWidget.kt`). It exists only while a widget is placed (`onEnabled` / `onDisabled`,
+  plus `sync` at app start for widgets placed before this version) and, like the reminder, is set again after reboot,
+  update and clock changes; no new permission. While the app is on screen, a clock, time-zone or date change reaches
+  Dnes and the widget at once instead of at the next `onResume` (R16; a `NOT_EXPORTED` receiver registered in
+  `onStart`, removed in `onStop`). `TimeChangeReceiver` also redraws the widget. Checked on the Huawei: the receiver
+  is registered with the three actions while Nálada is on screen and gone after Home; with no widget placed there is
+  no midnight alarm. New `WidgetMidnightTest`. NOT done: the midnight switch on a placed widget and a real time-zone
+  change in the foreground (both need the founder's test phone set up for it).
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.
