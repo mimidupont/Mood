@@ -75,6 +75,12 @@
     <string name="calendar_empty">Zatiaľ tu nič nie je. Prvý orb na teba čaká na karte Dnes.</string>
     <string name="notif_public_text">Máš nové pripomenutie.</string>
     <string name="privacy_title">Súkromie</string>
+    <!-- App lock (T38) -->
+    <string name="lock_label">Zamykať Náladu</string> <!-- TODO: SK proofread -->
+    <string name="lock_desc">Otvorí sa až po odomknutí odtlačkom, tvárou alebo kódom telefónu. Kto pozná kód telefónu, otvorí aj Náladu.</string> <!-- TODO: SK proofread -->
+    <string name="lock_needs_device">Najprv si v nastaveniach telefónu zapni zámok obrazovky.</string> <!-- TODO: SK proofread -->
+    <string name="lock_unlock">Odomknúť</string> <!-- TODO: SK proofread -->
+    <string name="lock_help">Potrebujem pomoc</string> <!-- TODO: SK proofread -->
     <string name="secure_label">Skryť obsah na snímkach obrazovky</string>
     <string name="secure_desc">Chráni obrazovky aplikácie pri snímkach a v prehľade posledných aplikácií.</string>
     <!-- Privacy card switch (T34, R6). -->

@@ -1,5 +1,6 @@
 package cz.nalada.app
 
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import android.content.IntentFilter
 import android.content.Intent
@@ -68,6 +69,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Before the first frame, so the diary is never drawn and then covered (T38).
+        vm.checkLock(AppLockPrefs.enabled(this), deviceSecure(this), SystemClock.elapsedRealtime())
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
@@ -77,6 +80,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        // A rotation or language change is not leaving the app (T38).
+        if (!isChangingConfigurations) vm.leftApp(SystemClock.elapsedRealtime())
         unregisterReceiver(timeReceiver)
         super.onStop()
     }
@@ -127,6 +132,15 @@ class MainActivity : ComponentActivity() {
                     }
                     return@MaterialTheme
                 }
+                // Locked: compose nothing of the app, not even under an overlay, because sheets and dialogs are
+                // windows of their own and would stay on top (T38). The holder stays composed, so an unsaved orb,
+                // an open note sheet and a pending file-picker result come back after unlocking.
+                val appState = rememberSaveableStateHolder()
+                if (vm.locked) {
+                    LockScreen(vm)
+                    return@MaterialTheme
+                }
+                appState.SaveableStateProvider("app") {
                 if (!onboarded) {
                     val companion by vm.companion.collectAsStateWithLifecycle()
                     OnboardingScreen(companion.name) { name ->
@@ -134,7 +148,7 @@ class MainActivity : ComponentActivity() {
                         OnboardingPrefs.setDone(this@MainActivity, true)
                         onboarded = true
                     }
-                    return@MaterialTheme
+                    return@SaveableStateProvider
                 }
 
                 var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -206,6 +220,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     }
+                }
                 }
                 }
             }

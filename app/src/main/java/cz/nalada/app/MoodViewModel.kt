@@ -1,5 +1,8 @@
 package cz.nalada.app
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import android.app.Application
 import android.net.Uri
 import androidx.room.withTransaction
@@ -76,6 +79,39 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun isOwnWrite(updatedAt: Long): Boolean = synchronized(ownWrites) { updatedAt in ownWrites }
+
+    /**
+     * App lock (T38). Kept here so it survives rotation and a language change; a new process gets a new view model,
+     * which [checkLock] always locks. [leftAt] is set in onStop (elapsedRealtime), [lockPrompting] while the system's
+     * lock screen is up, so going to it never counts as time away.
+     */
+    var locked by mutableStateOf(false)
+        private set
+    var lockPrompting = false
+    private var leftAt: Long? = null
+    private var lockChecked = false
+
+    fun leftApp(now: Long) {
+        if (!lockPrompting) leftAt = now
+    }
+
+    /** From onStart. The first call in a process treats it as fresh; after that only a recorded trip away counts. */
+    fun checkLock(enabled: Boolean, deviceSecure: Boolean, now: Long) {
+        if (lockPrompting) return
+        if (!deviceSecure || !enabled) {
+            locked = false // the phone's lock was removed, or the switch is off: never lock anyone out
+        } else if (!lockChecked) {
+            if (shouldLock(enabled, deviceSecure, null, now)) locked = true
+        } else {
+            leftAt?.let { if (shouldLock(enabled, deviceSecure, it, now)) locked = true }
+        }
+        lockChecked = true
+        leftAt = null
+    }
+
+    fun unlock() {
+        locked = false
+    }
 
     init {
         viewModelScope.launch {

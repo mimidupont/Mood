@@ -76,6 +76,12 @@
     <string name="calendar_empty">Nothing here yet. Your first orb is waiting for you on the Today tab.</string>
     <string name="notif_public_text">You have a new reminder.</string>
     <string name="privacy_title">Privacy</string>
+    <!-- App lock (T38) -->
+    <string name="lock_label">Lock Nálada</string> <!-- TODO: EN proofread -->
+    <string name="lock_desc">Opens only after your phone\'s fingerprint, face or PIN. Anyone who knows the phone\'s PIN can open Nálada too.</string> <!-- TODO: EN proofread -->
+    <string name="lock_needs_device">First set a screen lock in your phone\'s settings.</string> <!-- TODO: EN proofread -->
+    <string name="lock_unlock">Unlock</string> <!-- TODO: EN proofread -->
+    <string name="lock_help">I need help</string> <!-- TODO: EN proofread -->
     <string name="secure_label">Hide content in screenshots</string>
     <string name="secure_desc">Protects the app’s screens in screenshots and in the recent apps view.</string>
     <!-- Privacy card switch (T34, R6). -->

@@ -75,6 +75,12 @@
     <string name="calendar_empty">Zatím tu nic není. První orb na tebe čeká na záložce Dnes.</string>
     <string name="notif_public_text">Máš nové připomenutí.</string>
     <string name="privacy_title">Soukromí</string>
+    <!-- App lock (T38) -->
+    <string name="lock_label">Zamykat Náladu</string>
+    <string name="lock_desc">Otevře se až po odemčení otiskem, tváří nebo kódem telefonu. Kdo zná kód telefonu, otevře i Náladu.</string>
+    <string name="lock_needs_device">Nejdřív si v nastavení telefonu zapni zámek obrazovky.</string>
+    <string name="lock_unlock">Odemknout</string>
+    <string name="lock_help">Potřebuji pomoc</string>
     <string name="secure_label">Skrýt obsah na snímcích obrazovky</string>
     <string name="secure_desc">Chrání obrazovky aplikace při pořizování snímků a v přehledu posledních aplikací.</string>
     <!-- Privacy card switch (T34, R6). -->

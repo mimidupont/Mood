@@ -612,6 +612,25 @@ suggestion card, first week, month end, widget suggestion.
 
 - **Version 1.9.0 / versionCode 8** (`app/build.gradle.kts`). 8 assumes nothing above 7 (1.8.0) was uploaded to Play;
   if it was, use the next free number before uploading.
+- **T38: App lock with the phone's own screen lock.** New switch "Zamykat Náladu" in Profil's privacy card, off by
+  default. When on, Nálada asks for the phone's PIN, pattern, password, fingerprint or face
+  (`KeyguardManager.createConfirmDeviceCredentialIntent`, deprecated since API 29 but working on 26–36; no
+  `androidx.biometric`, so no new permissions) on a cold start and after `LOCK_GRACE_MS` (1 minute, `AppLock.kt`) in the
+  background, measured with `elapsedRealtime` so changing the clock can't skip it. Rotation and a language change never
+  count as leaving. Nálada stores no secret: whoever knows the phone's PIN can open it too, and the description says so.
+  - While locked, none of the app is composed (sheets and dialogs are windows and would sit on top of an overlay);
+    everything after language setup sits in a `SaveableStateProvider("app")`, so an unsaved orb, an open note and a
+    pending file-picker result come back after unlocking.
+  - The lock screen shows only the default calm companion, the app name, "Odemknout" and "Potřebuji pomoc" (the crisis
+    dialog, no personal data). It asks once by itself while resumed; after a cancel it waits for the button. Back leaves.
+  - Turning the switch on or off needs a successful unlock first; cancelling leaves it unchanged. Turning it on also
+    turns on "Hide content in screenshots", visibly. Without a screen lock on the phone the switch is disabled with a
+    hint, and if the phone's lock is removed later Nálada simply opens. A missing or failing system screen counts as
+    "no screen lock", never as a crash.
+  - `app_lock` survives "Smazat všechna data", like the screenshot switch (`DataResetTest`). New `AppLockTest`.
+  - The lock also covers onboarding opened again from Profil (it shows the companion's name); the task file said
+    "after onboarding".
+  - NOT checked on a device yet (the phone was not connected): see the phase A device checks below.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.
