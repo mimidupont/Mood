@@ -1,5 +1,7 @@
 package cz.nalada.app
 
+import androidx.room.withTransaction
+import androidx.room.Upsert
 import android.content.Context
 import androidx.room.ColumnInfo
 import androidx.room.Dao
@@ -81,12 +83,42 @@ interface MoodDao {
     suspend fun updateDetails(date: String, note: String, triggers: String, updatedAt: Long = System.currentTimeMillis()): Int
 }
 
-/** Bump with every schema change, add a Migration to [ALL_MIGRATIONS] and export the schema (MigrationTest checks it). */
-const val DB_VERSION = 2
+/**
+ * "Vzkaz pro sebe" (T44): one sentence the user wrote on a good day, offered back on a hard one. [id] is a random UUID,
+ * so a backup can be imported twice without duplicates. The app never writes, suggests or changes a line.
+ */
+@Entity(tableName = "self_notes")
+data class SelfNote(@PrimaryKey val id: String, val text: String, val createdAt: Long)
 
-@Database(entities = [MoodEntry::class], version = DB_VERSION, exportSchema = true)
+@Dao
+interface SelfNoteDao {
+    @Query("SELECT * FROM self_notes ORDER BY createdAt, id")
+    fun observeAll(): Flow<List<SelfNote>>
+
+    @Query("SELECT * FROM self_notes ORDER BY createdAt, id")
+    suspend fun getAll(): List<SelfNote>
+
+    @Upsert
+    suspend fun upsert(note: SelfNote)
+
+    /** Import only adds: a line whose id is already here is left as it is. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(notes: List<SelfNote>)
+
+    @Query("DELETE FROM self_notes WHERE id = :id")
+    suspend fun delete(id: String): Int
+
+    @Query("DELETE FROM self_notes")
+    suspend fun deleteAll()
+}
+
+/** Bump with every schema change, add a Migration to [ALL_MIGRATIONS] and export the schema (MigrationTest checks it). */
+const val DB_VERSION = 3
+
+@Database(entities = [MoodEntry::class, SelfNote::class], version = DB_VERSION, exportSchema = true)
 abstract class NaladaDb : RoomDatabase() {
     abstract fun moods(): MoodDao
+    abstract fun selfNotes(): SelfNoteDao
 
     companion object {
         @Volatile private var instance: NaladaDb? = null
@@ -103,7 +135,7 @@ abstract class NaladaDb : RoomDatabase() {
  * Every migration the app ships, oldest first. NaladaDb and MigrationTest both use this list, so the test always runs
  * the real chain. Never use fallbackToDestructiveMigration: it would silently delete every entry.
  */
-val ALL_MIGRATIONS: Array<Migration> get() = arrayOf(MIGRATION_1_2)
+val ALL_MIGRATIONS: Array<Migration> get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 
 /** v1 -> v2: adds a note and trigger tags per entry. Existing entries keep their data. */
 val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -111,4 +143,20 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         db.execSQL("ALTER TABLE mood_entries ADD COLUMN note TEXT NOT NULL DEFAULT ''")
         db.execSQL("ALTER TABLE mood_entries ADD COLUMN triggers TEXT NOT NULL DEFAULT ''")
     }
+}
+
+/** v2 -> v3 (T44): a new table for lines to yourself. Nothing in mood_entries changes. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `self_notes` (`id` TEXT NOT NULL, `text` TEXT NOT NULL, " +
+                "`createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+    }
+}
+
+/** The database part of "Smazat všechna data": every day and every line to yourself, in one transaction (T44). */
+suspend fun NaladaDb.deleteUserData() = withTransaction {
+    moods().deleteAll()
+    selfNotes().deleteAll()
 }

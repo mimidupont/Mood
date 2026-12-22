@@ -738,6 +738,41 @@ suggestion card, first week, month end, widget suggestion.
   - **Checked on the Huawei** (release build, real data): both ranges, shade counts ("13 of 27 days", "15 of 33
     days"), the three intensity bars including "0 days", 14 week columns for 90 days with TalkBack sentences. NOT
     checked: TalkBack itself reading them aloud.
+- **T44: A line to yourself (database v3).** New entity `SelfNote(id, text, createdAt)` in table `self_notes` (id = a
+  random UUID); `DB_VERSION = 3`, `MIGRATION_2_3` only creates the table (schema `app/schemas/.../3.json`).
+  `SELF_NOTE_MAX` = 200 characters and `SELF_NOTES_MAX` = 20 lines (`SelfNotes.kt`).
+  - **Writing:** on "Chvilka pro tebe", on a JOY, CALM or JOY_CALM day (`SELF_NOTE_WRITE_SHADES`), a card "Napiš si
+    větu pro těžší den." opens a small dialog with one field inside `NoKeyboardLearning`. It is hidden once 20 lines
+    exist.
+  - **Reading:** on a day in `DIFFICULT_SHADES` with at least one line, "Máš tu vzkaz od sebe." The text shows only
+    after "Přečíst", with the date it was written; then "Jiný vzkaz" (if there is more than one) and "Smazat" with a
+    confirmation. Pure `pickSelfNote(notes, date, skip)` gives the same line all day and another one the next day.
+  - **Placement:** both cards sit **below** the crisis card, on good days too, so the crisis card never moves down
+    because of them. The task file put the writing card "below the 60-second tool"; it still is, just further down.
+  - **Managing:** Profil › "Vzkazy pro sebe" lists every line with its date; tap to edit, "Smazat" with a confirmation.
+  - **Nowhere else:** lines never appear on the widget, in a notification, on the shared month picture or in the CSV.
+    The app never writes, suggests or changes one.
+  - **Backup:** an optional `selfNotes` array; `BACKUP_FORMAT` stays 1. Import adds only unknown ids, never deletes or
+    overwrites, keeps to 200 characters and 20 lines, skips malformed lines and caps `createdAt` at now. It runs in
+    the same transaction as the days. Files without the array restore as before.
+  - **Delete all:** "Smazat všechna data" deletes days and lines in one transaction (`NaladaDb.deleteUserData`).
+  - **Texts to approve** (old → new; SK and EN changed the same way):
+    - `backup_desc`: "Záloha je soubor se všemi tvými dny, poznámkami a štítky. …" → "Záloha je soubor se všemi tvými
+      dny, poznámkami, štítky a vzkazy pro sebe. …" (the rest unchanged)
+    - `delete_all_body`: "Smažou se všechny dny s poznámkami a štítky, jméno a doplněk společníka a nastavení
+      připomenutí. Vrátit to nejde." → "Smažou se všechny dny s poznámkami a štítky, vzkazy pro sebe, jméno a doplněk
+      společníka a nastavení připomenutí. Vrátit to nejde."
+    - `privacy_promise` unchanged: "Tvoje záznamy zůstávají jen v tomto telefonu…" already covers the lines.
+    - New texts not in the task file: "Tvoje věta" (field), "Uložit", "Upravit", "Smazat", "Smazat tento vzkaz?",
+      "Vzkaz zmizí z tohoto telefonu. Vrátit to nejde.", "Zatím tu žádný vzkaz není. V dobrý den si ho můžeš napsat v
+      Chvilce pro tebe."
+  - **Tests:** `MigrationTest` keeps the v1 test and adds v2 → v3 (entries, notes and tags unchanged; the new table
+    works) and delete-all of both tables. `SelfNotesTest` covers `pickSelfNote` with 0, 1 and 3 lines, a backup round
+    trip, an old file, malformed lines, importing the same file twice, never overwriting, and the 20-line limit.
+  - **Checked on the Huawei** (release build): the update from the phase A build migrated the database with all 33
+    days. On a "Contentment" day the write card shows below the crisis card; a line was written (counter 21 / 200),
+    listed in Profil with its date, then deleted through the confirmation. NOT checked: the reading card on a hard
+    day, "Jiný vzkaz", editing, a backup round trip on the phone, and the app lock with these screens.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

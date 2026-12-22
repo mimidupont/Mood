@@ -51,6 +51,7 @@ private const val OWN_WRITES_KEPT = 16
 class MoodViewModel(app: Application) : AndroidViewModel(app) {
     private val db = NaladaDb.get(app)
     private val dao = db.moods()
+    private val notesDao = db.selfNotes()
 
     private val _todayDate = MutableStateFlow(LocalDate.now())
 
@@ -209,9 +210,10 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
     fun exportBackup(uri: Uri) {
         viewModelScope.launch {
             val entries = dao.getAll()
+            val notes = notesDao.getAll() // lines to yourself go into the backup too (T44)
             val companion = CompanionPrefs.stored(getApplication())
             // off the main thread: years of notes make a big string (T21)
-            val text = withContext(Dispatchers.Default) { encodeBackup(entries, companion, ZonedDateTime.now()) }
+            val text = withContext(Dispatchers.Default) { encodeBackup(entries, companion, ZonedDateTime.now(), notes) }
             val ok = writeTo(uri, text)
             // Only a file that was really written counts as a backup: not a cancel, a failure or a CSV (T39).
             if (ok) {
@@ -259,6 +261,8 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
                 val written = db.withTransaction {
                     val plan = planMerge(dao.getAll().associateBy { it.date }, preview.backup.entries)
                     dao.upsertAll(plan.toWrite)
+                    // lines to yourself in the same transaction: only new ids, never an overwrite (T44)
+                    notesDao.insertAll(planSelfNotes(notesDao.getAll(), preview.backup.selfNotes))
                     plan.toWrite.size
                 }
                 val ctx = getApplication<Application>()
@@ -300,7 +304,8 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
                 override suspend fun clearShareCache() {
                     withContext(Dispatchers.IO) { deleteShareFiles(shareCacheDir(ctx), System.currentTimeMillis(), 0) }
                 }
-                override suspend fun deleteEntries() = dao.deleteAll()
+                // the days and the lines to yourself go together, in one transaction (T44)
+                override suspend fun deleteEntries() = db.deleteUserData()
                 override suspend fun reloadCompanion() = this@MoodViewModel.reloadCompanion()
                 override suspend fun updateWidget() = MoodWidget.update(ctx)
             })
@@ -339,6 +344,35 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
         CompanionPrefs.setAccessory(getApplication(), a)
         reloadCompanion()
         viewModelScope.launch { MoodWidget.update(getApplication()) }
+    }
+
+    // ---- Lines to yourself (T44). Written, changed and deleted only by the user. ----
+
+    val selfNotes: StateFlow<List<SelfNote>> = notesDao.observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Adds a line; refused (false) when it is blank or [SELF_NOTES_MAX] lines already exist. */
+    fun addSelfNote(text: String) {
+        val clean = cleanSelfNote(text) ?: return
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                db.withTransaction {
+                    if (notesDao.getAll().size < SELF_NOTES_MAX) {
+                        notesDao.upsert(SelfNote(java.util.UUID.randomUUID().toString(), clean, System.currentTimeMillis()))
+                    }
+                }
+            }
+        }
+    }
+
+    /** New text for a line; it keeps its id and date. Blank text is ignored (deleting is its own, confirmed action). */
+    fun editSelfNote(note: SelfNote, text: String) {
+        val clean = cleanSelfNote(text) ?: return
+        viewModelScope.launch { notesDao.upsert(note.copy(text = clean)) }
+    }
+
+    fun deleteSelfNote(id: String) {
+        viewModelScope.launch { notesDao.delete(id) }
     }
 
     /** Every saved entry, oldest first (the night sky). */

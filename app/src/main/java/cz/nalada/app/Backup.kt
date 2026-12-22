@@ -17,7 +17,9 @@ import java.time.format.DateTimeParseException
  * Format 1:
  * {"app":"cz.nalada.app","format":1,"exportedAt":"2027-01-10T20:15:00+01:00",
  *  "companion":{"name":"Klíček","accessory":"SCARF"},
- *  "entries":[{"date":"2027-01-09","x":0.42,"y":0.61,"savedAt":1736450000000,"note":"…","triggers":"SLEEP,WORK"}]}
+ *  "entries":[{"date":"2027-01-09","x":0.42,"y":0.61,"savedAt":1736450000000,"note":"…","triggers":"SLEEP,WORK"}],
+ *  "selfNotes":[{"id":"6f1c…","text":"…","createdAt":1736450000000}]}
+ * "selfNotes" (T44) is optional: older files have none and still restore; older apps ignore it.
  * "companion.name" is left out while the companion still has its default (language-dependent) name.
  * Never change the meaning of a field: add new optional fields, or bump BACKUP_FORMAT (older apps then refuse the file).
  */
@@ -33,7 +35,13 @@ private val EXPORTED_AT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX"
 /** The companion as stored: [name] is null while it has the default name; [accessory] is an [Accessory] name. */
 data class BackupCompanion(val name: String?, val accessory: String?)
 
-data class Backup(val exportedAt: String, val companion: BackupCompanion, val entries: List<MoodEntry>)
+data class Backup(
+    val exportedAt: String,
+    val companion: BackupCompanion,
+    val entries: List<MoodEntry>,
+    /** Lines to yourself (T44); empty in files written before v1.9. */
+    val selfNotes: List<SelfNote> = emptyList(),
+)
 
 enum class BackupError {
     /** Not JSON, not a Nálada backup, or the structure is broken. */
@@ -62,7 +70,12 @@ fun csvFileName(prefix: String, date: LocalDate) = "$prefix-$date.csv"
 /** Float -> JSON number without float noise (0.42f is written as 0.42, not 0.41999998). */
 private fun Float.json(): Double = toString().toDouble()
 
-fun encodeBackup(entries: List<MoodEntry>, companion: BackupCompanion, exportedAt: ZonedDateTime): String {
+fun encodeBackup(
+    entries: List<MoodEntry>,
+    companion: BackupCompanion,
+    exportedAt: ZonedDateTime,
+    selfNotes: List<SelfNote> = emptyList(),
+): String {
     val c = JSONObject()
     companion.name?.takeIf { it.isNotBlank() }?.let { c.put("name", it) }
     c.put("accessory", companion.accessory ?: Accessory.NONE.name)
@@ -78,13 +91,20 @@ fun encodeBackup(entries: List<MoodEntry>, companion: BackupCompanion, exportedA
                 .put("triggers", e.triggers),
         )
     }
-    return JSONObject()
+    val root = JSONObject()
         .put("app", BACKUP_APP)
         .put("format", BACKUP_FORMAT)
         .put("exportedAt", exportedAt.format(EXPORTED_AT))
         .put("companion", c)
         .put("entries", arr)
-        .toString(1)
+    if (selfNotes.isNotEmpty()) {
+        val notes = JSONArray()
+        selfNotes.sortedWith(compareBy<SelfNote> { it.createdAt }.thenBy { it.id }).forEach {
+            notes.put(JSONObject().put("id", it.id).put("text", it.text).put("createdAt", it.createdAt))
+        }
+        root.put("selfNotes", notes)
+    }
+    return root.toString(1)
 }
 
 // Strict readers: the platform org.json and the desktop one used in tests differ in how opt* coerces values
@@ -129,7 +149,22 @@ fun parseBackup(
         name = c?.str("name")?.trim()?.take(CompanionPrefs.NAME_MAX)?.takeIf { it.isNotEmpty() },
         accessory = c?.str("accessory")?.let { Accessory.parse(it).name },
     )
-    return BackupParse.Ok(Backup(root.str("exportedAt").orEmpty(), companion, byDate.values.toList()), skipped)
+    // Lines to yourself: optional; a malformed one is left out, the rest of the file still restores (T44).
+    val notes = (root.opt("selfNotes") as? JSONArray)?.let { a ->
+        (0 until a.length()).mapNotNull { (a.opt(it) as? JSONObject)?.let { o -> parseSelfNote(o, nowMillis) } }.distinctBy { it.id }
+    }.orEmpty()
+    return BackupParse.Ok(Backup(root.str("exportedAt").orEmpty(), companion, byDate.values.toList(), notes), skipped)
+}
+
+/** Longest id accepted from a file: a UUID is 36 characters. */
+private const val SELF_NOTE_ID_MAX = 64
+
+/** One line from the file, or null if malformed. Text trimmed to [SELF_NOTE_MAX]; `createdAt` capped at now. */
+private fun parseSelfNote(o: JSONObject, nowMillis: Long): SelfNote? {
+    val id = o.str("id")?.trim()?.takeIf { it.isNotEmpty() && it.length <= SELF_NOTE_ID_MAX } ?: return null
+    val text = cleanSelfNote(o.str("text") ?: return null) ?: return null
+    val createdAt = (o.num("createdAt")?.toLong() ?: 0L).coerceIn(0L, nowMillis)
+    return SelfNote(id, text, createdAt)
 }
 
 /** One day from the file, or null if it is malformed. Coordinates are clamped to the orb; tags are normalised. */

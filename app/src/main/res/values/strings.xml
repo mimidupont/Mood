@@ -270,7 +270,21 @@
     <string name="recap_image_description">%1$s: souhvězdí měsíce, %2$s</string>
     <!-- Záloha (T9) -->
     <string name="backup_title">Záloha</string>
-    <string name="backup_desc">Záloha je soubor se všemi tvými dny, poznámkami a štítky. Kam ho uložíš, je na tobě – aplikace sama nic nikam neposílá. Soubor není zašifrovaný, ukládej ho jen tam, kde je v bezpečí.</string>
+    <!-- Lines to yourself (T44) -->
+    <string name="selfnote_title">Vzkazy pro sebe</string>
+    <string name="selfnote_write">Napiš si větu pro těžší den.</string>
+    <string name="selfnote_waiting">Máš tu vzkaz od sebe.</string>
+    <string name="selfnote_open">Přečíst</string>
+    <string name="selfnote_other">Jiný vzkaz</string>
+    <string name="selfnote_written">Napsáno %1$s</string>
+    <string name="selfnote_label">Tvoje věta</string>
+    <string name="selfnote_save">Uložit</string>
+    <string name="selfnote_edit">Upravit</string>
+    <string name="selfnote_delete">Smazat</string>
+    <string name="selfnote_delete_title">Smazat tento vzkaz?</string>
+    <string name="selfnote_delete_body">Vzkaz zmizí z tohoto telefonu. Vrátit to nejde.</string>
+    <string name="selfnote_none">Zatím tu žádný vzkaz není. V dobrý den si ho můžeš napsat v Chvilce pro tebe.</string>
+    <string name="backup_desc">Záloha je soubor se všemi tvými dny, poznámkami, štítky a vzkazy pro sebe. Kam ho uložíš, je na tobě – aplikace sama nic nikam neposílá. Soubor není zašifrovaný, ukládej ho jen tam, kde je v bezpečí.</string>
     <!-- Month-end card and notification (T41) -->
     <string name="month_ready">Tvůj měsíc na obloze je hotový.</string>
     <string name="month_show">Ukázat</string>
@@ -342,7 +356,7 @@
     <string name="delete_all_title">Smazat data</string>
     <string name="delete_all">Smazat všechna data</string>
     <string name="delete_all_confirm_title">Smazat všechna data?</string>
-    <string name="delete_all_body">Smažou se všechny dny s poznámkami a štítky, jméno a doplněk společníka a nastavení připomenutí. Vrátit to nejde.</string>
+    <string name="delete_all_body">Smažou se všechny dny s poznámkami a štítky, vzkazy pro sebe, jméno a doplněk společníka a nastavení připomenutí. Vrátit to nejde.</string>
     <string name="delete_all_backup_hint">Chceš si je nejdřív uložit do zálohy?</string>
     <string name="delete_all_backup_first">Nejdřív uložit zálohu</string>
     <string name="delete_all_confirm">Smazat vše</string>

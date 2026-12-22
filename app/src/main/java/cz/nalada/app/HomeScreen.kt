@@ -77,6 +77,8 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     var showTool by rememberSaveable { mutableStateOf(false) }
     val companion by vm.companion.collectAsStateWithLifecycle()
     val days by vm.dayCount.collectAsStateWithLifecycle()
+    val selfNotes by vm.selfNotes.collectAsStateWithLifecycle() // "Chvilka pro tebe" (T44)
+    val todayDate by vm.todayDate.collectAsStateWithLifecycle()
 
     // The `updatedAt` of the entry this draft was last loaded from or synced to (null: none seen today). Saveable, so
     // after a tab switch or process death the same entry coming back is recognised and the draft is kept (T31).
@@ -140,6 +142,10 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 onBack = { scope.launch { pager.animateScrollToPage(0) } },
                 onTool = { toolChoice = it.name; showTool = true },
                 onHelp = { showHelp = true },
+                selfNotes = selfNotes,
+                onWriteSelfNote = vm::addSelfNote,
+                onDeleteSelfNote = vm::deleteSelfNote,
+                today = todayDate,
             )
             return@HorizontalPager
         }

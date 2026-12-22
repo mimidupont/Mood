@@ -272,7 +272,21 @@
     <string name="recap_image_description">%1$s: súhvezdie mesiaca, %2$s</string>
     <!-- Záloha (T9). TODO: SK proofread (backup_*, csv_*, cancel) -->
     <string name="backup_title">Záloha</string>
-    <string name="backup_desc">Záloha je súbor so všetkými tvojimi dňami, poznámkami a štítkami. Kam ho uložíš, je na tebe – aplikácia sama nič nikam neposiela. Súbor nie je zašifrovaný, ukladaj ho len tam, kde je v bezpečí.</string>
+    <!-- Lines to yourself (T44) -->
+    <string name="selfnote_title">Odkazy pre seba</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_write">Napíš si vetu pre ťažší deň.</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_waiting">Máš tu odkaz od seba.</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_open">Prečítať</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_other">Iný odkaz</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_written">Napísané %1$s</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_label">Tvoja veta</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_save">Uložiť</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_edit">Upraviť</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_delete">Zmazať</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_delete_title">Zmazať tento odkaz?</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_delete_body">Odkaz zmizne z tohto telefónu. Vrátiť to nejde.</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_none">Zatiaľ tu nie je žiadny odkaz. V dobrý deň si ho môžeš napísať v Chvíľke pre teba.</string> <!-- TODO: SK proofread -->
+    <string name="backup_desc">Záloha je súbor so všetkými tvojimi dňami, poznámkami, štítkami a odkazmi pre seba. Kam ho uložíš, je na tebe – aplikácia sama nič nikam neposiela. Súbor nie je zašifrovaný, ukladaj ho len tam, kde je v bezpečí.</string>
     <!-- Month-end card and notification (T41) -->
     <string name="month_ready">Tvoj mesiac na oblohe je hotový.</string> <!-- TODO: SK proofread -->
     <string name="month_show">Ukázať</string> <!-- TODO: SK proofread -->
@@ -344,7 +358,7 @@
     <string name="delete_all_title">Zmazať dáta</string>
     <string name="delete_all">Zmazať všetky dáta</string>
     <string name="delete_all_confirm_title">Zmazať všetky dáta?</string>
-    <string name="delete_all_body">Zmažú sa všetky dni s poznámkami a štítkami, meno a doplnok spoločníka a nastavenia pripomenutia. Vrátiť to nejde.</string>
+    <string name="delete_all_body">Zmažú sa všetky dni s poznámkami a štítkami, odkazy pre seba, meno a doplnok spoločníka a nastavenia pripomenutia. Vrátiť to nejde.</string>
     <string name="delete_all_backup_hint">Chceš si ich najprv uložiť do zálohy?</string>
     <string name="delete_all_backup_first">Najprv uložiť zálohu</string>
     <string name="delete_all_confirm">Zmazať všetko</string>
