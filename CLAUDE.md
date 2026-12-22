@@ -12,7 +12,7 @@ Czech is the default language; Slovak and English are full second and third lang
 ## Layout
 - All source: `app/src/main/java/cz/nalada/app/` (flat package; one file per screen or model).
 - Strings: `app/src/main/res/values/strings.xml` (Czech), `values-sk/strings.xml` (Slovak) and `values-en/strings.xml` (English).
-- Unit tests (JUnit 4, JVM only): `app/src/test/java/cz/nalada/app/`. 33 test files exist; keep them green.
+- Unit tests (JUnit 4, JVM only): `app/src/test/java/cz/nalada/app/`. 37 test files exist; keep them green.
 - Room schemas are exported to `app/schemas/` (DB is version 2; see `Db.kt`, `MIGRATION_1_2`).
 
 ## Build and test (Windows, run from the repo root)

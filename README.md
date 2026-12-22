@@ -700,6 +700,19 @@ suggestion card, first week, month end, widget suggestion.
   - Tests cover the rule and the order MONTH, BACKUP, WIDGET (`SuggestionsTest`).
   - NOT checked on a device yet: the system dialog, the widget's face and the midnight refresh after pinning
     (`onEnabled`). See the phase A device checks below.
+- **End of phase A (T38–T42).** The full CI command passes on a clean build: `testDebugUnitTest lintRelease
+  assembleRelease bundleRelease` (194 tests, 1 skipped as before; lint 0 errors), and `ci/check.sh` passes with the
+  same 3 permissions. 37 test files (`CLAUDE.md` updated). Proofreading marks: 33 Slovak and 24 English strings.
+  - **Phase A device checks: NOT done.** The test phone was not connected while phase A was built. Still to do on a
+    device:
+    - the smoke test: update from 1.8.0 over existing data, save a day, lock and unlock, back up, restore, delete
+      everything;
+    - every T38 check: cold start locks; 2 minutes away with an open note sheet locks, shows nothing personal, and the
+      text is back after unlocking; rotation, a language change and a short file-picker trip don't lock; a restore
+      after more than a minute in the file picker works; cancelling doesn't loop; help works while locked; the diary
+      doesn't flash before the lock screen;
+    - T39–T42 on screen: the cards, the tab dots and TalkBack's "nový tip", the first-week card with TalkBack, the
+      month notification and its "Ukázat", and pinning the widget.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.
