@@ -109,7 +109,18 @@ object TabTips {
     private const val FILE = "settings"
     const val CALENDAR = "tip_seen_calendar"
     const val INSIGHTS = "tip_seen_insights"
-    val KEYS = listOf(CALENDAR, INSIGHTS)
+    /** The "Your first week" card was closed (T40). */
+    const val FIRST_WEEK_CLOSED = "first_week_closed"
+    /** What [INSIGHTS] holds once Vzorce has shown the first-week card. */
+    const val FIRST_WEEK_ID = "first_week"
+    val KEYS = listOf(CALENDAR, INSIGHTS, FIRST_WEEK_CLOSED)
+
+    fun firstWeekClosed(ctx: Context): Boolean =
+        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(FIRST_WEEK_CLOSED, false)
+
+    fun closeFirstWeek(ctx: Context) {
+        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(FIRST_WEEK_CLOSED, true).apply()
+    }
 
     fun seen(ctx: Context, tab: String): String? = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(tab, null)
 

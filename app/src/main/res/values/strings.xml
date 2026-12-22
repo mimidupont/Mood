@@ -21,6 +21,11 @@
     <string name="pick_day_hint">Klepni na orb a uvidíš detail dne.</string>
     <string name="tab_insights">Vzorce</string>
     <string name="this_week">Tento týden</string>
+    <!-- Your first week on Vzorce (T40) -->
+    <string name="week_title">Tvůj první týden</string>
+    <string name="week_shade">Nejčastěji: %1$s (%2$d ze 7 dnů).</string>
+    <string name="week_mixed">Každý den trochu jiný.</string>
+    <string name="week_tag">Často u toho bylo: %1$s.</string>
     <string name="noticed">Co jsme si všimli</string>
     <string name="top_mood_insight">Za posledních 30 dní se nejčastěji objevuje: %1$s (%2$d z %3$d dní).</string>
     <string name="weekday_insight">Vzorec: %1$s – %2$s (%3$d z %4$d).</string>

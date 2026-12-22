@@ -180,7 +180,8 @@ class MainActivity : ComponentActivity() {
                 val look by vm.look.collectAsStateWithLifecycle()
                 // a suggestion waits in Kalendář that it has not shown yet (T39)
                 val calendarDot by vm.calendarDot.collectAsStateWithLifecycle()
-                val dots = mapOf(1 to calendarDot)
+                val insightsDot by vm.insightsDot.collectAsStateWithLifecycle() // "Your first week" waits (T40)
+                val dots = mapOf(1 to calendarDot, 2 to insightsDot)
                 CompositionLocalProvider(LocalMascotLook provides look) {
                 Scaffold(
                     modifier = Modifier.background(AppGradient),

@@ -397,6 +397,29 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
         tipsChanged()
     }
 
+    // ---- "Your first week" on Vzorce (T40) ----
+
+    /** The card shows: 7–13 saved days and not closed. */
+    val firstWeekShown: StateFlow<Boolean> = combine(dayCount, _tipsTick, _dataResets) { days, _, _ ->
+        firstWeekVisible(days, TabTips.firstWeekClosed(getApplication()))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** The dot on the Vzorce tab: the card shows and Vzorce has not been opened since. */
+    val insightsDot: StateFlow<Boolean> = combine(firstWeekShown, _tipsTick) { shown, _ ->
+        shown && TabTips.seen(getApplication(), TabTips.INSIGHTS) != TabTips.FIRST_WEEK_ID
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun insightsOpened() {
+        if (!firstWeekShown.value) return
+        TabTips.markSeen(getApplication(), TabTips.INSIGHTS, TabTips.FIRST_WEEK_ID)
+        tipsChanged()
+    }
+
+    fun closeFirstWeek() {
+        TabTips.closeFirstWeek(getApplication())
+        tipsChanged()
+    }
+
     fun backupReminderOn(): Boolean = !BackupPrefs.off(getApplication())
 
     fun lastBackupAt(): Long? = BackupPrefs.lastAt(getApplication())

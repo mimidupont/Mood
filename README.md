@@ -652,6 +652,18 @@ suggestion card, first week, month end, widget suggestion.
   - NOT tested automatically: that a cancelled or failed save does not count. It is two lines in
     `MoodViewModel.exportBackup`, which unit tests can't reach. NOT checked on a device yet: see the phase A device
     checks below.
+- **T40: "Your first week" card on Vzorce.** Pure `firstWeek(entries)` in `InsightsModel.kt` takes the first 7 saved
+  days by date (gaps allowed): their orbs, the most frequent `Shade` with its count (none on a tie: "Každý den trochu
+  jiný") and the most used tag if it appears at least twice. On a tie between tags, the first in `Trigger` order is
+  named; the task file did not say. `firstWeekVisible`: the card shows while there are `FIRST_WEEK_DAYS` (7–13) saved
+  days in total and it was not closed, so people who already have more never see it. It reads all entries, not the
+  30-day range.
+  - The card has the title, seven `MoodThumb`s in date order (TalkBack reads each as "4. ledna 2027: Klid"), one
+    sentence on the shade, one on the tag, the companion in its current growth stage with a calm face, and a close
+    button (48 dp).
+  - The Vzorce tab shows the T39 dot from the 7th saved day until Vzorce is opened. "Seen" (`tip_seen_insights`) and
+    "closed" (`first_week_closed`) are in `DELETE_ALL_PREF_KEYS`. New `FirstWeekTest`.
+  - NOT in this ticket: sharing the week as a picture. NOT checked on a device yet: see the phase A device checks below.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.
