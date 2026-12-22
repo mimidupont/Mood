@@ -253,6 +253,10 @@
     <string name="month_show">Ukázat</string>
     <string name="month_notif_label">Měsíc na obloze</string>
     <string name="month_notif_desc">Jednou měsíčně, když je hotové tvoje souhvězdí.</string>
+    <!-- Widget suggestion (T42); %1$s is the companion's name, in the nominative -->
+    <string name="suggest_widget">%1$s může bydlet i na tvé ploše. Ukazuje dnešní tvář; klidnou si zapneš v Profilu.</string>
+    <string name="widget_add">Přidat widget na plochu</string>
+    <string name="widget_add_manual">Podrž prst na ploše telefonu a vyber Widgety, potom Nálada.</string>
     <!-- Suggestion card and backup reminder (T39) -->
     <string name="suggest_backup">Tvoje dny jsou jen v tomto telefonu. Chceš si je uložit do zálohy?</string>
     <string name="suggest_later">Teď ne</string>

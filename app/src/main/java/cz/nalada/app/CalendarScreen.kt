@@ -71,6 +71,8 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     val suggestion by vm.suggestion.collectAsStateWithLifecycle()
     LaunchedEffect(suggestion) { vm.calendarOpened() }
     val saveBackup = rememberSaveBackup(vm)
+    // here, not inside the card: answering the card removes it, and the "add it by hand" dialog must outlive it (T42)
+    val addWidget = rememberAddWidget()
 
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
@@ -102,7 +104,18 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
             }
-            Suggestion.WIDGET, null -> Unit
+            Suggestion.WIDGET -> {
+                val companion by vm.companion.collectAsStateWithLifecycle()
+                SuggestionCard(
+                    text = stringResource(R.string.suggest_widget, companion.name),
+                    action = stringResource(R.string.widget_add),
+                    onAction = { vm.widgetOfferDone(); addWidget() },
+                    later = stringResource(R.string.suggest_later),
+                    onLater = vm::widgetOfferDone, // offered once: "not now" ends it too; Profil keeps a way to add it
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+            }
+            null -> Unit
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             val prev = stringResource(R.string.prev_month)

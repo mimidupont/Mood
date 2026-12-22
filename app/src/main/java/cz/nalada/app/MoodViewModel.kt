@@ -370,6 +370,9 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
                 backupOff = BackupPrefs.off(ctx),
                 previousMonthDays = daysIn(YearMonth.from(today).minusMonths(1), entries.map { it.date }),
                 monthSeen = MonthSkyPrefs.seen(ctx),
+                widgetPlaced = MoodWidget.placed(ctx),
+                widgetPinSupported = MoodWidget.pinSupported(ctx),
+                widgetOfferDone = WidgetOfferPrefs.done(ctx),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -432,6 +435,15 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
         MonthSkyPrefs.setSeen(getApplication(), month)
         tipsChanged()
     }
+
+    /** Either button on the widget card: it is offered once (T42). */
+    fun widgetOfferDone() {
+        WidgetOfferPrefs.setDone(getApplication())
+        tipsChanged()
+    }
+
+    /** From onResume: a widget may have been placed or removed, a day may have changed, while the app was away. */
+    fun refreshSuggestions() = tipsChanged()
 
     fun backupReminderOn(): Boolean = !BackupPrefs.off(getApplication())
 

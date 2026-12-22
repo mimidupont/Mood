@@ -110,6 +110,18 @@ object MoodWidget {
     fun placed(ctx: Context): Boolean =
         AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx, MoodWidgetProvider::class.java)).isNotEmpty()
 
+    /** Whether the launcher lets an app offer its widget (T42). False on errors: then the offer is simply not made. */
+    fun pinSupported(ctx: Context): Boolean =
+        runCatching { AppWidgetManager.getInstance(ctx).isRequestPinAppWidgetSupported }.getOrDefault(false)
+
+    /**
+     * Opens the launcher's own "add widget" dialog. False if the launcher refused or threw (some do): the caller then
+     * explains how to add it by hand. When placed, [MoodWidgetProvider.onEnabled] schedules the midnight refresh.
+     */
+    fun requestPin(ctx: Context): Boolean = runCatching {
+        AppWidgetManager.getInstance(ctx).requestPinAppWidget(ComponentName(ctx, MoodWidgetProvider::class.java), null, null)
+    }.getOrDefault(false)
+
     /**
      * Redraws every placed widget. Cheap no-op when none is placed. Safe to call from any coroutine, and it never
      * throws (T35, R9): a full disk or a launcher hiccup must not crash the app, least of all in the background.

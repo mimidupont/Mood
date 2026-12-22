@@ -248,6 +248,10 @@
     <string name="month_show">Show me</string> <!-- TODO: EN proofread -->
     <string name="month_notif_label">Month in the sky</string> <!-- TODO: EN proofread -->
     <string name="month_notif_desc">Once a month, when your constellation is ready.</string> <!-- TODO: EN proofread -->
+    <!-- Widget suggestion (T42); %1$s is the companion's name, in the nominative -->
+    <string name="suggest_widget">%1$s can live on your home screen too. It shows today\'s face; you can choose a calm one in Profile.</string> <!-- TODO: EN proofread -->
+    <string name="widget_add">Add the widget to the home screen</string> <!-- TODO: EN proofread -->
+    <string name="widget_add_manual">Touch and hold your home screen, choose Widgets, then Nálada.</string> <!-- TODO: EN proofread -->
     <!-- Suggestion card and backup reminder (T39) -->
     <string name="suggest_backup">Your days are only on this phone. Would you like to save a backup?</string> <!-- TODO: EN proofread -->
     <string name="suggest_later">Not now</string> <!-- TODO: EN proofread -->

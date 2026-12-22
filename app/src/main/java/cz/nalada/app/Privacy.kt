@@ -176,6 +176,12 @@ fun PrivacyCard(vm: MoodViewModel) {
                 stringResource(R.string.calm_widget_desc),
                 fontSize = 13.sp, lineHeight = 19.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp),
             )
+            // For people who said no to the card in Kalendář (T42). Hidden where the launcher can't pin widgets.
+            val canPin = remember { MoodWidget.pinSupported(ctx) }
+            if (canPin) {
+                val addWidget = rememberAddWidget()
+                LinkRow(stringResource(R.string.widget_add), addWidget)
+            }
         }
     }
 }

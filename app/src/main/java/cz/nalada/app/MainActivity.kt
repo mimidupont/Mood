@@ -95,6 +95,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         vm.refreshToday()
         vm.reloadCompanion()
+        vm.refreshSuggestions() // e.g. the widget was just added to the home screen (T42)
         // keep the home-screen widget in step (date change, language change)
         lifecycleScope.launch { MoodWidget.update(applicationContext) }
     }

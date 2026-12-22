@@ -56,4 +56,30 @@ class SuggestionsTest {
         assertNotEquals(first, suggestionId(Suggestion.BACKUP, base.copy(backupSnoozedUntil = today)))
         assertNotEquals(first, suggestionId(Suggestion.BACKUP, base.copy(lastBackupAt = at(today.minusDays(31)))))
     }
+
+    // ---- T42: the widget ----
+
+    /** 3 saved days, no widget, the launcher can pin, never answered: too few days for a backup, so only the widget. */
+    private val widgetBase = SuggestionState(
+        today = today, zone = zone, savedDays = 3, lastChangeAt = at(today, 9), widgetPinSupported = true,
+    )
+
+    @Test fun widgetFromThreeDays() {
+        assertNull(nextSuggestion(widgetBase.copy(savedDays = 2)))
+        assertEquals(Suggestion.WIDGET, nextSuggestion(widgetBase))
+    }
+
+    @Test fun noWidgetCardWhenPlacedUnsupportedOrAnswered() {
+        assertNull(nextSuggestion(widgetBase.copy(widgetPlaced = true)))
+        assertNull(nextSuggestion(widgetBase.copy(widgetPinSupported = false)))
+        assertNull(nextSuggestion(widgetBase.copy(widgetOfferDone = true)))
+    }
+
+    @Test fun orderIsMonthThenBackupThenWidget() {
+        val all = widgetBase.copy(savedDays = 30, previousMonthDays = 10, today = LocalDate.of(2027, 3, 2))
+        assertEquals(Suggestion.MONTH, nextSuggestion(all))
+        assertEquals(Suggestion.BACKUP, nextSuggestion(all.copy(monthSeen = "2027-02")))
+        assertEquals(Suggestion.WIDGET, nextSuggestion(all.copy(monthSeen = "2027-02", backupOff = true)))
+        assertNull(nextSuggestion(all.copy(monthSeen = "2027-02", backupOff = true, widgetOfferDone = true)))
+    }
 }

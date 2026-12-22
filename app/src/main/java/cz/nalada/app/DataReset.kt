@@ -15,7 +15,8 @@ private const val SETTINGS_FILE = "settings"
  * are not the user's data. A new *Prefs object that stores personal data must add its keys here.
  */
 val DELETE_ALL_PREF_KEYS: List<String> get() =
-    CompanionPrefs.KEYS + ReminderPrefs.KEYS + BackupPrefs.KEYS + TabTips.KEYS + MonthSkyPrefs.KEY_SEEN
+    CompanionPrefs.KEYS + ReminderPrefs.KEYS + BackupPrefs.KEYS + TabTips.KEYS + MonthSkyPrefs.KEY_SEEN +
+        WidgetOfferPrefs.KEY
 
 /** Removes [DELETE_ALL_PREF_KEYS]. The caller also deletes the entries, cancels the reminder and updates the widget. */
 fun clearUserPrefs(ctx: Context) {

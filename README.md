@@ -685,6 +685,21 @@ suggestion card, first week, month end, widget suggestion.
   - New `MonthSkyTest`. `ReminderFireTest` is unchanged and passes. Permissions unchanged.
   - NOT checked on a device yet: an alarm on a real 1st of the month, the notification and its channel name, and the
     card's "Ukázat". See the phase A device checks below.
+- **T42: Widget suggestion.** `Suggestion.WIDGET`, last in the order: at least `WIDGET_MIN_DAYS` (3) saved days, no
+  Nálada widget placed (`MoodWidget.placed`), the launcher can pin one (`MoodWidget.pinSupported`), and the card was
+  never answered. It is offered once: "Přidat widget na plochu" and "Teď ne" both end it for good
+  (`widget_offer_done`, in `DELETE_ALL_PREF_KEYS`).
+  - The card names the companion (nominative, as the user named it), says the widget shows today's face, and points
+    to the calm face in Profil.
+  - "Přidat" calls `MoodWidget.requestPin`, wrapped because some launchers return false or throw. In that case a short
+    dialog explains how to add it by hand (`widget_add_manual`). That dialog lives on the Kalendář screen, not in the
+    card, so it survives the card going away.
+  - Profil's privacy card has a permanent "Přidat widget na plochu" row under the calm-face switch, hidden when
+    pinning is not supported.
+  - The suggestions are read again on every resume, so a widget added from the home screen ends the offer at once.
+  - Tests cover the rule and the order MONTH, BACKUP, WIDGET (`SuggestionsTest`).
+  - NOT checked on a device yet: the system dialog, the widget's face and the midnight refresh after pinning
+    (`onEnabled`). See the phase A device checks below.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

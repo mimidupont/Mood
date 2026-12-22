@@ -255,6 +255,10 @@
     <string name="month_show">Ukázať</string> <!-- TODO: SK proofread -->
     <string name="month_notif_label">Mesiac na oblohe</string> <!-- TODO: SK proofread -->
     <string name="month_notif_desc">Raz mesačne, keď je hotové tvoje súhvezdie.</string> <!-- TODO: SK proofread -->
+    <!-- Widget suggestion (T42); %1$s is the companion's name, in the nominative -->
+    <string name="suggest_widget">%1$s môže bývať aj na tvojej ploche. Ukazuje dnešnú tvár; pokojnú si zapneš v Profile.</string> <!-- TODO: SK proofread -->
+    <string name="widget_add">Pridať widget na plochu</string> <!-- TODO: SK proofread -->
+    <string name="widget_add_manual">Podrž prst na ploche telefónu a vyber Widgety, potom Nálada.</string> <!-- TODO: SK proofread -->
     <!-- Suggestion card and backup reminder (T39) -->
     <string name="suggest_backup">Tvoje dni sú len v tomto telefóne. Chceš si ich uložiť do zálohy?</string> <!-- TODO: SK proofread -->
     <string name="suggest_later">Teraz nie</string> <!-- TODO: SK proofread -->
