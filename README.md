@@ -713,6 +713,31 @@ suggestion card, first week, month end, widget suggestion.
       doesn't flash before the lock screen;
     - T39–T42 on screen: the cards, the tab dots and TalkBack's "nový tip", the first-week card with TalkBack, the
       month notification and its "Ukázat", and pinning the widget.
+- **T43: Vzorce v2: shades, intensity, 90 days.** A "30 dní / 90 dní" selector (`INSIGHT_RANGES`, kept with
+  `rememberSaveable`) applies to everything below "Tento týden". Ninety days are read once; the 30-day view and
+  "Tento týden" are slices of it. Everything is computed once per change of data, range or day (`remember`), not on
+  every recomposition. All logic is pure, in `InsightsModel.kt`.
+  - **Most frequent shades:** the top 3 (`TOP_SHADES`) with "x z y dní". The counting is one function,
+    `shadeCounts`, which `monthRecap` now uses too, so the two never disagree (`RecapModelTest` unchanged and passing).
+    It replaces the old "Za posledních 30 dní se nejčastěji objevuje…" sentence; `top_mood_insight` is removed.
+  - **Intensity:** three plain bars (mírná, střední, silná) with day counts. No average, no arrow, no trend.
+  - **Weeks:** one column per calendar week, each the average of `MoodBlend.weights` over that week's saved days. A
+    week with no entries is an empty track. The task file says 5 or 13 columns; in the code a range touches every
+    calendar week it overlaps, so 30 days give 5 or 6 columns and 90 days 13 or 14. Month starts are labelled. A
+    legend names the six colours, so the columns never rely on colour alone. TalkBack reads each week as one sentence
+    ("Týden od 16. listopadu: Klid 27 %, Úzkost 25 %, Radost 18 %").
+  - **Unchanged:** `weekdayPattern` and `triggerPattern` stay on the 6 moods and use the selected range; thresholds
+    are not lowered. The 7-day minimum (`INSIGHTS_MIN_DAYS`) and the crisis card stay. Under 7 days in the range, the
+    empty state adds "Ještě %d dní do prvních vzorců" as a plural.
+  - **New texts** (the task file gave none; Czech for approval, SK/EN marked for proofreading): "Nejčastější odstíny",
+    "%1$d z %2$d dní" (plural), "Intenzita", "Po týdnech", "Týden od %1$s: %2$s", "Týden od %1$s: bez záznamu",
+    "%d dní" (plural, the range buttons and intensity counts), "Ještě %d dní do prvních vzorců." (plural). None
+    compares periods or judges them.
+  - New `InsightsV2Test`: range edges (day 30, day 90), ties, MIXED, empty weeks, a year change, all entries in one
+    week, and `monthRecap` sharing the count.
+  - **Checked on the Huawei** (release build, real data): both ranges, shade counts ("13 of 27 days", "15 of 33
+    days"), the three intensity bars including "0 days", 14 week columns for 90 days with TalkBack sentences. NOT
+    checked: TalkBack itself reading them aloud.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

@@ -28,11 +28,7 @@ fun monthRecap(month: YearMonth, entries: List<MoodEntry>): MonthRecap {
         .distinctBy { it.first }
         .sortedBy { it.first }
     val stars = inMonth.map { (d, e) -> RecapStar(d.dayOfMonth, e.point()) }
-    val top = stars.groupingBy { Shade.of(it.point) }.eachCount()
-        .entries
-        .sortedWith(compareByDescending<Map.Entry<Shade, Int>> { it.value }.thenBy { it.key.ordinal })
-        .take(3)
-        .map { ShadeCount(it.key, it.value) }
+    val top = shadeCounts(stars.map { it.point }).take(3) // the same counting as Vzorce (T43)
     val main = top.firstOrNull()?.let { t -> stars.filter { Shade.of(it.point) == t.shade } }.orEmpty()
     val face = if (main.isEmpty()) OrbPoint(0.5f, 0.5f) else OrbPoint(
         main.map { it.point.x }.average().toFloat(),

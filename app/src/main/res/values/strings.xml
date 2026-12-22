@@ -26,8 +26,31 @@
     <string name="week_shade">Nejčastěji: %1$s (%2$d ze 7 dnů).</string>
     <string name="week_mixed">Každý den trochu jiný.</string>
     <string name="week_tag">Často u toho bylo: %1$s.</string>
+    <!-- Vzorce v2 (T43) -->
+    <string name="shades_title">Nejčastější odstíny</string>
+    <string name="intensity_title">Intenzita</string>
+    <string name="weeks_title">Po týdnech</string>
+    <string name="week_desc">Týden od %1$s: %2$s</string>
+    <string name="week_empty_desc">Týden od %1$s: bez záznamu</string>
+    <plurals name="days_n">
+        <item quantity="one">%d den</item>
+        <item quantity="few">%d dny</item>
+        <item quantity="many">%d dne</item>
+        <item quantity="other">%d dní</item>
+    </plurals>
+    <plurals name="shade_of_days">
+        <item quantity="one">%1$d z %2$d dne</item>
+        <item quantity="few">%1$d z %2$d dnů</item>
+        <item quantity="many">%1$d z %2$d dne</item>
+        <item quantity="other">%1$d z %2$d dní</item>
+    </plurals>
+    <plurals name="insights_until">
+        <item quantity="one">Ještě %d den do prvních vzorců.</item>
+        <item quantity="few">Ještě %d dny do prvních vzorců.</item>
+        <item quantity="many">Ještě %d dne do prvních vzorců.</item>
+        <item quantity="other">Ještě %d dní do prvních vzorců.</item>
+    </plurals>
     <string name="noticed">Co jsme si všimli</string>
-    <string name="top_mood_insight">Za posledních 30 dní se nejčastěji objevuje: %1$s (%2$d z %3$d dní).</string>
     <string name="weekday_insight">Vzorec: %1$s – %2$s (%3$d z %4$d).</string>
     <string name="insights_empty">Zaznamenej alespoň 7 dní a objeví se první vzorce.</string>
     <string name="need_help">Potřebuješ s někým mluvit?</string>

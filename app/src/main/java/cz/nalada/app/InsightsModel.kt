@@ -92,3 +92,62 @@ fun firstWeek(entries: List<MoodEntry>): FirstWeek? {
 
 /** Whether the card shows: 7–13 saved days in total and not closed. People who already have more never see it. */
 fun firstWeekVisible(savedDays: Int, dismissed: Boolean): Boolean = savedDays in FIRST_WEEK_DAYS && !dismissed
+
+// ---- Vzorce v2 (T43): shades, intensity and weeks over 30 or 90 days ----
+
+/** The ranges Vzorce offers; 30 is the default. */
+val INSIGHT_RANGES = listOf(30, 90)
+
+/** Below this many saved days in the range, Vzorce shows its empty state instead of patterns. */
+const val INSIGHTS_MIN_DAYS = 7
+
+/** How many of the top shades Vzorce lists. */
+const val TOP_SHADES = 3
+
+/** The entries from [days] days back up to [today], both included (day 1 is today, day [days] the oldest). */
+fun inRange(entries: List<MoodEntry>, today: LocalDate, days: Int): List<MoodEntry> {
+    val from = today.minusDays(days - 1L).toString()
+    val to = today.toString()
+    return entries.filter { it.date in from..to }
+}
+
+/**
+ * How many days each shade came up, most frequent first, ties in [Shade] order. The one place shades are counted:
+ * Vzorce and the month picture ([monthRecap]) use it, so the two never disagree.
+ */
+fun shadeCounts(points: List<OrbPoint>): List<ShadeCount> =
+    points.groupingBy { Shade.of(it) }.eachCount()
+        .entries
+        .sortedWith(compareByDescending<Map.Entry<Shade, Int>> { it.value }.thenBy { it.key.ordinal })
+        .map { ShadeCount(it.key, it.value) }
+
+/** Day counts for mild, moderate and strong, always all three in that order (a zero is shown, not hidden). */
+fun intensityCounts(entries: List<MoodEntry>): List<Pair<Intensity, Int>> {
+    val counts = entries.groupingBy { Intensity.of(it.point()) }.eachCount()
+    return Intensity.entries.map { it to (counts[it] ?: 0) }
+}
+
+/**
+ * One calendar week (Monday to Sunday) in the range. [weights] is the average of [MoodBlend.weights] over the week's
+ * saved days, in [Mood] order, or null for a week with no entries: an empty track, never a zero.
+ */
+data class WeekColumn(val start: LocalDate, val days: Int, val weights: List<Float>?)
+
+/**
+ * Every calendar week that overlaps the range ending [today], oldest first. A 30-day range touches 5 or 6 weeks,
+ * a 90-day range 13 or 14, depending on the weekday.
+ */
+fun weekColumns(entries: List<MoodEntry>, today: LocalDate, days: Int): List<WeekColumn> {
+    val first = today.minusDays(days - 1L)
+    val firstMonday = first.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val byWeek = inRange(entries, today, days).groupBy {
+        LocalDate.parse(it.date).with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    }
+    return generateSequence(firstMonday) { it.plusWeeks(1) }.takeWhile { !it.isAfter(today) }.map { monday ->
+        val week = byWeek[monday].orEmpty()
+        val avg = if (week.isEmpty()) null else Mood.entries.indices.map { i ->
+            week.map { MoodBlend.weights(it.point())[i] }.average().toFloat()
+        }
+        WeekColumn(monday, week.size, avg)
+    }.toList()
+}
