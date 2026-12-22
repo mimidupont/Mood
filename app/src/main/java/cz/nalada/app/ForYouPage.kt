@@ -1,5 +1,6 @@
 package cz.nalada.app
 
+import java.time.LocalDate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -37,7 +38,17 @@ import androidx.compose.ui.unit.sp
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ForYouPage(point: OrbPoint, onBack: () -> Unit, onTool: (Tool) -> Unit, onHelp: () -> Unit, modifier: Modifier = Modifier) {
+fun ForYouPage(
+    point: OrbPoint,
+    onBack: () -> Unit,
+    onTool: (Tool) -> Unit,
+    onHelp: () -> Unit,
+    modifier: Modifier = Modifier,
+    selfNotes: List<SelfNote> = emptyList(),
+    onWriteSelfNote: (String) -> Unit = {},
+    onDeleteSelfNote: (String) -> Unit = {},
+    today: LocalDate = LocalDate.now(),
+) {
     val shade = Shade.of(point)
     val suggested = Tool.forShade(shade)
     Column(
@@ -77,7 +88,7 @@ fun ForYouPage(point: OrbPoint, onBack: () -> Unit, onTool: (Tool) -> Unit, onHe
                     onClick = { onTool(suggested) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(top = 4.dp),
                     shape = RoundedCornerShape(26.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = LocalNaladaColors.current.onAccent),
                 ) { Text(stringResource(R.string.tool_start), fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
             }
         }
@@ -89,7 +100,7 @@ fun ForYouPage(point: OrbPoint, onBack: () -> Unit, onTool: (Tool) -> Unit, onHe
                     AssistChip(
                         onClick = { onTool(t) },
                         label = { Text(stringResource(t.title)) },
-                        colors = AssistChipDefaults.assistChipColors(containerColor = Color.White, labelColor = Ink),
+                        colors = AssistChipDefaults.assistChipColors(containerColor = LocalNaladaColors.current.pill, labelColor = Ink),
                     )
                 }
             }
@@ -104,9 +115,15 @@ fun ForYouPage(point: OrbPoint, onBack: () -> Unit, onTool: (Tool) -> Unit, onHe
                 Button(
                     onClick = onHelp,
                     modifier = Modifier.heightIn(min = 48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE9E6FB), contentColor = Color(0xFF2E2594)),
+                    colors = ButtonDefaults.buttonColors(containerColor = LocalNaladaColors.current.chip, contentColor = LocalNaladaColors.current.chipText),
                 ) { Text(stringResource(R.string.crisis_button), fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             }
+        }
+
+        // Lines to yourself (T44), always below the crisis card, so it never moves down because of them.
+        when {
+            shade in DIFFICULT_SHADES && selfNotes.isNotEmpty() -> SelfNoteReadCard(selfNotes, today, onDeleteSelfNote)
+            shade in SELF_NOTE_WRITE_SHADES && selfNotes.size < SELF_NOTES_MAX -> SelfNoteWriteCard(onWriteSelfNote)
         }
     }
 }

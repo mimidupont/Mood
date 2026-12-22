@@ -35,8 +35,8 @@ class NoteTest {
 
     @Test fun detailsChangedComparesTrimmedNoteAndTags() {
         val saved = MoodEntry("2026-12-16", 0.5f, 0.5f, 0L, "Ráno", "SLEEP")
-        assertEquals(false, detailsChanged(saved, "Ráno  ", "SLEEP")) // the stored note is trimmed on save
-        assertEquals(true, detailsChanged(saved, "Ráno a káva", "SLEEP"))
-        assertEquals(true, detailsChanged(saved, "Ráno", "SLEEP,WORK"))
+        assertEquals(false, detailsChanged(saved, "Ráno  ", "SLEEP", "")) // the stored note is trimmed on save
+        assertEquals(true, detailsChanged(saved, "Ráno a káva", "SLEEP", ""))
+        assertEquals(true, detailsChanged(saved, "Ráno", "SLEEP,WORK", ""))
     }
 }

@@ -157,7 +157,7 @@ fun OnboardingScreen(companionName: String, onFinish: (name: String) -> Unit) {
             repeat(PAGES) { i ->
                 Box(
                     Modifier.height(8.dp).width(if (i == page) 24.dp else 8.dp).clip(CircleShape)
-                        .background(if (i == page) Indigo else Color(0xFFCFCBE6)),
+                        .background(if (i == page) Indigo else LocalNaladaColors.current.outline),
                 )
             }
         }
@@ -166,7 +166,7 @@ fun OnboardingScreen(companionName: String, onFinish: (name: String) -> Unit) {
             onClick = { if (last) acceptReminder() else scope.launch { pager.animateScrollToPage(page + 1) } },
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(bottom = if (last) 0.dp else 8.dp),
             shape = RoundedCornerShape(26.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = Color.White),
+            colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = LocalNaladaColors.current.onAccent),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
         ) {
             Text(stringResource(if (last) R.string.ob_rem_yes else R.string.next), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -273,8 +273,8 @@ private fun CompanionPage(name: String, onNameChange: (String) -> Unit) {
 @Composable
 private fun StepRow(number: String, text: String) {
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(24.dp).clip(CircleShape).background(Color(0xFFE9E6FB)), contentAlignment = Alignment.Center) {
-            Text(number, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2E2594))
+        Box(Modifier.size(24.dp).clip(CircleShape).background(LocalNaladaColors.current.chip), contentAlignment = Alignment.Center) {
+            Text(number, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = LocalNaladaColors.current.chipText)
         }
         Text(text, fontSize = 15.sp, lineHeight = 22.sp, color = Ink, modifier = Modifier.weight(1f))
     }
@@ -338,8 +338,8 @@ private fun ReminderPage(hour: Int, minute: Int, onTimeChange: (Int, Int) -> Uni
 @Composable
 private fun PromiseRow(text: String) {
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(24.dp).clip(CircleShape).background(Color(0xFFE9E6FB)), contentAlignment = Alignment.Center) {
-            Text("✓", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2E2594))
+        Box(Modifier.size(24.dp).clip(CircleShape).background(LocalNaladaColors.current.chip), contentAlignment = Alignment.Center) {
+            Text("✓", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = LocalNaladaColors.current.chipText)
         }
         Text(text, fontSize = 15.sp, lineHeight = 22.sp, color = Ink, modifier = Modifier.weight(1f))
     }

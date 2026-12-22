@@ -65,7 +65,7 @@ fun CompanionSheet(
     val commit = { if (name.isNotBlank() && name.trim() != settings.name) onNameChange(name) }
     val look = MascotLook.of(days, settings.accessory)
 
-    ModalBottomSheet(onDismissRequest = { commit(); onDismiss() }, containerColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = { commit(); onDismiss() }, containerColor = LocalNaladaColors.current.card) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -87,7 +87,7 @@ fun CompanionSheet(
                 LinearProgressIndicator(
                     progress = { (days - from).toFloat() / (stage.fromDays - from) },
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    color = Indigo, trackColor = Color(0xFFE9E6FB),
+                    color = Indigo, trackColor = LocalNaladaColors.current.chip,
                 )
                 Text(
                     pluralStringResource(R.plurals.growth_next, missing, missing, stringResource(stage.label)),
@@ -99,7 +99,7 @@ fun CompanionSheet(
             Text(
                 stringResource(R.string.companion_no_streaks),
                 fontSize = 13.sp, lineHeight = 19.sp, color = Muted, textAlign = TextAlign.Center,
-                modifier = Modifier.background(Color(0xFFF4F2FE), RoundedCornerShape(14.dp)).padding(12.dp),
+                modifier = Modifier.background(LocalNaladaColors.current.inset, RoundedCornerShape(14.dp)).padding(12.dp),
             )
 
             NoKeyboardLearning {
@@ -138,7 +138,7 @@ fun CompanionSheet(
                 onClick = { commit(); onDismiss() },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(top = 4.dp),
                 shape = RoundedCornerShape(26.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = LocalNaladaColors.current.onAccent),
             ) { Text(stringResource(R.string.done), fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
         }
     }
@@ -151,7 +151,7 @@ private fun AccessoryTile(accessory: Accessory, growth: Growth, selected: Boolea
     Column(
         Modifier
             .width(92.dp)
-            .background(if (selected) Color(0xFFE9E6FB) else Color(0xFFF8F7FC), shape)
+            .background(if (selected) LocalNaladaColors.current.chip else LocalNaladaColors.current.insetAlt, shape)
             .border(if (selected) 2.dp else 0.dp, if (selected) Indigo else Color.Transparent, shape)
             .clickable(enabled = lockedFor == null, role = Role.RadioButton, onClick = onClick)
             .semantics { this.selected = selected }

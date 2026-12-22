@@ -1,5 +1,13 @@
 package cz.nalada.app
 
+import androidx.compose.runtime.ReadOnlyComposable
+import kotlin.math.roundToInt
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.runtime.mutableIntStateOf
 import java.time.format.FormatStyle
 import java.time.format.DateTimeFormatter
 import androidx.compose.runtime.LaunchedEffect
@@ -51,16 +59,24 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
 
-private val Track = Color(0xFFEEEAF8)
-private val Hairline = Color(0xFFE3E1F0)
+// Empty bar parts and the chart grid follow the theme (T46).
+private val Track: Color @Composable @ReadOnlyComposable get() = LocalNaladaColors.current.track
+private val Hairline: Color @Composable @ReadOnlyComposable get() = LocalNaladaColors.current.hairline
 
 @Composable
 fun InsightsScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     val locale = appLocale()
     val today by vm.todayDate.collectAsStateWithLifecycle()
-    val entries by remember(today) { vm.range(today.minusDays(29), today) }
+    // 90 days are read once; "This week" and the 30-day view are slices of it (T43).
+    val last90 by remember(today) { vm.range(today.minusDays(INSIGHT_RANGES.max() - 1L), today) }
         .collectAsStateWithLifecycle(initialValue = emptyList())
-    val byDate = entries.associateBy { it.date }
+    val byDate = last90.associateBy { it.date }
+    var range by rememberSaveable { mutableIntStateOf(INSIGHT_RANGES.first()) }
+    // computed once per change of data, range or day, not on every recomposition
+    val entries = remember(last90, range, today) { inRange(last90, today, range) }
+    val shades = remember(entries) { shadeCounts(entries.map { it.point() }).take(TOP_SHADES) }
+    val intensities = remember(entries) { intensityCounts(entries) }
+    val weeks = remember(entries, range, today) { weekColumns(entries, today, range) }
     val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     var showHelp by rememberSaveable { mutableStateOf(false) }
     val debuggable = (LocalContext.current.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
@@ -69,7 +85,9 @@ fun InsightsScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     val firstWeekShown by vm.firstWeekShown.collectAsStateWithLifecycle()
     LaunchedEffect(firstWeekShown) { vm.insightsOpened() }
     val all by vm.all.collectAsStateWithLifecycle(initialValue = emptyList())
-    val week = if (firstWeekShown) remember(all) { firstWeek(all) } else null
+    val tags by vm.customTags.collectAsStateWithLifecycle() // T45: your own tags count like built-in ones
+    val known = remember(tags) { tags.mapTo(HashSet()) { it.id } }
+    val week = if (firstWeekShown) remember(all, known) { firstWeek(all, known) } else null
 
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
@@ -77,7 +95,7 @@ fun InsightsScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     ) {
         Text(stringResource(R.string.tab_insights), fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, color = Ink)
 
-        week?.let { FirstWeekCard(it, onClose = vm::closeFirstWeek) }
+        week?.let { FirstWeekCard(it, tags, onClose = vm::closeFirstWeek) }
 
         InfoCard {
             Text(stringResource(R.string.this_week), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
@@ -93,19 +111,33 @@ fun InsightsScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             }
         }
 
+        RangeSelector(range) { range = it }
+
         InfoCard {
             Text(stringResource(R.string.noticed), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-            if (entries.size < 7) {
+            if (entries.size < INSIGHTS_MIN_DAYS) {
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Mascot(Mood.TIRED, Modifier.size(56.dp))
-                    Text(stringResource(R.string.insights_empty), fontSize = 14.sp, lineHeight = 21.sp, color = Muted, modifier = Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.insights_empty), fontSize = 14.sp, lineHeight = 21.sp, color = Muted)
+                        val left = INSIGHTS_MIN_DAYS - entries.size
+                        Text(
+                            pluralStringResource(R.plurals.insights_until, left, left),
+                            fontSize = 14.sp, lineHeight = 21.sp, color = Ink, modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
                 }
             } else {
+                // The 12 shades Dnes speaks in, with plain counts: it describes, it never rates (T43).
+                Text(stringResource(R.string.shades_title), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Ink, modifier = Modifier.padding(top = 8.dp))
+                shades.forEach { s ->
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(s.shade.label), fontSize = 14.sp, color = Ink, modifier = Modifier.weight(1f))
+                        Text(pluralStringResource(R.plurals.shade_of_days, entries.size, s.days, entries.size), fontSize = 14.sp, color = Muted)
+                    }
+                }
+                // Weekday and tag patterns stay on the 6 moods: 12 shades would almost never reach minShare.
                 val top = moodCounts(entries).first()
-                Text(
-                    stringResource(R.string.top_mood_insight, stringResource(top.mood.label), top.count, entries.size),
-                    fontSize = 14.sp, lineHeight = 21.sp, color = Muted, modifier = Modifier.padding(top = 6.dp),
-                )
                 weekdayPattern(entries, overall = top.mood)?.let { p ->
                     Text(
                         stringResource(
@@ -116,13 +148,18 @@ fun InsightsScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                         fontSize = 14.sp, lineHeight = 21.sp, color = Muted, modifier = Modifier.padding(top = 8.dp),
                     )
                 }
-                triggerPattern(entries, overall = top.mood)?.let { p ->
+                triggerPattern(entries, overall = top.mood, known = known)?.let { p ->
                     Text(
-                        stringResource(R.string.trigger_insight, stringResource(p.trigger.label), stringResource(p.mood.label), p.count, p.total),
+                        stringResource(R.string.trigger_insight, dayTagLabel(p.trigger, tags), stringResource(p.mood.label), p.count, p.total),
                         fontSize = 14.sp, lineHeight = 21.sp, color = Muted, modifier = Modifier.padding(top = 8.dp),
                     )
                 }
             }
+        }
+
+        if (entries.size >= INSIGHTS_MIN_DAYS) {
+            IntensityCard(intensities, entries.size)
+            WeeksCard(weeks, locale)
         }
 
         InfoCard {
@@ -131,7 +168,7 @@ fun InsightsScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 Button(
                     onClick = { showHelp = true },
                     modifier = Modifier.heightIn(min = 48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE9E6FB), contentColor = Color(0xFF2E2594)),
+                    colors = ButtonDefaults.buttonColors(containerColor = LocalNaladaColors.current.chip, contentColor = LocalNaladaColors.current.chipText),
                 ) { Text(stringResource(R.string.crisis_button), fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             }
         }
@@ -181,7 +218,7 @@ internal fun HelpDialog(onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = LocalNaladaColors.current.card,
         title = { Text(stringResource(R.string.crisis_title), fontWeight = FontWeight.Bold, color = Ink) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -213,7 +250,7 @@ private fun NoDialerDialog(name: String, number: String, onDismiss: () -> Unit) 
     val shown = numberToShow(number)
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = LocalNaladaColors.current.card,
         title = { Text(name, fontWeight = FontWeight.Bold, color = Ink) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -277,7 +314,7 @@ private fun CallRow(name: String, number: String, description: Int?, onChat: (()
  * used tag, and the companion as it is now. It describes; it never rates the week.
  */
 @Composable
-private fun FirstWeekCard(week: FirstWeek, onClose: () -> Unit) {
+private fun FirstWeekCard(week: FirstWeek, tags: List<CustomTag>, onClose: () -> Unit) {
     val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(appLocale())
     InfoCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -305,11 +342,121 @@ private fun FirstWeekCard(week: FirstWeek, onClose: () -> Unit) {
                     fontSize = 14.sp, lineHeight = 21.sp, color = Ink,
                 )
                 week.tag?.let {
-                    Text(stringResource(R.string.week_tag, stringResource(it.label)), fontSize = 14.sp, lineHeight = 21.sp, color = Muted)
+                    Text(stringResource(R.string.week_tag, dayTagLabel(it, tags)), fontSize = 14.sp, lineHeight = 21.sp, color = Muted)
                 }
             }
             // the companion in its current growth stage (LocalMascotLook), with a calm face
             Mascot(Mood.CALM, Modifier.size(64.dp))
         }
     }
+}
+
+/** 30 or 90 days, for everything below "Tento týden" (T43). Two plain buttons, each at least 48 dp tall. */
+@Composable
+private fun RangeSelector(range: Int, onChange: (Int) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        INSIGHT_RANGES.forEach { days ->
+            val on = days == range
+            Box(
+                Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp))
+                    .background(if (on) Indigo else LocalNaladaColors.current.toggleOff)
+                    .selectable(selected = on, role = Role.RadioButton) { onChange(days) }
+                    .padding(horizontal = 18.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    pluralStringResource(R.plurals.days_n, days, days),
+                    fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (on) LocalNaladaColors.current.onAccent else Ink,
+                )
+            }
+        }
+    }
+}
+
+/** Mild, moderate, strong: three plain bars with day counts. No average, no arrow, no trend. */
+@Composable
+private fun IntensityCard(counts: List<Pair<Intensity, Int>>, total: Int) {
+    InfoCard {
+        Text(stringResource(R.string.intensity_title), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+        counts.forEach { (level, n) ->
+            Column(Modifier.padding(top = 10.dp)) {
+                Row(Modifier.fillMaxWidth()) {
+                    Text(stringResource(level.label), fontSize = 14.sp, color = Ink, modifier = Modifier.weight(1f))
+                    Text(pluralStringResource(R.plurals.days_n, n, n), fontSize = 14.sp, color = Muted)
+                }
+                Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(Track)) {
+                    if (n > 0) {
+                        Box(Modifier.fillMaxWidth(n.toFloat() / total).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(Indigo))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One column per calendar week: the average mood mix of the week's saved days, like [DayBar]. A week with nothing
+ * saved is an empty track, never a zero. The start of each month is labelled; a legend names the colours, and
+ * TalkBack reads each week as one sentence.
+ */
+@Composable
+private fun WeeksCard(weeks: List<WeekColumn>, locale: java.util.Locale) {
+    val dateFormat = DateTimeFormatter.ofPattern("d. MMMM", locale).takeIf { locale.language != "en" }
+        ?: DateTimeFormatter.ofPattern("MMMM d", locale)
+    InfoCard {
+        Text(stringResource(R.string.weeks_title), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            weeks.forEachIndexed { i, w ->
+                val from = w.start.format(dateFormat)
+                val desc = w.weights?.let { ws ->
+                    val top = Mood.entries.indices.sortedByDescending { ws[it] }.take(3).map { // map is inline, so stringResource may be called here
+                        "${stringResource(Mood.entries[it].label)} ${stringResource(R.string.percent_value, (ws[it] * 100).roundToInt())}"
+                    }.joinToString(", ")
+                    stringResource(R.string.week_desc, from, top)
+                } ?: stringResource(R.string.week_empty_desc, from)
+                // a month name under the first column and under the week where a month starts
+                val monthStarts = i == 0 || w.start.month != w.start.plusDays(6).month ||
+                    w.start.dayOfMonth == 1
+                val shown = if (i == 0) w.start else w.start.plusDays(6).withDayOfMonth(1)
+                Column(
+                    Modifier.weight(1f).semantics { contentDescription = desc },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.fillMaxWidth().height(90.dp).clip(RoundedCornerShape(8.dp)).background(Track)) {
+                        w.weights?.let { ws ->
+                            Column(Modifier.fillMaxSize()) {
+                                Mood.entries.forEachIndexed { m, mood ->
+                                    if (ws[m] > 0.01f) Box(Modifier.weight(ws[m]).fillMaxWidth().background(mood.color))
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        if (monthStarts) shown.month.getDisplayName(TextStyle.SHORT_STANDALONE, locale) else "",
+                        fontSize = 10.sp, color = Muted, maxLines = 1, modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+        }
+        // names for the colours, so the columns never rely on colour alone
+        Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Mood.entries.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    row.forEach { mood ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(10.dp).clip(CircleShape).background(mood.color))
+                            Text(stringResource(mood.label), fontSize = 12.sp, color = Muted, modifier = Modifier.padding(start = 4.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The name of a tag of either kind; an own tag is looked up in [tags] (the callers pass only ids that exist). */
+@Composable
+private fun dayTagLabel(tag: DayTag, tags: List<CustomTag>): String = when (tag) {
+    is DayTag.BuiltIn -> stringResource(tag.trigger.label)
+    is DayTag.Custom -> tags.firstOrNull { it.id == tag.id }?.label.orEmpty()
 }

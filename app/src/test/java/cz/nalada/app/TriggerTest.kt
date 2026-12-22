@@ -21,7 +21,7 @@ class TriggerTest {
             e("2026-12-09", Mood.ANXIOUS, "WORK"), e("2026-12-10", Mood.ANXIOUS, "WORK"),
             e("2026-12-11", Mood.ANXIOUS, "WORK"), e("2026-12-12", Mood.ANXIOUS, "WORK"),
         )
-        assertEquals(TriggerPattern(Trigger.WORK, Mood.ANXIOUS, 4, 4), triggerPattern(entries, overall = Mood.CALM))
+        assertEquals(TriggerPattern(DayTag.BuiltIn(Trigger.WORK), Mood.ANXIOUS, 4, 4), triggerPattern(entries, overall = Mood.CALM))
     }
 
     @Test fun noPatternWithTooFewTaggedDays() {

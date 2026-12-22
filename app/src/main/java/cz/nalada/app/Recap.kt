@@ -238,7 +238,7 @@ fun RecapDialog(recap: MonthRecap, monthTitle: String, onDismiss: () -> Unit) {
                 enabled = image != null && !sharing,
                 modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp).heightIn(min = 52.dp),
                 shape = RoundedCornerShape(26.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = LocalNaladaColors.current.onAccent),
             ) { Text(stringResource(R.string.recap_share), fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.close), color = RecapMuted) }
         }

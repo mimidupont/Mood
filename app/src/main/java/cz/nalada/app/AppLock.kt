@@ -144,7 +144,7 @@ fun LockScreen(vm: MoodViewModel) {
             onClick = confirm,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             shape = RoundedCornerShape(26.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = Color.White),
+            colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = LocalNaladaColors.current.onAccent),
         ) {
             Text(stringResource(R.string.lock_unlock), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }

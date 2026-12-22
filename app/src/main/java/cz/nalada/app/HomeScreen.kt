@@ -70,6 +70,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     var y by rememberSaveable(dateKey) { mutableFloatStateOf(0.36f) }
     var note by rememberSaveable(dateKey) { mutableStateOf("") }
     var triggerStr by rememberSaveable(dateKey) { mutableStateOf("") } // canonical comma-separated Trigger names
+    var customStr by rememberSaveable(dateKey) { mutableStateOf("") } // ids of tags of your own (T45), never in triggerStr
     var touched by rememberSaveable(dateKey) { mutableStateOf(false) } // any edit today: orb, tags or note
     var orbTouched by rememberSaveable(dateKey) { mutableStateOf(false) } // the orb itself was dragged or set by TalkBack
     var showDetails by rememberSaveable { mutableStateOf(false) }
@@ -77,6 +78,9 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     var showTool by rememberSaveable { mutableStateOf(false) }
     val companion by vm.companion.collectAsStateWithLifecycle()
     val days by vm.dayCount.collectAsStateWithLifecycle()
+    val selfNotes by vm.selfNotes.collectAsStateWithLifecycle() // "Chvilka pro tebe" (T44)
+    val tags by vm.customTags.collectAsStateWithLifecycle()
+    val todayDate by vm.todayDate.collectAsStateWithLifecycle()
 
     // The `updatedAt` of the entry this draft was last loaded from or synced to (null: none seen today). Saveable, so
     // after a tab switch or process death the same entry coming back is recognised and the draft is kept (T31).
@@ -87,11 +91,11 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             DraftAction.KEEP -> Unit
             DraftAction.SYNC -> synced = savedEntry?.updatedAt
             DraftAction.LOAD -> savedEntry?.let { e ->
-                x = e.x; y = e.y; note = e.note; triggerStr = e.triggers
+                x = e.x; y = e.y; note = e.note; triggerStr = e.triggers; customStr = e.customTags
                 touched = false; orbTouched = false; synced = e.updatedAt
             }
             DraftAction.RESET -> {
-                x = 0.70f; y = 0.36f; note = ""; triggerStr = ""
+                x = 0.70f; y = 0.36f; note = ""; triggerStr = ""; customStr = ""
                 touched = false; orbTouched = false; synced = null
             }
         }
@@ -102,7 +106,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     // Once today is saved, tags and note are stored on their own (when the details sheet closes), so only an orb move
     // still waits for Save: the button keeps saying "Uloženo" after a details-only change.
     val isSaved = savedEntry?.let { it.x == x && it.y == y } == true
-    val detailCount = parseTriggers(triggerStr).size + if (note.isNotBlank()) 1 else 0
+    val detailCount = parseTriggers(triggerStr).size + customTagLabels(customStr, tags).size + if (note.isNotBlank()) 1 else 0
     val haptic = LocalHapticFeedback.current
     val today = dateKey.format(
         DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(appLocale()),
@@ -140,6 +144,10 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 onBack = { scope.launch { pager.animateScrollToPage(0) } },
                 onTool = { toolChoice = it.name; showTool = true },
                 onHelp = { showHelp = true },
+                selfNotes = selfNotes,
+                onWriteSelfNote = vm::addSelfNote,
+                onDeleteSelfNote = vm::deleteSelfNote,
+                today = todayDate,
             )
             return@HorizontalPager
         }
@@ -212,7 +220,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                     TextButton(
                         onClick = { scope.launch { pager.animateScrollToPage(1) } },
                         modifier = Modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) { contentDescription = forYou },
-                        colors = if (gentle) ButtonDefaults.textButtonColors(containerColor = FOR_YOU_HIGHLIGHT, contentColor = Indigo) else linkColors,
+                        colors = if (gentle) ButtonDefaults.textButtonColors(containerColor = LocalNaladaColors.current.chip, contentColor = Indigo) else linkColors,
                     ) {
                         Text(stringResource(R.string.for_you_hint) + " ›", fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                     }
@@ -223,14 +231,14 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             // So Save waits for the first drag or TalkBack action (both set `orbTouched`; tags and a note alone do not).
             // Re-saving today is always allowed.
             Button(
-                onClick = { vm.saveToday(point, note, triggerStr) },
+                onClick = { vm.saveToday(point, note, triggerStr, customStr) },
                 enabled = orbTouched || hasSaved,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Indigo, contentColor = Color.White,
+                    containerColor = Indigo, contentColor = LocalNaladaColors.current.onAccent,
                     // still readable when disabled: Muted on lavender is about 5.2:1
-                    disabledContainerColor = SAVE_DISABLED_BG, disabledContentColor = Muted,
+                    disabledContainerColor = LocalNaladaColors.current.disabled, disabledContentColor = Muted,
                 ),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
             ) {
@@ -255,14 +263,20 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     if (showDetails) {
         DetailsSheet(
             triggers = parseTriggers(triggerStr),
+            custom = parseCustomTags(customStr),
+            tags = tags,
             note = note,
             onTriggersChange = { triggerStr = serializeTriggers(it); touched = true },
+            onCustomChange = { customStr = serializeCustomTags(it); touched = true },
+            onCreateTag = vm::createTag,
             onNoteChange = { note = it; touched = true },
             onDismiss = {
                 showDetails = false
                 // On a saved day the edits are stored right away; before the first save they wait in the draft for Save.
                 val saved = savedEntry
-                if (saved != null && detailsChanged(saved, note, triggerStr)) vm.updateTodayDetails(LocalDate.parse(saved.date), note, triggerStr)
+                if (saved != null && detailsChanged(saved, note, triggerStr, customStr)) {
+                    vm.updateTodayDetails(LocalDate.parse(saved.date), note, triggerStr, customStr)
+                }
             },
         )
     }
@@ -287,15 +301,14 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 // Once today is saved, the moment is stored at once: the user believes it was added, and a draft is lost
                 // on a new day or when the app is closed. Before that it waits in the draft (shown in the details count).
                 val saved = savedEntry
-                if (saved != null) vm.updateTodayDetails(LocalDate.parse(saved.date), note, triggerStr) else touched = true
+                if (saved != null) vm.updateTodayDetails(LocalDate.parse(saved.date), note, triggerStr, customStr) else touched = true
             },
         )
     }
 }
 
 private val PAGE_PADDING = 24.dp
-private val SAVE_DISABLED_BG = Color(0xFFE3E0F5)
-private val FOR_YOU_HIGHLIGHT = Color(0xFFE9E6FB) // the app's soft lavender; Indigo text on it is about 7:1
+// Save's disabled fill and the "Pro tebe" highlight are theme roles now (disabled, chip; T46).
 
 /** Lets this element extend [by] past the parent's horizontal padding on both sides (e.g. a glow up to the screen edges). */
 private fun Modifier.bleed(by: Dp) = layout { measurable, constraints ->
@@ -312,7 +325,7 @@ private fun PageDots(current: Int, count: Int = 2) {
         repeat(count) { i ->
             Box(
                 Modifier.height(6.dp).width(if (i == current) 16.dp else 6.dp).clip(CircleShape)
-                    .background(if (i == current) Indigo else Color(0xFFCFCBE6)),
+                    .background(if (i == current) Indigo else LocalNaladaColors.current.outline),
             )
         }
     }

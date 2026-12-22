@@ -108,7 +108,7 @@ class MainActivity : ComponentActivity() {
         if (changed) recreate()
     }
 
-    /** Light screens get dark system-bar icons (even in the phone's dark mode); the planetarium gets light ones. */
+    /** [dark]: light system-bar icons, for the dark theme and for the planetarium; otherwise dark icons. */
     private fun setSystemBars(dark: Boolean) {
         val t = android.graphics.Color.TRANSPARENT
         val style = if (dark) SystemBarStyle.dark(t) else SystemBarStyle.light(t, t)
@@ -129,7 +129,10 @@ class MainActivity : ComponentActivity() {
             deleteShareFiles(shareCacheDir(applicationContext), System.currentTimeMillis(), SHARE_MAX_AGE_MS)
         }
         setContent {
-            MaterialTheme {
+            NaladaTheme(vm.themeMode) {
+                // Light system-bar icons on a dark theme; Obloha below sets its own while it is open (T46).
+                val themeDark = LocalNaladaColors.current.dark
+                LaunchedEffect(themeDark) { setSystemBars(themeDark) }
                 var setupDone by remember { mutableStateOf(LanguagePrefs.stored(this@MainActivity) != null) }
                 var onboarded by remember { mutableStateOf(OnboardingPrefs.done(this@MainActivity)) }
                 if (!setupDone) {
@@ -137,7 +140,7 @@ class MainActivity : ComponentActivity() {
                         changeLanguage(lang)
                         setupDone = true
                     }
-                    return@MaterialTheme
+                    return@NaladaTheme
                 }
                 // Locked: compose nothing of the app, not even under an overlay, because sheets and dialogs are
                 // windows of their own and would stay on top (T38). The holder stays composed, so an unsaved orb,
@@ -145,7 +148,7 @@ class MainActivity : ComponentActivity() {
                 val appState = rememberSaveableStateHolder()
                 if (vm.locked) {
                     LockScreen(vm)
-                    return@MaterialTheme
+                    return@NaladaTheme
                 }
                 appState.SaveableStateProvider("app") {
                 if (!onboarded) {
@@ -175,9 +178,9 @@ class MainActivity : ComponentActivity() {
                 )
                 // The sky tab is a darkened planetarium: dark bars, light system icons.
                 val dark = tab == SKY_TAB
-                LaunchedEffect(dark) { setSystemBars(dark) }
-                val accent = if (dark) Color(0xFF9CF2B5) else Indigo
-                val idle = if (dark) Color(0xFF8B86B8) else Muted
+                LaunchedEffect(dark, themeDark) { setSystemBars(dark || themeDark) }
+                val accent = if (dark) Color(0xFF9CF2B5) else Indigo // fixed colour: Obloha
+                val idle = if (dark) Color(0xFF8B86B8) else Muted // fixed colour: Obloha
                 // every mascot in the app wears the companion's current growth stage and accessory
                 val look by vm.look.collectAsStateWithLifecycle()
                 // a suggestion waits in Kalendář that it has not shown yet (T39)
@@ -189,7 +192,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.background(AppGradient),
                     containerColor = Color.Transparent,
                     bottomBar = {
-                        NavigationBar(containerColor = if (dark) PlanetariumHall else Color.White.copy(alpha = 0.92f)) {
+                        NavigationBar(containerColor = if (dark) PlanetariumHall else LocalNaladaColors.current.navBar) {
                             tabs.forEachIndexed { i, (label, icon) ->
                                 val dot = dots[i] == true
                                 val name = stringResource(label)
@@ -206,7 +209,7 @@ class MainActivity : ComponentActivity() {
                                         unselectedIconColor = idle,
                                         selectedTextColor = accent,
                                         unselectedTextColor = idle,
-                                        indicatorColor = if (dark) Color(0xFF1C1940) else Color(0xFFE9E6FB),
+                                        indicatorColor = if (dark) Color(0xFF1C1940) else LocalNaladaColors.current.navIndicator, // fixed colour: Obloha
                                     ),
                                 )
                             }

@@ -2,4 +2,9 @@
 <resources>
     <!-- The top colour of AppGradient (MoodWidgets.kt): splash and window background, so launch never flashes white. -->
     <color name="launch_background">#FFEAE6FF</color>
+    <!-- Widget (T46): follows the phone's dark mode through values-night; the app's own setting does not reach it. -->
+    <color name="widget_bg_top">#F2EAE6FF</color>
+    <color name="widget_bg_bottom">#F2FFF4EC</color>
+    <color name="widget_text">#FF1D1B3A</color>
+    <color name="widget_accent">#FF4B3FD6</color>
 </resources>

@@ -63,6 +63,7 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val byDate = entries.associateBy { it.date }
     val today by vm.todayDate.collectAsStateWithLifecycle()
+    val tags by vm.customTags.collectAsStateWithLifecycle() // T45
 
     val title = month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
         .replaceFirstChar { it.titlecase(locale) }
@@ -130,7 +131,7 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 onClick = { monthKey = month.plusMonths(1).toString(); selected = null },
                 enabled = canNext, // months that have not started yet hold nothing to see or fill in
                 modifier = Modifier.size(48.dp).semantics { contentDescription = next },
-            ) { Text("›", fontSize = 24.sp, color = if (canNext) Ink else Color(0xFFCFCBE6)) }
+            ) { Text("›", fontSize = 24.sp, color = if (canNext) Ink else LocalNaladaColors.current.outline) }
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
@@ -194,7 +195,7 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             )
             Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
             MoodReadout(sel.point())
-            val names = sel.triggerSet().map { stringResource(it.label) }
+            val names = sel.triggerSet().map { stringResource(it.label) } + customTagLabels(sel.customTags, tags)
             if (names.isNotEmpty()) {
                 Text(names.joinToString(" · "), fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
             }
@@ -230,8 +231,10 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
         DayEditorDialog(
             date = LocalDate.parse(key),
             existing = byDate[key],
-            onSave = { p, note, triggers ->
-                vm.saveDay(LocalDate.parse(key), p, note, triggers)
+            tags = tags,
+            onCreateTag = vm::createTag,
+            onSave = { p, note, triggers, customTags ->
+                vm.saveDay(LocalDate.parse(key), p, note, triggers, customTags)
                 editing = null
                 selected = key
             },
@@ -243,7 +246,7 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
         val label = LocalDate.parse(date).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            containerColor = Color.White,
+            containerColor = LocalNaladaColors.current.card,
             title = { Text(stringResource(R.string.delete_day_confirm_title), fontWeight = FontWeight.Bold, color = Ink) },
             text = { Text(stringResource(R.string.delete_day_body, label), fontSize = 15.sp, lineHeight = 22.sp, color = Ink) },
             confirmButton = {
@@ -293,7 +296,7 @@ private fun DayCell(date: LocalDate, entry: MoodEntry?, isToday: Boolean, editab
                 }
         } else Modifier
         Box(
-            Modifier.fillMaxSize().then(ring).border(1.5.dp, Color(0xFFCFCBE6), CircleShape).then(tap),
+            Modifier.fillMaxSize().then(ring).border(1.5.dp, LocalNaladaColors.current.outline, CircleShape).then(tap),
             contentAlignment = Alignment.Center,
         ) { Text("${date.dayOfMonth}", fontSize = 12.sp, color = if (editable) Ink else Muted) }
     }

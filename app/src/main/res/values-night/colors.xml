@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark theme (T46): the top colour of DarkNaladaColors.gradient (Theme.kt), so launch never flashes light. -->
+    <color name="launch_background">#FF1D1A3D</color>
+    <color name="widget_bg_top">#F21D1A3D</color>
+    <color name="widget_bg_bottom">#F2211A2C</color>
+    <color name="widget_text">#FFECEAFB</color>
+    <color name="widget_accent">#FFA9A0FF</color>
+</resources>

@@ -25,8 +25,31 @@
     <string name="week_shade">Najčastejšie: %1$s (%2$d zo 7 dní).</string> <!-- TODO: SK proofread -->
     <string name="week_mixed">Každý deň trochu iný.</string> <!-- TODO: SK proofread -->
     <string name="week_tag">Často pri tom bolo: %1$s.</string> <!-- TODO: SK proofread -->
+    <!-- Vzorce v2 (T43) -->
+    <string name="shades_title">Najčastejšie odtiene</string> <!-- TODO: SK proofread -->
+    <string name="intensity_title">Intenzita</string> <!-- TODO: SK proofread -->
+    <string name="weeks_title">Po týždňoch</string> <!-- TODO: SK proofread -->
+    <string name="week_desc">Týždeň od %1$s: %2$s</string> <!-- TODO: SK proofread -->
+    <string name="week_empty_desc">Týždeň od %1$s: bez záznamu</string> <!-- TODO: SK proofread -->
+    <plurals name="days_n"> <!-- TODO: SK proofread -->
+        <item quantity="one">%d deň</item>
+        <item quantity="few">%d dni</item>
+        <item quantity="many">%d dňa</item>
+        <item quantity="other">%d dní</item>
+    </plurals>
+    <plurals name="shade_of_days"> <!-- TODO: SK proofread -->
+        <item quantity="one">%1$d z %2$d dňa</item>
+        <item quantity="few">%1$d z %2$d dní</item>
+        <item quantity="many">%1$d z %2$d dňa</item>
+        <item quantity="other">%1$d z %2$d dní</item>
+    </plurals>
+    <plurals name="insights_until"> <!-- TODO: SK proofread -->
+        <item quantity="one">Ešte %d deň do prvých vzorcov.</item>
+        <item quantity="few">Ešte %d dni do prvých vzorcov.</item>
+        <item quantity="many">Ešte %d dňa do prvých vzorcov.</item>
+        <item quantity="other">Ešte %d dní do prvých vzorcov.</item>
+    </plurals>
     <string name="noticed">Čo sme si všimli</string>
-    <string name="top_mood_insight">Za posledných 30 dní sa najčastejšie objavuje: %1$s (%2$d z %3$d dní).</string>
     <string name="weekday_insight">Vzorec: %1$s – %2$s (%3$d z %4$d).</string>
     <string name="insights_empty">Zaznamenaj aspoň 7 dní a objavia sa prvé vzorce.</string>
     <string name="need_help">Potrebuješ sa s niekým porozprávať?</string>
@@ -249,7 +272,47 @@
     <string name="recap_image_description">%1$s: súhvezdie mesiaca, %2$s</string>
     <!-- Záloha (T9). TODO: SK proofread (backup_*, csv_*, cancel) -->
     <string name="backup_title">Záloha</string>
-    <string name="backup_desc">Záloha je súbor so všetkými tvojimi dňami, poznámkami a štítkami. Kam ho uložíš, je na tebe – aplikácia sama nič nikam neposiela. Súbor nie je zašifrovaný, ukladaj ho len tam, kde je v bezpečí.</string>
+    <!-- Dark theme (T46) -->
+    <string name="theme_title">Vzhľad</string> <!-- TODO: SK proofread -->
+    <string name="theme_system">Podľa telefónu</string> <!-- TODO: SK proofread -->
+    <string name="theme_light">Svetlý</string> <!-- TODO: SK proofread -->
+    <string name="theme_dark">Tmavý</string> <!-- TODO: SK proofread -->
+    <!-- Tags of your own (T45) -->
+    <string name="tag_add">+ Vlastný</string> <!-- TODO: SK proofread -->
+    <string name="tag_hint">Napríklad skúšky alebo internát</string> <!-- TODO: SK proofread -->
+    <string name="tag_manage">Vlastné štítky</string> <!-- TODO: SK proofread -->
+    <string name="tag_hide">Skryť</string> <!-- TODO: SK proofread -->
+    <string name="tag_exists">Taký štítok už máš.</string> <!-- TODO: SK proofread -->
+    <string name="tag_show">Zobraziť</string> <!-- TODO: SK proofread -->
+    <string name="tag_add_title">Nový štítok</string> <!-- TODO: SK proofread -->
+    <string name="tag_create">Pridať</string> <!-- TODO: SK proofread -->
+    <string name="tag_rename">Premenovať</string> <!-- TODO: SK proofread -->
+    <string name="tag_hidden">skrytý</string> <!-- TODO: SK proofread -->
+    <string name="tag_none">Zatiaľ žiadne. Pridáš ich v Dnes cez „+ Vlastný“ pri štítkoch.</string> <!-- TODO: SK proofread -->
+    <string name="tag_limit">Zobraziť ich ide najviac %1$d. Iný najprv skry.</string> <!-- TODO: SK proofread -->
+    <string name="tag_delete_title">Zmazať štítok „%1$s“?</string> <!-- TODO: SK proofread -->
+    <string name="tag_delete_unused">Zatiaľ nie je pri žiadnom dni.</string> <!-- TODO: SK proofread -->
+    <plurals name="tag_delete_days"> <!-- TODO: SK proofread -->
+        <item quantity="one">Je pri %d dni. Z neho zmizne.</item>
+        <item quantity="few">Je pri %d dňoch. Z nich zmizne.</item>
+        <item quantity="many">Je pri %d dňa. Z nich zmizne.</item>
+        <item quantity="other">Je pri %d dňoch. Z nich zmizne.</item>
+    </plurals>
+    <!-- Lines to yourself (T44) -->
+    <string name="selfnote_title">Odkazy pre seba</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_write">Napíš si vetu pre ťažší deň.</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_waiting">Máš tu odkaz od seba.</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_open">Prečítať</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_other">Iný odkaz</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_written">Napísané %1$s</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_label">Tvoja veta</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_save">Uložiť</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_edit">Upraviť</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_delete">Zmazať</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_delete_title">Zmazať tento odkaz?</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_delete_body">Odkaz zmizne z tohto telefónu. Vrátiť to nejde.</string> <!-- TODO: SK proofread -->
+    <string name="selfnote_none">Zatiaľ tu nie je žiadny odkaz. V dobrý deň si ho môžeš napísať v Chvíľke pre teba.</string> <!-- TODO: SK proofread -->
+    <string name="backup_desc">Záloha je súbor so všetkými tvojimi dňami, poznámkami, štítkami a odkazmi pre seba. Kam ho uložíš, je na tebe – aplikácia sama nič nikam neposiela. Súbor nie je zašifrovaný, ukladaj ho len tam, kde je v bezpečí.</string>
     <!-- Month-end card and notification (T41) -->
     <string name="month_ready">Tvoj mesiac na oblohe je hotový.</string> <!-- TODO: SK proofread -->
     <string name="month_show">Ukázať</string> <!-- TODO: SK proofread -->
@@ -321,7 +384,7 @@
     <string name="delete_all_title">Zmazať dáta</string>
     <string name="delete_all">Zmazať všetky dáta</string>
     <string name="delete_all_confirm_title">Zmazať všetky dáta?</string>
-    <string name="delete_all_body">Zmažú sa všetky dni s poznámkami a štítkami, meno a doplnok spoločníka a nastavenia pripomenutia. Vrátiť to nejde.</string>
+    <string name="delete_all_body">Zmažú sa všetky dni s poznámkami a štítkami, odkazy pre seba, meno a doplnok spoločníka a nastavenia pripomenutia. Vrátiť to nejde.</string>
     <string name="delete_all_backup_hint">Chceš si ich najprv uložiť do zálohy?</string>
     <string name="delete_all_backup_first">Najprv uložiť zálohu</string>
     <string name="delete_all_confirm">Zmazať všetko</string>

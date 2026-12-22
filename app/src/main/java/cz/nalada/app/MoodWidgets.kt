@@ -46,13 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val Ink = Color(0xFF1D1B3A)
-val Muted = Color(0xFF5B5878)
-val Indigo = Color(0xFF4B3FD6)
-val Ground = Color(0xFFF5F4FA)
-
-/** App-wide soft background: lavender at the top fading to peach. */
-val AppGradient = Brush.verticalGradient(listOf(Color(0xFFEAE6FF), Color(0xFFFBF3F6), Color(0xFFFFF4EC)))
+// Ink, Muted, Indigo and AppGradient live in Theme.kt (T46).
 
 /** White rounded card with a soft, lavender-tinted shadow instead of a hard outline. */
 @Composable
@@ -60,8 +54,8 @@ fun SoftCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(24.dp)
     Surface(
         shape = shape,
-        color = Color.White,
-        modifier = modifier.fillMaxWidth().shadow(8.dp, shape, ambientColor = Color(0x224B3FD6), spotColor = Color(0x334B3FD6)),
+        color = LocalNaladaColors.current.card,
+        modifier = modifier.fillMaxWidth().shadow(8.dp, shape, ambientColor = LocalNaladaColors.current.shadowAmbient, spotColor = LocalNaladaColors.current.shadowSpot),
     ) { content() }
 }
 
@@ -96,7 +90,7 @@ private fun MoodPill(s: MoodShare, compact: Boolean, modifier: Modifier = Modifi
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
-        color = Color.White,
+        color = LocalNaladaColors.current.pill,
         border = BorderStroke(2.dp, s.mood.color),
     ) {
         Row(

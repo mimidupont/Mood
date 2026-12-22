@@ -62,7 +62,7 @@ fun ReminderTimeDialog(hour: Int, minute: Int, onDismiss: () -> Unit, onPick: (h
         text = {
             TimePicker(
                 state = state,
-                colors = TimePickerDefaults.colors(selectorColor = Indigo, timeSelectorSelectedContainerColor = Color(0xFFE3E0F5)),
+                colors = TimePickerDefaults.colors(selectorColor = Indigo, timeSelectorSelectedContainerColor = LocalNaladaColors.current.disabled),
             )
         },
         confirmButton = {

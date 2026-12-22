@@ -17,7 +17,11 @@ import java.time.format.DateTimeParseException
  * Format 1:
  * {"app":"cz.nalada.app","format":1,"exportedAt":"2027-01-10T20:15:00+01:00",
  *  "companion":{"name":"Klíček","accessory":"SCARF"},
- *  "entries":[{"date":"2027-01-09","x":0.42,"y":0.61,"savedAt":1736450000000,"note":"…","triggers":"SLEEP,WORK"}]}
+ *  "entries":[{"date":"2027-01-09","x":0.42,"y":0.61,"savedAt":1736450000000,"note":"…","triggers":"SLEEP,WORK"}],
+ *  "selfNotes":[{"id":"6f1c…","text":"…","createdAt":1736450000000}],
+ *  "customTags":[{"id":"k3x9a0b2","label":"zkoušky","hidden":false,"createdAt":1736450000000}]}
+ * An entry may also carry "customTags":"k3x9a0b2,…" (T45), ids from the top-level list. Both are optional.
+ * "selfNotes" (T44) is optional: older files have none and still restore; older apps ignore it.
  * "companion.name" is left out while the companion still has its default (language-dependent) name.
  * Never change the meaning of a field: add new optional fields, or bump BACKUP_FORMAT (older apps then refuse the file).
  */
@@ -33,7 +37,15 @@ private val EXPORTED_AT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX"
 /** The companion as stored: [name] is null while it has the default name; [accessory] is an [Accessory] name. */
 data class BackupCompanion(val name: String?, val accessory: String?)
 
-data class Backup(val exportedAt: String, val companion: BackupCompanion, val entries: List<MoodEntry>)
+data class Backup(
+    val exportedAt: String,
+    val companion: BackupCompanion,
+    val entries: List<MoodEntry>,
+    /** Lines to yourself (T44); empty in files written before v1.9. */
+    val selfNotes: List<SelfNote> = emptyList(),
+    /** Tags of your own (T45); empty in files written before v1.9. */
+    val customTags: List<CustomTag> = emptyList(),
+)
 
 enum class BackupError {
     /** Not JSON, not a Nálada backup, or the structure is broken. */
@@ -62,7 +74,13 @@ fun csvFileName(prefix: String, date: LocalDate) = "$prefix-$date.csv"
 /** Float -> JSON number without float noise (0.42f is written as 0.42, not 0.41999998). */
 private fun Float.json(): Double = toString().toDouble()
 
-fun encodeBackup(entries: List<MoodEntry>, companion: BackupCompanion, exportedAt: ZonedDateTime): String {
+fun encodeBackup(
+    entries: List<MoodEntry>,
+    companion: BackupCompanion,
+    exportedAt: ZonedDateTime,
+    selfNotes: List<SelfNote> = emptyList(),
+    customTags: List<CustomTag> = emptyList(),
+): String {
     val c = JSONObject()
     companion.name?.takeIf { it.isNotBlank() }?.let { c.put("name", it) }
     c.put("accessory", companion.accessory ?: Accessory.NONE.name)
@@ -75,16 +93,31 @@ fun encodeBackup(entries: List<MoodEntry>, companion: BackupCompanion, exportedA
                 .put("y", e.y.json())
                 .put("savedAt", e.updatedAt)
                 .put("note", e.note)
-                .put("triggers", e.triggers),
+                .put("triggers", e.triggers)
+                .apply { if (e.customTags.isNotEmpty()) put("customTags", e.customTags) },
         )
     }
-    return JSONObject()
+    val root = JSONObject()
         .put("app", BACKUP_APP)
         .put("format", BACKUP_FORMAT)
         .put("exportedAt", exportedAt.format(EXPORTED_AT))
         .put("companion", c)
         .put("entries", arr)
-        .toString(1)
+    if (selfNotes.isNotEmpty()) {
+        val notes = JSONArray()
+        selfNotes.sortedWith(compareBy<SelfNote> { it.createdAt }.thenBy { it.id }).forEach {
+            notes.put(JSONObject().put("id", it.id).put("text", it.text).put("createdAt", it.createdAt))
+        }
+        root.put("selfNotes", notes)
+    }
+    if (customTags.isNotEmpty()) {
+        val tags = JSONArray()
+        customTags.sortedWith(CUSTOM_TAG_ORDER).forEach {
+            tags.put(JSONObject().put("id", it.id).put("label", it.label).put("hidden", it.hidden).put("createdAt", it.createdAt))
+        }
+        root.put("customTags", tags)
+    }
+    return root.toString(1)
 }
 
 // Strict readers: the platform org.json and the desktop one used in tests differ in how opt* coerces values
@@ -129,7 +162,34 @@ fun parseBackup(
         name = c?.str("name")?.trim()?.take(CompanionPrefs.NAME_MAX)?.takeIf { it.isNotEmpty() },
         accessory = c?.str("accessory")?.let { Accessory.parse(it).name },
     )
-    return BackupParse.Ok(Backup(root.str("exportedAt").orEmpty(), companion, byDate.values.toList()), skipped)
+    // Lines to yourself: optional; a malformed one is left out, the rest of the file still restores (T44).
+    val notes = (root.opt("selfNotes") as? JSONArray)?.let { a ->
+        (0 until a.length()).mapNotNull { (a.opt(it) as? JSONObject)?.let { o -> parseSelfNote(o, nowMillis) } }.distinctBy { it.id }
+    }.orEmpty()
+    // Tags of your own: optional; only ids of the exact format, labels cleaned like typed ones (T45).
+    val tags = (root.opt("customTags") as? JSONArray)?.let { a ->
+        (0 until a.length()).mapNotNull { (a.opt(it) as? JSONObject)?.let { o -> parseCustomTag(o, nowMillis) } }.distinctBy { it.id }
+    }.orEmpty()
+    return BackupParse.Ok(Backup(root.str("exportedAt").orEmpty(), companion, byDate.values.toList(), notes, tags), skipped)
+}
+
+/** Longest id accepted from a file: a UUID is 36 characters. */
+private const val SELF_NOTE_ID_MAX = 64
+
+/** One line from the file, or null if malformed. Text trimmed to [SELF_NOTE_MAX]; `createdAt` capped at now. */
+private fun parseSelfNote(o: JSONObject, nowMillis: Long): SelfNote? {
+    val id = o.str("id")?.trim()?.takeIf { it.isNotEmpty() && it.length <= SELF_NOTE_ID_MAX } ?: return null
+    val text = cleanSelfNote(o.str("text") ?: return null) ?: return null
+    val createdAt = (o.num("createdAt")?.toLong() ?: 0L).coerceIn(0L, nowMillis)
+    return SelfNote(id, text, createdAt)
+}
+
+private fun parseCustomTag(o: JSONObject, nowMillis: Long): CustomTag? {
+    val id = o.str("id")?.takeIf(::isTagId) ?: return null
+    val label = cleanTagLabel(o.str("label") ?: return null).takeIf { it.isNotEmpty() } ?: return null
+    val hidden = o.opt("hidden") == true
+    val createdAt = (o.num("createdAt")?.toLong() ?: 0L).coerceIn(0L, nowMillis)
+    return CustomTag(id, label, hidden, createdAt)
 }
 
 /** One day from the file, or null if it is malformed. Coordinates are clamped to the orb; tags are normalised. */
@@ -143,7 +203,8 @@ private fun parseEntry(o: JSONObject, nowMillis: Long): MoodEntry? {
     val savedAt = (o.num("savedAt")?.toLong() ?: 0L).coerceIn(0L, nowMillis)
     val note = o.str("note").orEmpty().trim().take(NOTE_MAX)
     val triggers = serializeTriggers(parseTriggers(o.str("triggers").orEmpty()))
-    return MoodEntry(date.toString(), p.x, p.y, savedAt, note, triggers)
+    val customTags = serializeCustomTags(parseCustomTags(o.str("customTags").orEmpty())) // bad ids dropped (T45)
+    return MoodEntry(date.toString(), p.x, p.y, savedAt, note, triggers, customTags = customTags)
 }
 
 /**
@@ -207,7 +268,7 @@ internal fun csvField(raw: String): String {
  * A readable, export-only table: date, shade, intensity, top mood, tags, note. UTF-8 with a BOM so Excel shows
  * diacritics; CRLF line ends. It is not a backup and cannot be imported.
  */
-fun encodeCsv(entries: List<MoodEntry>, labels: CsvLabels): String {
+fun encodeCsv(entries: List<MoodEntry>, labels: CsvLabels, customTags: List<CustomTag> = emptyList()): String {
     val sb = StringBuilder("\uFEFF")
     sb.append(labels.header.joinToString(CSV_SEP, transform = ::csvField)).append("\r\n")
     entries.sortedBy { it.date }.forEach { e ->
@@ -217,7 +278,8 @@ fun encodeCsv(entries: List<MoodEntry>, labels: CsvLabels): String {
             labels.shade(Shade.of(p)),
             labels.intensity(Intensity.of(p)),
             labels.mood(MoodBlend.top3(p).first().mood),
-            e.triggerSet().sortedBy { it.ordinal }.joinToString(", ") { labels.trigger(it) },
+            // built-in tags, then your own (T45); a label is user text, so csvField guards it like the note
+            (e.triggerSet().sortedBy { it.ordinal }.map { labels.trigger(it) } + customTagLabels(e.customTags, customTags)).joinToString(", "),
             e.note,
         )
         sb.append(row.joinToString(CSV_SEP, transform = ::csvField)).append("\r\n")

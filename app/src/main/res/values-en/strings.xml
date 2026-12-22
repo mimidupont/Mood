@@ -27,8 +27,25 @@
     <string name="week_shade">Most often: %1$s (%2$d of 7 days).</string> <!-- TODO: EN proofread -->
     <string name="week_mixed">Every day a little different.</string> <!-- TODO: EN proofread -->
     <string name="week_tag">Often alongside: %1$s.</string> <!-- TODO: EN proofread -->
+    <!-- Vzorce v2 (T43) -->
+    <string name="shades_title">Most frequent shades</string> <!-- TODO: EN proofread -->
+    <string name="intensity_title">Intensity</string> <!-- TODO: EN proofread -->
+    <string name="weeks_title">Week by week</string> <!-- TODO: EN proofread -->
+    <string name="week_desc">Week from %1$s: %2$s</string> <!-- TODO: EN proofread -->
+    <string name="week_empty_desc">Week from %1$s: nothing saved</string> <!-- TODO: EN proofread -->
+    <plurals name="days_n"> <!-- TODO: EN proofread -->
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="shade_of_days"> <!-- TODO: EN proofread -->
+        <item quantity="one">%1$d of %2$d day</item>
+        <item quantity="other">%1$d of %2$d days</item>
+    </plurals>
+    <plurals name="insights_until"> <!-- TODO: EN proofread -->
+        <item quantity="one">%d more day until your first patterns.</item>
+        <item quantity="other">%d more days until your first patterns.</item>
+    </plurals>
     <string name="noticed">What we noticed</string>
-    <string name="top_mood_insight">Over the last 30 days, the most frequent was: %1$s (%2$d of %3$d days).</string>
     <string name="weekday_insight">Pattern: %1$s – %2$s (%3$d of %4$d).</string>
     <string name="insights_empty">Record at least 7 days and your first patterns will appear.</string>
     <string name="need_help">Do you need to talk to someone?</string>
@@ -242,7 +259,45 @@
     <string name="recap_image_description">%1$s: the month’s constellation, %2$s</string>
     <!-- Backup (T9) -->
     <string name="backup_title">Backup</string>
-    <string name="backup_desc">A backup is a file with all your days, notes and tags. Where you save it is up to you – the app itself sends nothing anywhere. The file is not encrypted, so only save it somewhere safe.</string>
+    <!-- Dark theme (T46) -->
+    <string name="theme_title">Appearance</string> <!-- TODO: EN proofread -->
+    <string name="theme_system">Same as phone</string> <!-- TODO: EN proofread -->
+    <string name="theme_light">Light</string> <!-- TODO: EN proofread -->
+    <string name="theme_dark">Dark</string> <!-- TODO: EN proofread -->
+    <!-- Tags of your own (T45) -->
+    <string name="tag_add">+ Your own</string> <!-- TODO: EN proofread -->
+    <string name="tag_hint">For example exams or dorm</string> <!-- TODO: EN proofread -->
+    <string name="tag_manage">Your own tags</string> <!-- TODO: EN proofread -->
+    <string name="tag_hide">Hide</string> <!-- TODO: EN proofread -->
+    <string name="tag_exists">You already have this tag.</string> <!-- TODO: EN proofread -->
+    <string name="tag_show">Show</string> <!-- TODO: EN proofread -->
+    <string name="tag_add_title">New tag</string> <!-- TODO: EN proofread -->
+    <string name="tag_create">Add</string> <!-- TODO: EN proofread -->
+    <string name="tag_rename">Rename</string> <!-- TODO: EN proofread -->
+    <string name="tag_hidden">hidden</string> <!-- TODO: EN proofread -->
+    <string name="tag_none">None yet. Add one on Today with “+ Your own” next to the tags.</string> <!-- TODO: EN proofread -->
+    <string name="tag_limit">You can show at most %1$d. Hide another one first.</string> <!-- TODO: EN proofread -->
+    <string name="tag_delete_title">Delete the tag “%1$s”?</string> <!-- TODO: EN proofread -->
+    <string name="tag_delete_unused">It\'s not on any day yet.</string> <!-- TODO: EN proofread -->
+    <plurals name="tag_delete_days"> <!-- TODO: EN proofread -->
+        <item quantity="one">It\'s on %d day. It will be removed from it.</item>
+        <item quantity="other">It\'s on %d days. It will be removed from them.</item>
+    </plurals>
+    <!-- Lines to yourself (T44) -->
+    <string name="selfnote_title">Lines to yourself</string> <!-- TODO: EN proofread -->
+    <string name="selfnote_write">Write yourself a line for a harder day.</string> <!-- TODO: EN proofread -->
+    <string name="selfnote_waiting">There\'s a line here from you.</string> <!-- TODO: EN proofread -->
+    <string name="selfnote_open">Read it</string> <!-- TODO: EN proofread -->
+    <string name="selfnote_other">Another one</string> <!-- TODO: EN proofread -->
+    <string name="selfnote_written">Written on %1$s</string> <!-- TODO: EN proofread -->
+    <string name="selfnote_label">Your line</string> <!-- TODO: EN proofread -->
+    <string name="selfnote_save">Save</string> <!-- TODO: EN proofread -->
+    <string name="selfnote_edit">Edit</string> <!-- TODO: EN proofread -->
+    <string name="selfnote_delete">Delete</string> <!-- TODO: EN proofread -->
+    <string name="selfnote_delete_title">Delete this line?</string> <!-- TODO: EN proofread -->
+    <string name="selfnote_delete_body">The line will be removed from this phone. This can\'t be undone.</string> <!-- TODO: EN proofread -->
+    <string name="selfnote_none">No lines yet. On a good day you can write one in A moment for you.</string> <!-- TODO: EN proofread -->
+    <string name="backup_desc">A backup is a file with all your days, notes, tags and lines to yourself. Where you save it is up to you – the app itself sends nothing anywhere. The file is not encrypted, so only save it somewhere safe.</string>
     <!-- Month-end card and notification (T41) -->
     <string name="month_ready">Your month in the sky is ready.</string> <!-- TODO: EN proofread -->
     <string name="month_show">Show me</string> <!-- TODO: EN proofread -->
@@ -306,7 +361,7 @@
     <string name="delete_all_title">Delete data</string>
     <string name="delete_all">Delete all data</string>
     <string name="delete_all_confirm_title">Delete all data?</string>
-    <string name="delete_all_body">All days with their notes and tags, the companion’s name and accessory, and the reminder settings will be deleted. This can’t be undone.</string>
+    <string name="delete_all_body">All days with their notes and tags, your lines to yourself, the companion’s name and accessory, and the reminder settings will be deleted. This can’t be undone.</string>
     <string name="delete_all_backup_hint">Do you want to save them to a backup first?</string>
     <string name="delete_all_backup_first">Save a backup first</string>
     <string name="delete_all_confirm">Delete everything</string>

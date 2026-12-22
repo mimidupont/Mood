@@ -713,6 +713,154 @@ suggestion card, first week, month end, widget suggestion.
       doesn't flash before the lock screen;
     - T39–T42 on screen: the cards, the tab dots and TalkBack's "nový tip", the first-week card with TalkBack, the
       month notification and its "Ukázat", and pinning the widget.
+- **T43: Vzorce v2: shades, intensity, 90 days.** A "30 dní / 90 dní" selector (`INSIGHT_RANGES`, kept with
+  `rememberSaveable`) applies to everything below "Tento týden". Ninety days are read once; the 30-day view and
+  "Tento týden" are slices of it. Everything is computed once per change of data, range or day (`remember`), not on
+  every recomposition. All logic is pure, in `InsightsModel.kt`.
+  - **Most frequent shades:** the top 3 (`TOP_SHADES`) with "x z y dní". The counting is one function,
+    `shadeCounts`, which `monthRecap` now uses too, so the two never disagree (`RecapModelTest` unchanged and passing).
+    It replaces the old "Za posledních 30 dní se nejčastěji objevuje…" sentence; `top_mood_insight` is removed.
+  - **Intensity:** three plain bars (mírná, střední, silná) with day counts. No average, no arrow, no trend.
+  - **Weeks:** one column per calendar week, each the average of `MoodBlend.weights` over that week's saved days. A
+    week with no entries is an empty track. The task file says 5 or 13 columns; in the code a range touches every
+    calendar week it overlaps, so 30 days give 5 or 6 columns and 90 days 13 or 14. Month starts are labelled. A
+    legend names the six colours, so the columns never rely on colour alone. TalkBack reads each week as one sentence
+    ("Týden od 16. listopadu: Klid 27 %, Úzkost 25 %, Radost 18 %").
+  - **Unchanged:** `weekdayPattern` and `triggerPattern` stay on the 6 moods and use the selected range; thresholds
+    are not lowered. The 7-day minimum (`INSIGHTS_MIN_DAYS`) and the crisis card stay. Under 7 days in the range, the
+    empty state adds "Ještě %d dní do prvních vzorců" as a plural.
+  - **New texts** (the task file gave none; Czech for approval, SK/EN marked for proofreading): "Nejčastější odstíny",
+    "%1$d z %2$d dní" (plural), "Intenzita", "Po týdnech", "Týden od %1$s: %2$s", "Týden od %1$s: bez záznamu",
+    "%d dní" (plural, the range buttons and intensity counts), "Ještě %d dní do prvních vzorců." (plural). None
+    compares periods or judges them.
+  - New `InsightsV2Test`: range edges (day 30, day 90), ties, MIXED, empty weeks, a year change, all entries in one
+    week, and `monthRecap` sharing the count.
+  - **Checked on the Huawei** (release build, real data): both ranges, shade counts ("13 of 27 days", "15 of 33
+    days"), the three intensity bars including "0 days", 14 week columns for 90 days with TalkBack sentences. NOT
+    checked: TalkBack itself reading them aloud.
+- **T44: A line to yourself (database v3).** New entity `SelfNote(id, text, createdAt)` in table `self_notes` (id = a
+  random UUID); `DB_VERSION = 3`, `MIGRATION_2_3` only creates the table (schema `app/schemas/.../3.json`).
+  `SELF_NOTE_MAX` = 200 characters and `SELF_NOTES_MAX` = 20 lines (`SelfNotes.kt`).
+  - **Writing:** on "Chvilka pro tebe", on a JOY, CALM or JOY_CALM day (`SELF_NOTE_WRITE_SHADES`), a card "Napiš si
+    větu pro těžší den." opens a small dialog with one field inside `NoKeyboardLearning`. It is hidden once 20 lines
+    exist.
+  - **Reading:** on a day in `DIFFICULT_SHADES` with at least one line, "Máš tu vzkaz od sebe." The text shows only
+    after "Přečíst", with the date it was written; then "Jiný vzkaz" (if there is more than one) and "Smazat" with a
+    confirmation. Pure `pickSelfNote(notes, date, skip)` gives the same line all day and another one the next day.
+  - **Placement:** both cards sit **below** the crisis card, on good days too, so the crisis card never moves down
+    because of them. The task file put the writing card "below the 60-second tool"; it still is, just further down.
+  - **Managing:** Profil › "Vzkazy pro sebe" lists every line with its date; tap to edit, "Smazat" with a confirmation.
+  - **Nowhere else:** lines never appear on the widget, in a notification, on the shared month picture or in the CSV.
+    The app never writes, suggests or changes one.
+  - **Backup:** an optional `selfNotes` array; `BACKUP_FORMAT` stays 1. Import adds only unknown ids, never deletes or
+    overwrites, keeps to 200 characters and 20 lines, skips malformed lines and caps `createdAt` at now. It runs in
+    the same transaction as the days. Files without the array restore as before.
+  - **Delete all:** "Smazat všechna data" deletes days and lines in one transaction (`NaladaDb.deleteUserData`).
+  - **Texts to approve** (old → new; SK and EN changed the same way):
+    - `backup_desc`: "Záloha je soubor se všemi tvými dny, poznámkami a štítky. …" → "Záloha je soubor se všemi tvými
+      dny, poznámkami, štítky a vzkazy pro sebe. …" (the rest unchanged)
+    - `delete_all_body`: "Smažou se všechny dny s poznámkami a štítky, jméno a doplněk společníka a nastavení
+      připomenutí. Vrátit to nejde." → "Smažou se všechny dny s poznámkami a štítky, vzkazy pro sebe, jméno a doplněk
+      společníka a nastavení připomenutí. Vrátit to nejde."
+    - `privacy_promise` unchanged: "Tvoje záznamy zůstávají jen v tomto telefonu…" already covers the lines.
+    - New texts not in the task file: "Tvoje věta" (field), "Uložit", "Upravit", "Smazat", "Smazat tento vzkaz?",
+      "Vzkaz zmizí z tohoto telefonu. Vrátit to nejde.", "Zatím tu žádný vzkaz není. V dobrý den si ho můžeš napsat v
+      Chvilce pro tebe."
+  - **Tests:** `MigrationTest` keeps the v1 test and adds v2 → v3 (entries, notes and tags unchanged; the new table
+    works) and delete-all of both tables. `SelfNotesTest` covers `pickSelfNote` with 0, 1 and 3 lines, a backup round
+    trip, an old file, malformed lines, importing the same file twice, never overwriting, and the 20-line limit.
+  - **Checked on the Huawei** (release build): the update from the phase A build migrated the database with all 33
+    days. On a "Contentment" day the write card shows below the crisis card; a line was written (counter 21 / 200),
+    listed in Profil with its date, then deleted through the confirmation. NOT checked: the reading card on a hard
+    day, "Jiný vzkaz", editing, a backup round trip on the phone, and the app lock with these screens.
+- **T45: Your own tags (database v4).** New table `custom_tags(id, label, hidden, createdAt)`; the id is 8 random
+  lowercase letters or digits (`isTagId`). New column `mood_entries.customTags` with sorted ids. It is kept apart from
+  `triggers`, because `parseTriggers` would drop unknown names on the next save. `MIGRATION_3_4`, schema
+  `app/schemas/.../4.json`. `CUSTOM_TAGS_MAX` = 12 visible tags (hidden ones do not count) and `TAG_LABEL_MAX` = 24, in
+  `CustomTags.kt`.
+  - **Every save path carries the field explicitly:** `saveToday`, `saveDay`, `updateTodayDetails` and
+    `MoodDao.updateDetails`; Dnes (draft, LOAD, RESET, details count, "add to note"); `DayEditorDialog`, its `onSave`,
+    `dayEditChanged` and `detailsChanged`; `encodeBackup`, `parseEntry`, the CSV and the debug sample data. Whole-day
+    saves go through `NaladaDb.saveEntry` and detail saves through `NaladaDb.saveDetails`. Both drop ids of tags that
+    were deleted meanwhile; a tag created a moment ago is kept even if its insert is not committed yet.
+  - **Details sheet:** built-in chips, then your own, then "+ Vlastní" while there is room. A new tag is created and
+    selected at once. Blanks are refused. Duplicates are refused with "Takový štítek už máš.", ignoring case, against
+    your own tags (hidden too) and the built-in labels in the current language. The sheet only adds tags. A hidden tag
+    shows only on a day that already has it.
+  - **Profil › "Vlastní štítky":** rename (tap the name), hide or show, delete. Show is disabled while 12 are visible,
+    with a line saying so. Delete asks first and says on how many days the tag is used. One transaction
+    (`NaladaDb.deleteCustomTag`) removes the tag and its id from those days and gives them a new `updatedAt`, so an
+    older backup does not put it back.
+  - **Shown wherever built-in tags are:** Kalendář, the CSV (after the built-in ones; labels go through the
+    formula guard) and Vzorce. `triggerPattern` and `firstWeek` take both kinds with the same thresholds; on a tie the
+    built-in tag wins, then own tags by id (`DAY_TAG_ORDER`). On Obloha only the star card's tag line changed (the
+    allowed exception). The shared month picture still has no tags.
+  - **Backup:** an optional top-level `customTags` list, and an optional `customTags` field per entry (written only when
+    not empty). `BACKUP_FORMAT` stays 1. Import (`NaladaDb.importBackup`, one transaction with days and lines) accepts
+    only ids of the exact format. A known id keeps the phone's label. A new id whose label already exists here maps to
+    the tag here. Ids that are not known are dropped from days. Tags above the limit come in hidden.
+  - **Delete all** clears the table too. `backup_desc` and `delete_all_body` already say "štítky", so they were not
+    changed.
+  - **Texts to approve** (mine, beyond the task file's table): "Nový štítek", "Přidat", "Přejmenovat", "Zobrazit",
+    "skrytý", "Zatím žádné. Přidáš je v Dnes přes „+ Vlastní“ u štítků.", "Zobrazit jich jde nejvýš 12. Jiný nejdřív
+    skryj.", "Smazat štítek „…“?", "Je u %d dne / dnů. Z nich zmizí." (plural), "Zatím není u žádného dne." SK and
+    EN are marked for proofreading.
+  - **Tests:** `MigrationTest` now goes from v1, v2 and v3 to v4. `CustomTagsDbTest` (Robolectric, in-memory) covers
+    whole-day and detail saves keeping own tags and dropping deleted ones; rename; hide; delete across several days
+    with a later import of an older backup; and importing twice with label mapping. `CustomTagsTest` covers parsing
+    and fixed order, label checks, the hidden rule, the editors' change checks, the backup round trip, an old file, bad
+    ids, the mapping and the limit, the CSV with `;` and a leading `=`, and Vzorce with own tags.
+  - **Checked on the Huawei** (release build, update from T44): a tag was added on Dnes from "+ Your own"
+    (selected at once), and "WORK" was refused as a duplicate. The day was stored ("Note and context (1)"). The tag
+    was then added to 20 December through the Kalendář editor and saved. After a force-stop and restart, both days
+    still had it ("Exercise · Family · work"). In Profil: hide, show, and delete with "It's on 2 days." Both days lost
+    the tag. NOT checked: rename on the device, the 12-tag limit, Vzorce and Obloha with own tags, the CSV and a backup
+    round trip on the phone.
+  - **Not done:** the import preview still counts only days, not tags.
+- **T46: Dark theme.** Every screen colour is now a named role in `Theme.kt` (`NaladaColors`: ink, muted, accent, card,
+  chip, track, danger, gradient and so on), with a light and a dark set. `Ink`, `Muted`, `Indigo`, `DANGER` and
+  `AppGradient` read the current set, so call sites did not change. `NaladaTheme` also gives Material a dark scheme for
+  dialogs, menus, the time picker and text fields. To tune the dark look, change `DarkNaladaColors`.
+  - **Profil › "Vzhled":** Podle telefonu (default), Světlý, Tmavý (`ThemePrefs`, key `theme_mode`). It stays on
+    "Smazat všechna data".
+  - **Unchanged on purpose:** mood colours, the companion's drawing, the orb, Obloha and the shared month picture.
+  - **System bars:** light icons when the theme is dark or Obloha is open.
+  - **Splash and window background:** `values-night/colors.xml`. On Android 12+ the choice in Profil is also passed to
+    the system, so the splash follows it. Below that the splash follows the phone, so it can briefly differ.
+  - **Widget:** its colours are resources with night versions. It is meant to follow the phone; the choice in Profil
+    is for the app. On Android 12+ the system may apply that choice to the widget's colours as well (NOT checked).
+  - **`ci/check.sh`** fails on `Color.White` or `Color(0x` outside `Theme.kt` and the drawing files. A line that must
+    keep a fixed colour says `fixed colour` in a comment.
+  - **Found on the phone and fixed before the commit:** the first version rebuilt the whole screen on a theme switch
+    and lost an unsaved orb. `ThemeSwitchTest` now guards this.
+  - **Tests:** `ThemeContrastTest` checks the text pairs at 4.5:1 and controls at 3:1 in both sets. Decorative colours
+    (`outline`, `track`, `hairline`) are not checked.
+  - **Light theme unchanged:** 26 renders of screens, dialogs and the widget were compared with the T45 commit. 24 are
+    byte-identical; Profil differs by the new card, and the widget's night version is new.
+  - **Looked at in both themes, as renders on the computer** (Robolectric, not the phone, because the app blocks
+    screenshots): language setup, the first onboarding page, Dnes with a disabled Save and after saving, "Chvilka pro
+    tebe" on a good and a hard day, a tool's intro, Kalendář, the day editor, Vzorce, Obloha, Profil, the details,
+    companion and month-picture screens, the line, tag-name, delete-line, help and time dialogs, the lock screen, and
+    the widget's text and background. The orb's glow and the companion are clearly visible on the dark background.
+  - **Checked on the Huawei** (Android 10): switching Tmavý and Světlý in Profil keeps an unsaved orb; a screen
+    restart (rotation) keeps the orb and an open sheet.
+  - **NOT checked:** the dark theme by eye on a real screen; following the phone's own dark mode (the test phone refuses the
+    adb command); Android 12+ (splash, widget); onboarding pages 2–5; a running tool; and in dark, the delete-all,
+    import, delete-tag, discard, licences and no-dialler dialogs, which use the same roles as the ones above.
+- **End of phase B (T43–T46).** The database is version 4.
+  - **Update and restore test with the real old code:** 1.8.0 (`4188be6`) and the phase A build (`5723d1f`) each wrote
+    a database and a backup with 51 made-up days, with notes and tags. This version opened both databases and restored
+    both backups; every day, note and tag was identical. The 1.8.0 pair stays as `UpdateFrom180Test`
+    (`app/src/test/resources/nalada-1.8.0.*`).
+  - **On the Huawei:** updates over the phase A build kept the 33 recorded days (counted after T44). Notes and tags were not
+    compared one by one there, and a direct update from 1.8.0 was not repeated, because going back to 1.8.0 would
+    erase the phone's data. A backup was not restored on the phone.
+  - **Still to do on a device, also from phase A:** the app lock (needs a phone with a screen lock), the suggestion
+    cards and tab dots, the month notification, and adding the widget. See "NOT checked" under each ticket.
 
 ## Next steps
-Database encryption and an app lock, the final icon artwork.
+- Founder: approve the new texts (T39, T43, T44, T45), have the Slovak and English proofread, verify the helplines, update the
+  store texts, and check the Data safety answers once more.
+- The device checks listed as "NOT checked" under v1.9.
+- The privacy policy address and contact e-mail (T16b).
+- Database encryption, the final icon artwork.

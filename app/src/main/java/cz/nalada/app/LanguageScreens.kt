@@ -69,8 +69,8 @@ fun LanguageSetupScreen(suggested: String, onPick: (String) -> Unit) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(bottom = 12.dp),
                 shape = RoundedCornerShape(28.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (primary) Indigo else Color(0xFFE9E6FB),
-                    contentColor = if (primary) Color.White else Color(0xFF2E2594),
+                    containerColor = if (primary) Indigo else LocalNaladaColors.current.chip,
+                    contentColor = if (primary) LocalNaladaColors.current.onAccent else LocalNaladaColors.current.chipText,
                 ),
             ) { Text(label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
         }
@@ -99,9 +99,12 @@ fun SettingsScreen(
                 LanguageDropdown(current, onLanguage)
             }
         }
+        AppearanceCard(vm.themeMode, vm::chooseTheme) // T46
         val resets by vm.dataResets.collectAsStateWithLifecycle()
         ReminderCard(resets)
         PrivacyCard(vm)
+        CustomTagsCard(vm) // T45
+        SelfNotesCard(vm) // T44
         BackupCard(vm)
         HelpCard()
         AboutCard()
@@ -124,8 +127,8 @@ private fun LanguageDropdown(current: String, onLanguage: (String) -> Unit) {
         Surface(
             onClick = { open = true },
             shape = RoundedCornerShape(14.dp),
-            color = Color(0xFFF3F1FD),
-            border = BorderStroke(1.dp, Color(0xFFDCD7F5)),
+            color = LocalNaladaColors.current.panel,
+            border = BorderStroke(1.dp, LocalNaladaColors.current.panelBorder),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics {
                 role = Role.DropdownList
                 contentDescription = "$heading: $label"
