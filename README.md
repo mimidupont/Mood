@@ -605,5 +605,13 @@ Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file
   7 is the first code above 1.7.0's 6. Tag the signed build `v1.8.0` (or `v1.8.0-ct1` for a closed-test upload) to run
   `release.yml`.
 
+## v1.9 - trust, habit, value
+
+Work queue: `docs/Nalada-v1.9-ClaudeCode-tasks.md`. Phase A (T38–T42, branch `v1.9-trust-habit`): app lock, one calm
+suggestion card, first week, month end, widget suggestion.
+
+- **Version 1.9.0 / versionCode 8** (`app/build.gradle.kts`). 8 assumes nothing above 7 (1.8.0) was uploaded to Play;
+  if it was, use the next free number before uploading.
+
 ## Next steps
 Database encryption and an app lock, the final icon artwork.
