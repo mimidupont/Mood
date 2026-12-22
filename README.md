@@ -847,6 +847,20 @@ suggestion card, first week, month end, widget suggestion.
   - **NOT checked:** the dark theme by eye on a real screen; following the phone's own dark mode (the test phone refuses the
     adb command); Android 12+ (splash, widget); onboarding pages 2–5; a running tool; and in dark, the delete-all,
     import, delete-tag, discard, licences and no-dialler dialogs, which use the same roles as the ones above.
+- **End of phase B (T43–T46).** The database is version 4.
+  - **Update and restore test with the real old code:** 1.8.0 (`4188be6`) and the phase A build (`5723d1f`) each wrote
+    a database and a backup with 51 made-up days, with notes and tags. This version opened both databases and restored
+    both backups; every day, note and tag was identical. The 1.8.0 pair stays as `UpdateFrom180Test`
+    (`app/src/test/resources/nalada-1.8.0.*`).
+  - **On the Huawei:** updates over the phase A build kept the 33 recorded days (counted after T44). Notes and tags were not
+    compared one by one there, and a direct update from 1.8.0 was not repeated, because going back to 1.8.0 would
+    erase the phone's data. A backup was not restored on the phone.
+  - **Still to do on a device, also from phase A:** the app lock (needs a phone with a screen lock), the suggestion
+    cards and tab dots, the month notification, and adding the widget. See "NOT checked" under each ticket.
 
 ## Next steps
-Database encryption and an app lock, the final icon artwork.
+- Founder: approve the new texts (T39, T43, T44, T45), have the Slovak and English proofread, verify the helplines, update the
+  store texts, and check the Data safety answers once more.
+- The device checks listed as "NOT checked" under v1.9.
+- The privacy policy address and contact e-mail (T16b).
+- Database encryption, the final icon artwork.

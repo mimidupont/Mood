@@ -12,8 +12,8 @@ Czech is the default language; Slovak and English are full second and third lang
 ## Layout
 - All source: `app/src/main/java/cz/nalada/app/` (flat package; one file per screen or model).
 - Strings: `app/src/main/res/values/strings.xml` (Czech), `values-sk/strings.xml` (Slovak) and `values-en/strings.xml` (English).
-- Unit tests (JUnit 4, JVM only): `app/src/test/java/cz/nalada/app/`. 37 test files exist; keep them green.
-- Room schemas are exported to `app/schemas/` (DB is version 2; see `Db.kt`, `MIGRATION_1_2`).
+- Unit tests (JUnit 4, JVM only): `app/src/test/java/cz/nalada/app/`. 44 test files exist; keep them green.
+- Room schemas are exported to `app/schemas/` (DB is version 4; see `Db.kt`, `ALL_MIGRATIONS`).
 
 ## Build and test (Windows, run from the repo root)
 - Unit tests: `.\gradlew.bat testDebugUnitTest`
@@ -38,7 +38,10 @@ Czech is the default language; Slovak and English are full second and third lang
    Never drop or overwrite a user's entries silently. Destructive actions need a confirmation dialog.
 6. **Crisis lines** live in `Helplines.kt`. Do not change numbers yourself; the founder verifies them.
 7. **Accessibility.** Touch targets ≥ 48 dp, TalkBack labels on new controls, respect "remove animations".
-8. **Scope freeze:** do not add features or polish to Obloha (`SkyScreen.kt`, `SkyModel.kt`) or companion cosmetics
+8. **Colours come from `Theme.kt`.** Screens use `Ink`, `Muted`, `Indigo` or a `LocalNaladaColors` role, never
+   `Color.White` or a hex value (`ci/check.sh` fails). A new role needs a light and a dark value and a pair in
+   `ThemeContrastTest`.
+9. **Scope freeze:** do not add features or polish to Obloha (`SkyScreen.kt`, `SkyModel.kt`) or companion cosmetics
    (`Mascot.kt` drawing, accessories) unless a ticket says so.
 
 ## Working conventions
