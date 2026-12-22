@@ -65,7 +65,7 @@ class FirstWeekTest {
         assertNull(firstWeek(once)!!.tag)
         val twice = calmWeek(5) + day(5, Mood.CALM, Trigger.SLEEP) + day(6, Mood.CALM, Trigger.SLEEP, Trigger.WORK)
         val w = firstWeek(twice)!!
-        assertEquals(Trigger.SLEEP, w.tag)
+        assertEquals(DayTag.BuiltIn(Trigger.SLEEP), w.tag)
         assertEquals(2, w.tagCount)
     }
 }

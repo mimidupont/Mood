@@ -272,6 +272,27 @@
     <string name="recap_image_description">%1$s: súhvezdie mesiaca, %2$s</string>
     <!-- Záloha (T9). TODO: SK proofread (backup_*, csv_*, cancel) -->
     <string name="backup_title">Záloha</string>
+    <!-- Tags of your own (T45) -->
+    <string name="tag_add">+ Vlastný</string> <!-- TODO: SK proofread -->
+    <string name="tag_hint">Napríklad skúšky alebo internát</string> <!-- TODO: SK proofread -->
+    <string name="tag_manage">Vlastné štítky</string> <!-- TODO: SK proofread -->
+    <string name="tag_hide">Skryť</string> <!-- TODO: SK proofread -->
+    <string name="tag_exists">Taký štítok už máš.</string> <!-- TODO: SK proofread -->
+    <string name="tag_show">Zobraziť</string> <!-- TODO: SK proofread -->
+    <string name="tag_add_title">Nový štítok</string> <!-- TODO: SK proofread -->
+    <string name="tag_create">Pridať</string> <!-- TODO: SK proofread -->
+    <string name="tag_rename">Premenovať</string> <!-- TODO: SK proofread -->
+    <string name="tag_hidden">skrytý</string> <!-- TODO: SK proofread -->
+    <string name="tag_none">Zatiaľ žiadne. Pridáš ich v Dnes cez „+ Vlastný“ pri štítkoch.</string> <!-- TODO: SK proofread -->
+    <string name="tag_limit">Zobraziť ich ide najviac %1$d. Iný najprv skry.</string> <!-- TODO: SK proofread -->
+    <string name="tag_delete_title">Zmazať štítok „%1$s“?</string> <!-- TODO: SK proofread -->
+    <string name="tag_delete_unused">Zatiaľ nie je pri žiadnom dni.</string> <!-- TODO: SK proofread -->
+    <plurals name="tag_delete_days"> <!-- TODO: SK proofread -->
+        <item quantity="one">Je pri %d dni. Z neho zmizne.</item>
+        <item quantity="few">Je pri %d dňoch. Z nich zmizne.</item>
+        <item quantity="many">Je pri %d dňa. Z nich zmizne.</item>
+        <item quantity="other">Je pri %d dňoch. Z nich zmizne.</item>
+    </plurals>
     <!-- Lines to yourself (T44) -->
     <string name="selfnote_title">Odkazy pre seba</string> <!-- TODO: SK proofread -->
     <string name="selfnote_write">Napíš si vetu pre ťažší deň.</string> <!-- TODO: SK proofread -->

@@ -70,6 +70,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     var y by rememberSaveable(dateKey) { mutableFloatStateOf(0.36f) }
     var note by rememberSaveable(dateKey) { mutableStateOf("") }
     var triggerStr by rememberSaveable(dateKey) { mutableStateOf("") } // canonical comma-separated Trigger names
+    var customStr by rememberSaveable(dateKey) { mutableStateOf("") } // ids of tags of your own (T45), never in triggerStr
     var touched by rememberSaveable(dateKey) { mutableStateOf(false) } // any edit today: orb, tags or note
     var orbTouched by rememberSaveable(dateKey) { mutableStateOf(false) } // the orb itself was dragged or set by TalkBack
     var showDetails by rememberSaveable { mutableStateOf(false) }
@@ -78,6 +79,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     val companion by vm.companion.collectAsStateWithLifecycle()
     val days by vm.dayCount.collectAsStateWithLifecycle()
     val selfNotes by vm.selfNotes.collectAsStateWithLifecycle() // "Chvilka pro tebe" (T44)
+    val tags by vm.customTags.collectAsStateWithLifecycle()
     val todayDate by vm.todayDate.collectAsStateWithLifecycle()
 
     // The `updatedAt` of the entry this draft was last loaded from or synced to (null: none seen today). Saveable, so
@@ -89,11 +91,11 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             DraftAction.KEEP -> Unit
             DraftAction.SYNC -> synced = savedEntry?.updatedAt
             DraftAction.LOAD -> savedEntry?.let { e ->
-                x = e.x; y = e.y; note = e.note; triggerStr = e.triggers
+                x = e.x; y = e.y; note = e.note; triggerStr = e.triggers; customStr = e.customTags
                 touched = false; orbTouched = false; synced = e.updatedAt
             }
             DraftAction.RESET -> {
-                x = 0.70f; y = 0.36f; note = ""; triggerStr = ""
+                x = 0.70f; y = 0.36f; note = ""; triggerStr = ""; customStr = ""
                 touched = false; orbTouched = false; synced = null
             }
         }
@@ -104,7 +106,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     // Once today is saved, tags and note are stored on their own (when the details sheet closes), so only an orb move
     // still waits for Save: the button keeps saying "Uloženo" after a details-only change.
     val isSaved = savedEntry?.let { it.x == x && it.y == y } == true
-    val detailCount = parseTriggers(triggerStr).size + if (note.isNotBlank()) 1 else 0
+    val detailCount = parseTriggers(triggerStr).size + customTagLabels(customStr, tags).size + if (note.isNotBlank()) 1 else 0
     val haptic = LocalHapticFeedback.current
     val today = dateKey.format(
         DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(appLocale()),
@@ -229,7 +231,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
             // So Save waits for the first drag or TalkBack action (both set `orbTouched`; tags and a note alone do not).
             // Re-saving today is always allowed.
             Button(
-                onClick = { vm.saveToday(point, note, triggerStr) },
+                onClick = { vm.saveToday(point, note, triggerStr, customStr) },
                 enabled = orbTouched || hasSaved,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(26.dp),
@@ -261,14 +263,20 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     if (showDetails) {
         DetailsSheet(
             triggers = parseTriggers(triggerStr),
+            custom = parseCustomTags(customStr),
+            tags = tags,
             note = note,
             onTriggersChange = { triggerStr = serializeTriggers(it); touched = true },
+            onCustomChange = { customStr = serializeCustomTags(it); touched = true },
+            onCreateTag = vm::createTag,
             onNoteChange = { note = it; touched = true },
             onDismiss = {
                 showDetails = false
                 // On a saved day the edits are stored right away; before the first save they wait in the draft for Save.
                 val saved = savedEntry
-                if (saved != null && detailsChanged(saved, note, triggerStr)) vm.updateTodayDetails(LocalDate.parse(saved.date), note, triggerStr)
+                if (saved != null && detailsChanged(saved, note, triggerStr, customStr)) {
+                    vm.updateTodayDetails(LocalDate.parse(saved.date), note, triggerStr, customStr)
+                }
             },
         )
     }
@@ -293,7 +301,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 // Once today is saved, the moment is stored at once: the user believes it was added, and a draft is lost
                 // on a new day or when the app is closed. Before that it waits in the draft (shown in the details count).
                 val saved = savedEntry
-                if (saved != null) vm.updateTodayDetails(LocalDate.parse(saved.date), note, triggerStr) else touched = true
+                if (saved != null) vm.updateTodayDetails(LocalDate.parse(saved.date), note, triggerStr, customStr) else touched = true
             },
         )
     }

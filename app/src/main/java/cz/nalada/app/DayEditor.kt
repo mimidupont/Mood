@@ -55,15 +55,26 @@ internal const val NEW_DAY_Y = 0.36f
  * a note or trigger was added; a saved day once anything differs from what is stored. Triggers compare as sets, so
  * ticking one on and off again is not a change.
  */
-internal fun dayEditChanged(existing: MoodEntry?, x: Float, y: Float, note: String, triggers: String, orbTouched: Boolean): Boolean =
-    if (existing == null) orbTouched || note.isNotBlank() || parseTriggers(triggers).isNotEmpty()
-    else x != existing.x || y != existing.y || note != existing.note || parseTriggers(triggers) != existing.triggerSet()
+internal fun dayEditChanged(
+    existing: MoodEntry?,
+    x: Float,
+    y: Float,
+    note: String,
+    triggers: String,
+    customTags: String,
+    orbTouched: Boolean,
+): Boolean =
+    if (existing == null) orbTouched || note.isNotBlank() || parseTriggers(triggers).isNotEmpty() || parseCustomTags(customTags).isNotEmpty()
+    else x != existing.x || y != existing.y || note != existing.note || parseTriggers(triggers) != existing.triggerSet() ||
+        parseCustomTags(customTags) != parseCustomTags(existing.customTags)
 
 @Composable
 fun DayEditorDialog(
     date: LocalDate,
     existing: MoodEntry?,
-    onSave: (OrbPoint, note: String, triggers: String) -> Unit,
+    tags: List<CustomTag>,
+    onCreateTag: (label: String, builtIn: List<String>) -> MoodViewModel.NewTag,
+    onSave: (OrbPoint, note: String, triggers: String, customTags: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val key = date.toString()
@@ -71,16 +82,17 @@ fun DayEditorDialog(
     var y by rememberSaveable(key) { mutableFloatStateOf(existing?.y ?: NEW_DAY_Y) }
     var note by rememberSaveable(key) { mutableStateOf(existing?.note.orEmpty()) }
     var triggerStr by rememberSaveable(key) { mutableStateOf(existing?.triggers.orEmpty()) }
+    var customStr by rememberSaveable(key) { mutableStateOf(existing?.customTags.orEmpty()) } // T45
     var orbTouched by rememberSaveable(key) { mutableStateOf(false) }
     var showDetails by rememberSaveable(key) { mutableStateOf(false) }
     val point = OrbPoint(x, y)
     val haptic = LocalHapticFeedback.current
     val label = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(appLocale()))
-    val detailCount = parseTriggers(triggerStr).size + if (note.isNotBlank()) 1 else 0
+    val detailCount = parseTriggers(triggerStr).size + customTagLabels(customStr, tags).size + if (note.isNotBlank()) 1 else 0
     // Back, predictive back and "Zavřít" all come here: with changes, ask before a filled-in day is thrown away (T23).
     var confirmDiscard by rememberSaveable(key) { mutableStateOf(false) }
     val requestClose = {
-        if (dayEditChanged(existing, x, y, note, triggerStr, orbTouched)) confirmDiscard = true else onDismiss()
+        if (dayEditChanged(existing, x, y, note, triggerStr, customStr, orbTouched)) confirmDiscard = true else onDismiss()
     }
 
     // decorFitsSystemWindows = false: the gradient reaches under the system bars and safeDrawingPadding does the
@@ -137,7 +149,7 @@ fun DayEditorDialog(
                 )
             }
             Button(
-                onClick = { onSave(point, note, triggerStr) },
+                onClick = { onSave(point, note, triggerStr, customStr) },
                 enabled = orbTouched || existing != null,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(26.dp),
@@ -172,8 +184,12 @@ fun DayEditorDialog(
     if (showDetails) {
         DetailsSheet(
             triggers = parseTriggers(triggerStr),
+            custom = parseCustomTags(customStr),
+            tags = tags,
             note = note,
             onTriggersChange = { triggerStr = serializeTriggers(it) },
+            onCustomChange = { customStr = serializeCustomTags(it) },
+            onCreateTag = onCreateTag,
             onNoteChange = { note = it },
             onDismiss = { showDetails = false },
         )

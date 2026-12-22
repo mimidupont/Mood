@@ -84,15 +84,47 @@ class MigrationTest {
         }
     }
 
-    @Test fun deleteAllClearsDaysAndLinesTogether() {
+    @Test fun deleteAllClearsDaysLinesAndOwnTagsTogether() {
         createV2(arrayOf("2026-12-01", 0.5, 0.5, 1L, "x", ""))
         val db = openWithAppMigrations()
         try {
             runBlocking {
                 db.selfNotes().upsert(SelfNote("a", "Zvládneš to.", 5L))
+                db.customTags().upsert(CustomTag("abcd1234", "kolej", hidden = false, createdAt = 1L))
                 db.deleteUserData()
                 assertEquals(0, db.moods().count())
                 assertEquals(emptyList<SelfNote>(), db.selfNotes().getAll())
+                assertEquals(emptyList<CustomTag>(), db.customTags().getAll())
+            }
+        } finally {
+            db.close()
+        }
+    }
+
+    /** Schema v3 (T44): v2 plus the lines-to-yourself table. */
+    private fun createV3() {
+        createV2(arrayOf("2026-12-01", 0.25, 0.75, 1000L, "Zkouška", "WORK"))
+        SQLiteDatabase.openDatabase(ctx.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `self_notes` (`id` TEXT NOT NULL, `text` TEXT NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+            db.execSQL("INSERT INTO self_notes (id, text, createdAt) VALUES ('n1', 'Zvládneš to.', 7)")
+            db.version = 3
+        }
+    }
+
+    @Test fun v3DaysAndLinesSurviveTheUpgradeToV4AndOwnTagsWork() {
+        createV3()
+        val db = openWithAppMigrations()
+        try {
+            runBlocking {
+                assertEquals(listOf(MoodEntry("2026-12-01", 0.25f, 0.75f, 1000L, "Zkouška", "WORK", customTags = "")), db.moods().getAll())
+                assertEquals(listOf(SelfNote("n1", "Zvládneš to.", 7L)), db.selfNotes().getAll())
+                db.customTags().upsert(CustomTag("abcd1234", "zkoušky", hidden = false, createdAt = 1L))
+                assertEquals(1, db.moods().updateDetails("2026-12-01", "Zkouška", "WORK", "abcd1234", 9L))
+                assertEquals("abcd1234", db.moods().getDay("2026-12-01")!!.customTags)
+                assertEquals("WORK", db.moods().getDay("2026-12-01")!!.triggers)
             }
         } finally {
             db.close()
@@ -124,7 +156,7 @@ class MigrationTest {
         val db = openWithAppMigrations()
         try {
             runBlocking {
-                assertEquals(1, db.moods().updateDetails("2026-12-01", "Káva", "SLEEP", 5L))
+                assertEquals(1, db.moods().updateDetails("2026-12-01", "Káva", "SLEEP", "", 5L))
                 val e = db.moods().getDay("2026-12-01")!!
                 assertEquals("Káva", e.note)
                 assertEquals("SLEEP", e.triggers)

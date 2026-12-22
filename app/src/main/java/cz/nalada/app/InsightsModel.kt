@@ -39,17 +39,21 @@ fun weekdayPattern(
                 .thenBy { -it.day.value },
         )
 
-data class TriggerPattern(val trigger: Trigger, val mood: Mood, val count: Int, val total: Int)
+data class TriggerPattern(val trigger: DayTag, val mood: Mood, val count: Int, val total: Int)
 
-/** A trigger tag that goes with one mood (same rules as [weekdayPattern]). */
+/**
+ * A tag that goes with one mood (same rules as [weekdayPattern]). Built-in tags and your own (T45) count the same;
+ * [known]: own tag ids that still exist (null: all).
+ */
 fun triggerPattern(
     entries: List<MoodEntry>,
     overall: Mood?,
     minTotal: Int = 3,
     minShare: Double = 0.6,
+    known: Set<String>? = null,
 ): TriggerPattern? =
-    Trigger.entries.mapNotNull { t ->
-        val list = entries.filter { t in it.triggerSet() }
+    entries.flatMap { it.dayTags(known) }.distinct().sortedWith(DAY_TAG_ORDER).mapNotNull { t ->
+        val list = entries.filter { t in it.dayTags(known) }
         if (list.size < minTotal) return@mapNotNull null
         val top = moodCounts(list).first()
         if (top.mood == overall || top.count.toDouble() / list.size < minShare) null
@@ -57,7 +61,7 @@ fun triggerPattern(
     }.maxWithOrNull(
         compareBy<TriggerPattern> { it.count.toDouble() / it.total }
             .thenBy { it.total }
-            .thenBy { -it.trigger.ordinal },
+            .thenComparator { a, b -> DAY_TAG_ORDER.compare(b.trigger, a.trigger) }, // a tie goes to the first in DAY_TAG_ORDER
     )
 
 /** "Tvůj první týden" shows on Vzorce while there are this many saved days in total (T40); later, never. */
@@ -66,26 +70,26 @@ val FIRST_WEEK_DAYS = 7..13
 /**
  * The first seven saved days by date (not necessarily consecutive), for the "Your first week" card (T40).
  * [shade] is the most frequent shade, null on a tie ("Každý den trochu jiný"). [tag] is the most used tag if it
- * appears at least twice; on a tie between tags the first in [Trigger] order is named.
+ * appears at least twice, built-in or your own; on a tie the first in [DAY_TAG_ORDER] is named.
  */
 data class FirstWeek(
     val days: List<MoodEntry>,
     val shade: Shade?,
     val shadeCount: Int,
-    val tag: Trigger?,
+    val tag: DayTag?,
     val tagCount: Int,
 )
 
-fun firstWeek(entries: List<MoodEntry>): FirstWeek? {
+fun firstWeek(entries: List<MoodEntry>, known: Set<String>? = null): FirstWeek? {
     if (entries.size < 7) return null
     val days = entries.sortedBy { it.date }.take(7)
     val shades = days.groupingBy { Shade.of(it.point()) }.eachCount()
     val most = shades.values.max()
     val leaders = shades.filterValues { it == most }.keys
     val shade = leaders.singleOrNull()
-    val tags = days.flatMap { it.triggerSet() }.groupingBy { it }.eachCount()
+    val tags = days.flatMap { it.dayTags(known) }.groupingBy { it }.eachCount()
     val tag = tags.filterValues { it >= 2 }.entries
-        .sortedWith(compareByDescending<Map.Entry<Trigger, Int>> { it.value }.thenBy { it.key.ordinal })
+        .sortedWith(compareByDescending<Map.Entry<DayTag, Int>> { it.value }.thenComparator { a, b -> DAY_TAG_ORDER.compare(a.key, b.key) })
         .firstOrNull()
     return FirstWeek(days, shade, if (shade != null) most else 0, tag?.key, tag?.value ?: 0)
 }

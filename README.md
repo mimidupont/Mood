@@ -773,6 +773,50 @@ suggestion card, first week, month end, widget suggestion.
     days. On a "Contentment" day the write card shows below the crisis card; a line was written (counter 21 / 200),
     listed in Profil with its date, then deleted through the confirmation. NOT checked: the reading card on a hard
     day, "Jiný vzkaz", editing, a backup round trip on the phone, and the app lock with these screens.
+- **T45: Your own tags (database v4).** New table `custom_tags(id, label, hidden, createdAt)`; the id is 8 random
+  lowercase letters or digits (`isTagId`). New column `mood_entries.customTags` with sorted ids. It is kept apart from
+  `triggers`, because `parseTriggers` would drop unknown names on the next save. `MIGRATION_3_4`, schema
+  `app/schemas/.../4.json`. `CUSTOM_TAGS_MAX` = 12 visible tags (hidden ones do not count) and `TAG_LABEL_MAX` = 24, in
+  `CustomTags.kt`.
+  - **Every save path carries the field explicitly:** `saveToday`, `saveDay`, `updateTodayDetails` and
+    `MoodDao.updateDetails`; Dnes (draft, LOAD, RESET, details count, "add to note"); `DayEditorDialog`, its `onSave`,
+    `dayEditChanged` and `detailsChanged`; `encodeBackup`, `parseEntry`, the CSV and the debug sample data. Whole-day
+    saves go through `NaladaDb.saveEntry` and detail saves through `NaladaDb.saveDetails`. Both drop ids of tags that
+    were deleted meanwhile; a tag created a moment ago is kept even if its insert is not committed yet.
+  - **Details sheet:** built-in chips, then your own, then "+ Vlastní" while there is room. A new tag is created and
+    selected at once. Blanks are refused. Duplicates are refused with "Takový štítek už máš.", ignoring case, against
+    your own tags (hidden too) and the built-in labels in the current language. The sheet only adds tags. A hidden tag
+    shows only on a day that already has it.
+  - **Profil › "Vlastní štítky":** rename (tap the name), hide or show, delete. Show is disabled while 12 are visible,
+    with a line saying so. Delete asks first and says on how many days the tag is used. One transaction
+    (`NaladaDb.deleteCustomTag`) removes the tag and its id from those days and gives them a new `updatedAt`, so an
+    older backup does not put it back.
+  - **Shown wherever built-in tags are:** Kalendář, the CSV (after the built-in ones; labels go through the
+    formula guard) and Vzorce. `triggerPattern` and `firstWeek` take both kinds with the same thresholds; on a tie the
+    built-in tag wins, then own tags by id (`DAY_TAG_ORDER`). On Obloha only the star card's tag line changed (the
+    allowed exception). The shared month picture still has no tags.
+  - **Backup:** an optional top-level `customTags` list, and an optional `customTags` field per entry (written only when
+    not empty). `BACKUP_FORMAT` stays 1. Import (`NaladaDb.importBackup`, one transaction with days and lines) accepts
+    only ids of the exact format. A known id keeps the phone's label. A new id whose label already exists here maps to
+    the tag here. Ids that are not known are dropped from days. Tags above the limit come in hidden.
+  - **Delete all** clears the table too. `backup_desc` and `delete_all_body` already say "štítky", so they were not
+    changed.
+  - **Texts to approve** (mine, beyond the task file's table): "Nový štítek", "Přidat", "Přejmenovat", "Zobrazit",
+    "skrytý", "Zatím žádné. Přidáš je v Dnes přes „+ Vlastní“ u štítků.", "Zobrazit jich jde nejvýš 12. Jiný nejdřív
+    skryj.", "Smazat štítek „…“?", "Je u %d dne / dnů. Z nich zmizí." (plural), "Zatím není u žádného dne." SK and
+    EN are marked for proofreading.
+  - **Tests:** `MigrationTest` now goes from v1, v2 and v3 to v4. `CustomTagsDbTest` (Robolectric, in-memory) covers
+    whole-day and detail saves keeping own tags and dropping deleted ones; rename; hide; delete across several days
+    with a later import of an older backup; and importing twice with label mapping. `CustomTagsTest` covers parsing
+    and fixed order, label checks, the hidden rule, the editors' change checks, the backup round trip, an old file, bad
+    ids, the mapping and the limit, the CSV with `;` and a leading `=`, and Vzorce with own tags.
+  - **Checked on the Huawei** (release build, update from T44): a tag was added on Dnes from "+ Your own"
+    (selected at once), and "WORK" was refused as a duplicate. The day was stored ("Note and context (1)"). The tag
+    was then added to 20 December through the Kalendář editor and saved. After a force-stop and restart, both days
+    still had it ("Exercise · Family · work"). In Profil: hide, show, and delete with "It's on 2 days." Both days lost
+    the tag. NOT checked: rename on the device, the 12-tag limit, Vzorce and Obloha with own tags, the CSV and a backup
+    round trip on the phone.
+  - **Not done:** the import preview still counts only days, not tags.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

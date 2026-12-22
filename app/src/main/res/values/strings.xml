@@ -270,6 +270,27 @@
     <string name="recap_image_description">%1$s: souhvězdí měsíce, %2$s</string>
     <!-- Záloha (T9) -->
     <string name="backup_title">Záloha</string>
+    <!-- Tags of your own (T45) -->
+    <string name="tag_add">+ Vlastní</string>
+    <string name="tag_hint">Třeba zkoušky nebo kolej</string>
+    <string name="tag_manage">Vlastní štítky</string>
+    <string name="tag_hide">Skrýt</string>
+    <string name="tag_exists">Takový štítek už máš.</string>
+    <string name="tag_show">Zobrazit</string>
+    <string name="tag_add_title">Nový štítek</string>
+    <string name="tag_create">Přidat</string>
+    <string name="tag_rename">Přejmenovat</string>
+    <string name="tag_hidden">skrytý</string>
+    <string name="tag_none">Zatím žádné. Přidáš je v Dnes přes „+ Vlastní“ u štítků.</string>
+    <string name="tag_limit">Zobrazit jich jde nejvýš %1$d. Jiný nejdřív skryj.</string>
+    <string name="tag_delete_title">Smazat štítek „%1$s“?</string>
+    <string name="tag_delete_unused">Zatím není u žádného dne.</string>
+    <plurals name="tag_delete_days">
+        <item quantity="one">Je u %d dne. Z něj zmizí.</item>
+        <item quantity="few">Je u %d dnů. Z nich zmizí.</item>
+        <item quantity="many">Je u %d dne. Z nich zmizí.</item>
+        <item quantity="other">Je u %d dnů. Z nich zmizí.</item>
+    </plurals>
     <!-- Lines to yourself (T44) -->
     <string name="selfnote_title">Vzkazy pro sebe</string>
     <string name="selfnote_write">Napiš si větu pro těžší den.</string>

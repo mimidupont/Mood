@@ -134,6 +134,7 @@ fun SkyScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     val locale = appLocale()
     val density = LocalDensity.current.density
     val entries by remember { vm.all }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val tags by vm.customTags.collectAsStateWithLifecycle() // only for the star card's tag line (T45)
     val stars = remember(entries) { buildStars(entries) }
     val markers = remember(stars) { monthMarkers(stars) }
     val bg = remember { backgroundStars() }
@@ -409,6 +410,7 @@ fun SkyScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 if (selIndex >= 0) {
                     StarCard(
                         star = stars[selIndex],
+                        tags = tags,
                         hasPrev = selIndex > 0, hasNext = selIndex < stars.lastIndex,
                         onPrev = { stars[selIndex - 1].let { selected = it.entry.date; goTo(it) } },
                         onNext = { stars[selIndex + 1].let { selected = it.entry.date; goTo(it) } },
@@ -475,10 +477,10 @@ private fun DrawScope.drawMeteor(r: Random, t: Float, w: Float, h: Float) {
 }
 
 @Composable
-private fun StarCard(star: Star, hasPrev: Boolean, hasNext: Boolean, onPrev: () -> Unit, onNext: () -> Unit) {
+private fun StarCard(star: Star, tags: List<CustomTag>, hasPrev: Boolean, hasNext: Boolean, onPrev: () -> Unit, onNext: () -> Unit) {
     val locale = appLocale()
     val date = LocalDate.parse(star.entry.date).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))
-    val names = star.entry.triggerSet().map { stringResource(it.label) }
+    val names = star.entry.triggerSet().map { stringResource(it.label) } + customTagLabels(star.entry.customTags, tags)
     val prev = stringResource(R.string.prev_star)
     val next = stringResource(R.string.next_star)
     Surface(shape = RoundedCornerShape(20.dp), color = Color(0xEE14102F)) {

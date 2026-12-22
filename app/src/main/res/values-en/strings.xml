@@ -259,6 +259,25 @@
     <string name="recap_image_description">%1$s: the month’s constellation, %2$s</string>
     <!-- Backup (T9) -->
     <string name="backup_title">Backup</string>
+    <!-- Tags of your own (T45) -->
+    <string name="tag_add">+ Your own</string> <!-- TODO: EN proofread -->
+    <string name="tag_hint">For example exams or dorm</string> <!-- TODO: EN proofread -->
+    <string name="tag_manage">Your own tags</string> <!-- TODO: EN proofread -->
+    <string name="tag_hide">Hide</string> <!-- TODO: EN proofread -->
+    <string name="tag_exists">You already have this tag.</string> <!-- TODO: EN proofread -->
+    <string name="tag_show">Show</string> <!-- TODO: EN proofread -->
+    <string name="tag_add_title">New tag</string> <!-- TODO: EN proofread -->
+    <string name="tag_create">Add</string> <!-- TODO: EN proofread -->
+    <string name="tag_rename">Rename</string> <!-- TODO: EN proofread -->
+    <string name="tag_hidden">hidden</string> <!-- TODO: EN proofread -->
+    <string name="tag_none">None yet. Add one on Today with “+ Your own” next to the tags.</string> <!-- TODO: EN proofread -->
+    <string name="tag_limit">You can show at most %1$d. Hide another one first.</string> <!-- TODO: EN proofread -->
+    <string name="tag_delete_title">Delete the tag “%1$s”?</string> <!-- TODO: EN proofread -->
+    <string name="tag_delete_unused">It\'s not on any day yet.</string> <!-- TODO: EN proofread -->
+    <plurals name="tag_delete_days"> <!-- TODO: EN proofread -->
+        <item quantity="one">It\'s on %d day. It will be removed from it.</item>
+        <item quantity="other">It\'s on %d days. It will be removed from them.</item>
+    </plurals>
     <!-- Lines to yourself (T44) -->
     <string name="selfnote_title">Lines to yourself</string> <!-- TODO: EN proofread -->
     <string name="selfnote_write">Write yourself a line for a harder day.</string> <!-- TODO: EN proofread -->

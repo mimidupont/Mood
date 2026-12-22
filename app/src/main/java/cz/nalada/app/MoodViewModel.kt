@@ -52,6 +52,7 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
     private val db = NaladaDb.get(app)
     private val dao = db.moods()
     private val notesDao = db.selfNotes()
+    private val tagsDao = db.customTags()
 
     private val _todayDate = MutableStateFlow(LocalDate.now())
 
@@ -131,12 +132,12 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
         _todayDate.value = LocalDate.now()
     }
 
-    fun saveToday(p: OrbPoint, note: String, triggers: String) {
+    fun saveToday(p: OrbPoint, note: String, triggers: String, customTags: String) {
         val at = newOwnWrite()
         viewModelScope.launch {
             // The date is read when the user saves, never cached, so a save after midnight can't touch yesterday.
             val date = LocalDate.now().toString()
-            dao.upsert(MoodEntry(date, p.x, p.y, at, note.trim(), triggers))
+            db.saveEntry(MoodEntry(date, p.x, p.y, at, note.trim(), triggers, customTags = customTags), creatingTags.toSet())
             Notifier.clear(getApplication()) // today is answered; the evening reminder has nothing left to ask (T32)
             MoodWidget.update(getApplication())
         }
@@ -146,10 +147,13 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
      * Saves a past day filled in or edited from Kalendář (T11). The UI only offers days inside the edit window
      * ([isEditableDay]); a future date is refused here as well, so nothing can be recorded ahead of time.
      */
-    fun saveDay(date: LocalDate, p: OrbPoint, note: String, triggers: String) {
+    fun saveDay(date: LocalDate, p: OrbPoint, note: String, triggers: String, customTags: String) {
         viewModelScope.launch {
             if (date.isAfter(LocalDate.now())) return@launch
-            dao.upsert(MoodEntry(date.toString(), p.x, p.y, System.currentTimeMillis(), note.trim(), triggers))
+            db.saveEntry(
+                MoodEntry(date.toString(), p.x, p.y, System.currentTimeMillis(), note.trim(), triggers, customTags = customTags),
+                creatingTags.toSet(),
+            )
             if (date == LocalDate.now()) Notifier.clear(getApplication())
             MoodWidget.update(getApplication())
         }
@@ -160,10 +164,56 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
      * day is not saved (the details then wait in the draft for Save). [date] is the day the user was editing, so a
      * sheet closed just after midnight still updates the day it was opened for (T31).
      */
-    fun updateTodayDetails(date: LocalDate, note: String, triggers: String) {
+    fun updateTodayDetails(date: LocalDate, note: String, triggers: String, customTags: String) {
         val at = newOwnWrite()
         viewModelScope.launch {
-            dao.updateDetails(date.toString(), note.trim(), triggers, at)
+            db.saveDetails(date.toString(), note.trim(), triggers, customTags, at, creatingTags.toSet())
+        }
+    }
+
+    // ---- Tags of your own (T45). The details sheet only creates them; Profil renames, hides and deletes. ----
+
+    val customTags: StateFlow<List<CustomTag>> = tagsDao.observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Ids created a moment ago whose insert may not be committed yet, so a quick save does not drop them. */
+    private val creatingTags = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    sealed interface NewTag {
+        data class Created(val id: String) : NewTag
+        data class Refused(val why: TagCheck) : NewTag
+    }
+
+    /** Creates a tag at once (the sheet selects it). [builtIn]: built-in labels in the current language. */
+    fun createTag(label: String, builtIn: List<String>): NewTag {
+        val check = checkTagLabel(label, customTags.value, builtIn)
+        if (check !is TagCheck.Ok) return NewTag.Refused(check)
+        val tag = CustomTag(newTagId(), check.label, hidden = false, createdAt = System.currentTimeMillis())
+        creatingTags += tag.id
+        viewModelScope.launch {
+            withContext(NonCancellable) { tagsDao.upsert(tag) }
+            creatingTags -= tag.id
+        }
+        return NewTag.Created(tag.id)
+    }
+
+    fun renameTag(id: String, label: String, builtIn: List<String>): TagCheck {
+        val check = checkTagLabel(label, customTags.value, builtIn, renaming = id)
+        if (check is TagCheck.Ok) viewModelScope.launch { tagsDao.rename(id, check.label) }
+        return check
+    }
+
+    /** Showing a hidden tag again is refused while [CUSTOM_TAGS_MAX] are visible. */
+    fun setTagHidden(id: String, hidden: Boolean) {
+        if (!hidden && !hasRoomForTag(customTags.value)) return
+        viewModelScope.launch { tagsDao.setHidden(id, hidden) }
+    }
+
+    /** Behind a confirmation in Profil: the tag goes, and so does its id on every day (one transaction). */
+    fun deleteTag(id: String) {
+        viewModelScope.launch {
+            withContext(NonCancellable) { db.deleteCustomTag(id, System.currentTimeMillis()) }
+            MoodWidget.update(getApplication())
         }
     }
 
@@ -211,9 +261,10 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val entries = dao.getAll()
             val notes = notesDao.getAll() // lines to yourself go into the backup too (T44)
+            val tags = tagsDao.getAll() // and tags of your own (T45)
             val companion = CompanionPrefs.stored(getApplication())
             // off the main thread: years of notes make a big string (T21)
-            val text = withContext(Dispatchers.Default) { encodeBackup(entries, companion, ZonedDateTime.now(), notes) }
+            val text = withContext(Dispatchers.Default) { encodeBackup(entries, companion, ZonedDateTime.now(), notes, tags) }
             val ok = writeTo(uri, text)
             // Only a file that was really written counts as a backup: not a cancel, a failure or a CSV (T39).
             if (ok) {
@@ -226,7 +277,7 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
 
     fun exportCsv(uri: Uri, labels: CsvLabels) {
         viewModelScope.launch {
-            val text = withContext(Dispatchers.Default) { encodeCsv(dao.getAll(), labels) }
+            val text = withContext(Dispatchers.Default) { encodeCsv(dao.getAll(), labels, tagsDao.getAll()) }
             _backupNotice.value = if (writeTo(uri, text)) BackupNotice.CsvSaved else BackupNotice.SaveFailed
         }
     }
@@ -258,13 +309,8 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
             // T19: runs to the end even if the screen is closed halfway, so the user's "Obnovit" is never half done
             // (the entries are one transaction either way; this also covers the companion and the notice).
             withContext(NonCancellable) {
-                val written = db.withTransaction {
-                    val plan = planMerge(dao.getAll().associateBy { it.date }, preview.backup.entries)
-                    dao.upsertAll(plan.toWrite)
-                    // lines to yourself in the same transaction: only new ids, never an overwrite (T44)
-                    notesDao.insertAll(planSelfNotes(notesDao.getAll(), preview.backup.selfNotes))
-                    plan.toWrite.size
-                }
+                // days, tags of your own and lines to yourself in one transaction (T44, T45)
+                val written = db.importBackup(preview.backup)
                 val ctx = getApplication<Application>()
                 val c = companionToApply(CompanionPrefs.stored(ctx), preview.backup.companion)
                 c.name?.let { CompanionPrefs.setName(ctx, it) }
@@ -387,7 +433,7 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
         _tipsTick.value += 1
     }
 
-    private val allEntries: StateFlow<List<MoodEntry>> = dao.observeAll()
+    val allEntries: StateFlow<List<MoodEntry>> = dao.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val suggestionState: StateFlow<SuggestionState?> =
@@ -515,7 +561,7 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
                     Mood.CALM -> if (r.nextInt(10) < 7) serializeTriggers(setOf(Trigger.EXERCISE)) else ""
                     else -> ""
                 }
-                dao.upsert(MoodEntry(date.toString(), p.x, p.y, System.currentTimeMillis(), "", triggers))
+                db.saveEntry(MoodEntry(date.toString(), p.x, p.y, System.currentTimeMillis(), "", triggers, customTags = ""))
             }
         }
     }

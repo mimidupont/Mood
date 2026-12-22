@@ -83,7 +83,9 @@ fun InsightsScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     val firstWeekShown by vm.firstWeekShown.collectAsStateWithLifecycle()
     LaunchedEffect(firstWeekShown) { vm.insightsOpened() }
     val all by vm.all.collectAsStateWithLifecycle(initialValue = emptyList())
-    val week = if (firstWeekShown) remember(all) { firstWeek(all) } else null
+    val tags by vm.customTags.collectAsStateWithLifecycle() // T45: your own tags count like built-in ones
+    val known = remember(tags) { tags.mapTo(HashSet()) { it.id } }
+    val week = if (firstWeekShown) remember(all, known) { firstWeek(all, known) } else null
 
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
@@ -91,7 +93,7 @@ fun InsightsScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     ) {
         Text(stringResource(R.string.tab_insights), fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, color = Ink)
 
-        week?.let { FirstWeekCard(it, onClose = vm::closeFirstWeek) }
+        week?.let { FirstWeekCard(it, tags, onClose = vm::closeFirstWeek) }
 
         InfoCard {
             Text(stringResource(R.string.this_week), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
@@ -144,9 +146,9 @@ fun InsightsScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                         fontSize = 14.sp, lineHeight = 21.sp, color = Muted, modifier = Modifier.padding(top = 8.dp),
                     )
                 }
-                triggerPattern(entries, overall = top.mood)?.let { p ->
+                triggerPattern(entries, overall = top.mood, known = known)?.let { p ->
                     Text(
-                        stringResource(R.string.trigger_insight, stringResource(p.trigger.label), stringResource(p.mood.label), p.count, p.total),
+                        stringResource(R.string.trigger_insight, dayTagLabel(p.trigger, tags), stringResource(p.mood.label), p.count, p.total),
                         fontSize = 14.sp, lineHeight = 21.sp, color = Muted, modifier = Modifier.padding(top = 8.dp),
                     )
                 }
@@ -310,7 +312,7 @@ private fun CallRow(name: String, number: String, description: Int?, onChat: (()
  * used tag, and the companion as it is now. It describes; it never rates the week.
  */
 @Composable
-private fun FirstWeekCard(week: FirstWeek, onClose: () -> Unit) {
+private fun FirstWeekCard(week: FirstWeek, tags: List<CustomTag>, onClose: () -> Unit) {
     val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(appLocale())
     InfoCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -338,7 +340,7 @@ private fun FirstWeekCard(week: FirstWeek, onClose: () -> Unit) {
                     fontSize = 14.sp, lineHeight = 21.sp, color = Ink,
                 )
                 week.tag?.let {
-                    Text(stringResource(R.string.week_tag, stringResource(it.label)), fontSize = 14.sp, lineHeight = 21.sp, color = Muted)
+                    Text(stringResource(R.string.week_tag, dayTagLabel(it, tags)), fontSize = 14.sp, lineHeight = 21.sp, color = Muted)
                 }
             }
             // the companion in its current growth stage (LocalMascotLook), with a calm face
@@ -448,4 +450,11 @@ private fun WeeksCard(weeks: List<WeekColumn>, locale: java.util.Locale) {
             }
         }
     }
+}
+
+/** The name of a tag of either kind; an own tag is looked up in [tags] (the callers pass only ids that exist). */
+@Composable
+private fun dayTagLabel(tag: DayTag, tags: List<CustomTag>): String = when (tag) {
+    is DayTag.BuiltIn -> stringResource(tag.trigger.label)
+    is DayTag.Custom -> tags.firstOrNull { it.id == tag.id }?.label.orEmpty()
 }

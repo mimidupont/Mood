@@ -102,6 +102,7 @@ fun SettingsScreen(
         val resets by vm.dataResets.collectAsStateWithLifecycle()
         ReminderCard(resets)
         PrivacyCard(vm)
+        CustomTagsCard(vm) // T45
         SelfNotesCard(vm) // T44
         BackupCard(vm)
         HelpCard()
