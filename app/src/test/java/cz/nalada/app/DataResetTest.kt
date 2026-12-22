@@ -12,6 +12,7 @@ class DataResetTest {
                 // T39: the last backup date, the backup card's snooze and off switch, and which tab tips were seen
                 "backup_last_at", "backup_snooze_until", "backup_remind_off", "tip_seen_calendar", "tip_seen_insights",
                 "first_week_closed", // T40
+                "month_notif", "month_seen", // T41
             ),
             DELETE_ALL_PREF_KEYS.toSet(),
         )

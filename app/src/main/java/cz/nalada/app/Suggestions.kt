@@ -1,5 +1,6 @@
 package cz.nalada.app
 
+import java.time.YearMonth
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,6 +52,10 @@ data class SuggestionState(
     val lastChangeAt: Long? = null,
     val backupSnoozedUntil: LocalDate? = null,
     val backupOff: Boolean = false,
+    /** Saved days in the month before [today]'s (T41). */
+    val previousMonthDays: Int = 0,
+    /** The month (yyyy-MM) whose sky card was opened or dismissed. */
+    val monthSeen: String? = null,
 )
 
 fun backupDue(s: SuggestionState): Boolean {
@@ -66,6 +71,7 @@ fun backupDue(s: SuggestionState): Boolean {
 fun nextSuggestion(s: SuggestionState): Suggestion? {
     if (s.todayShade in DIFFICULT_SHADES) return null
     return when {
+        monthCardDue(s.today, s.previousMonthDays, s.monthSeen) -> Suggestion.MONTH
         backupDue(s) -> Suggestion.BACKUP
         else -> null
     }
@@ -77,7 +83,8 @@ fun nextSuggestion(s: SuggestionState): Suggestion? {
  */
 fun suggestionId(sug: Suggestion, s: SuggestionState): String = when (sug) {
     Suggestion.BACKUP -> "backup:${s.lastBackupAt ?: 0}:${s.backupSnoozedUntil ?: ""}"
-    Suggestion.MONTH, Suggestion.WIDGET -> sug.name.lowercase()
+    Suggestion.MONTH -> "month:${YearMonth.from(s.today).minusMonths(1)}"
+    Suggestion.WIDGET -> sug.name.lowercase()
 }
 
 /** Backup reminder settings and the last successful backup (T39). All of it goes on "Smazat všechna data". */
@@ -140,8 +147,8 @@ fun SuggestionCard(
     onAction: () -> Unit,
     later: String,
     onLater: () -> Unit,
-    secondary: Pair<String, () -> Unit>? = null,
     modifier: Modifier = Modifier,
+    secondary: Pair<String, () -> Unit>? = null,
 ) {
     SoftCard(modifier) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {

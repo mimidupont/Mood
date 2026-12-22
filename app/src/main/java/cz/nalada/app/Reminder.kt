@@ -30,7 +30,7 @@ object ReminderPrefs {
     private const val KEY_MINUTE = "rem_min"
     private const val KEY_DENIED = "rem_denied"
     /** Everything this object stores; cleared by "Smazat všechna data". */
-    val KEYS = listOf(KEY_ENABLED, KEY_HOUR, KEY_MINUTE, KEY_DENIED)
+    val KEYS = listOf(KEY_ENABLED, KEY_HOUR, KEY_MINUTE, KEY_DENIED, MonthSkyPrefs.KEY_NOTIF) // + the month switch (T41)
 
     fun enabled(ctx: Context) = p(ctx).getBoolean(KEY_ENABLED, false)
     fun hour(ctx: Context) = p(ctx).getInt(KEY_HOUR, 20)
@@ -175,6 +175,7 @@ class TimeChangeReceiver : BroadcastReceiver() {
         val ctx = context.applicationContext
         ReminderScheduler.sync(ctx)
         WidgetMidnight.sync(ctx) // the widget's midnight alarm is an absolute time too (T35)
+        MonthSkyScheduler.sync(ctx) // and so is the 1st of the month at 10:00 (T41)
         // a new zone or clock can mean a new day: redraw the widget now, not at the next midnight
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
@@ -224,12 +225,18 @@ object Notifier {
         NotificationManagerCompat.from(ctx).cancel(NOTIFICATION_ID)
     }
 
-    /** After an in-app language change: gives an existing channel its name in the new language (none yet: nothing). */
+    /**
+     * After an in-app language change: gives the existing channels (daily reminder, and the month sky since T41) their
+     * names in the new language. A channel that does not exist yet is not created.
+     */
     fun renameChannel(ctx: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-        if (nm.getNotificationChannel(CHANNEL) == null) return
-        ensureChannel(ctx, LanguagePrefs.localized(ctx).getString(R.string.notif_channel))
+        val loc = LanguagePrefs.localized(ctx)
+        if (nm.getNotificationChannel(CHANNEL) != null) ensureChannel(ctx, loc.getString(R.string.notif_channel))
+        if (nm.getNotificationChannel(MonthNotifier.CHANNEL) != null) {
+            MonthNotifier.ensureChannel(ctx, loc.getString(R.string.month_notif_label))
+        }
     }
 
     fun ensureChannel(ctx: Context, name: String) {

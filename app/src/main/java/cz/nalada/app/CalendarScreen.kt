@@ -85,7 +85,24 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 secondary = stringResource(R.string.suggest_never) to { vm.setBackupReminder(false) },
                 modifier = Modifier.padding(bottom = 12.dp),
             )
-            Suggestion.MONTH, Suggestion.WIDGET, null -> Unit
+            Suggestion.MONTH -> {
+                val last = YearMonth.from(today).minusMonths(1)
+                SuggestionCard(
+                    text = stringResource(R.string.month_ready),
+                    action = stringResource(R.string.month_show),
+                    onAction = {
+                        // switch to last month and open its sky; RecapDialog waits until that month's days have loaded
+                        vm.monthCardSeen(last)
+                        monthKey = last.toString()
+                        selected = null
+                        showRecap = true
+                    },
+                    later = stringResource(R.string.suggest_later),
+                    onLater = { vm.monthCardSeen(last) },
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+            }
+            Suggestion.WIDGET, null -> Unit
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             val prev = stringResource(R.string.prev_month)

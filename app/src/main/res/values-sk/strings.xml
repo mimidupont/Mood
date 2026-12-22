@@ -250,6 +250,11 @@
     <!-- Záloha (T9). TODO: SK proofread (backup_*, csv_*, cancel) -->
     <string name="backup_title">Záloha</string>
     <string name="backup_desc">Záloha je súbor so všetkými tvojimi dňami, poznámkami a štítkami. Kam ho uložíš, je na tebe – aplikácia sama nič nikam neposiela. Súbor nie je zašifrovaný, ukladaj ho len tam, kde je v bezpečí.</string>
+    <!-- Month-end card and notification (T41) -->
+    <string name="month_ready">Tvoj mesiac na oblohe je hotový.</string> <!-- TODO: SK proofread -->
+    <string name="month_show">Ukázať</string> <!-- TODO: SK proofread -->
+    <string name="month_notif_label">Mesiac na oblohe</string> <!-- TODO: SK proofread -->
+    <string name="month_notif_desc">Raz mesačne, keď je hotové tvoje súhvezdie.</string> <!-- TODO: SK proofread -->
     <!-- Suggestion card and backup reminder (T39) -->
     <string name="suggest_backup">Tvoje dni sú len v tomto telefóne. Chceš si ich uložiť do zálohy?</string> <!-- TODO: SK proofread -->
     <string name="suggest_later">Teraz nie</string> <!-- TODO: SK proofread -->

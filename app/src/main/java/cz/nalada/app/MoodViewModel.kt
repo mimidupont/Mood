@@ -290,7 +290,12 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         viewModelScope.launch {
             runDeleteAll(object : DeleteAllSteps {
-                override suspend fun cancelReminder() { ReminderScheduler.cancel(ctx); Notifier.clear(ctx) }
+                override suspend fun cancelReminder() {
+                    ReminderScheduler.cancel(ctx)
+                    Notifier.clear(ctx)
+                    MonthSkyScheduler.cancel(ctx) // the month notification (T41) acts on the user's behalf too
+                    MonthNotifier.clear(ctx)
+                }
                 override suspend fun clearPrefs() = clearUserPrefs(ctx)
                 override suspend fun clearShareCache() {
                     withContext(Dispatchers.IO) { deleteShareFiles(shareCacheDir(ctx), System.currentTimeMillis(), 0) }
@@ -363,6 +368,8 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
                 lastChangeAt = entries.maxOfOrNull { it.updatedAt },
                 backupSnoozedUntil = BackupPrefs.snoozedUntil(ctx),
                 backupOff = BackupPrefs.off(ctx),
+                previousMonthDays = daysIn(YearMonth.from(today).minusMonths(1), entries.map { it.date }),
+                monthSeen = MonthSkyPrefs.seen(ctx),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -417,6 +424,12 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
 
     fun closeFirstWeek() {
         TabTips.closeFirstWeek(getApplication())
+        tipsChanged()
+    }
+
+    /** "Ukázat" or "Teď ne" on the month card: either way that month's card is done (T41). */
+    fun monthCardSeen(month: YearMonth) {
+        MonthSkyPrefs.setSeen(getApplication(), month)
         tipsChanged()
     }
 

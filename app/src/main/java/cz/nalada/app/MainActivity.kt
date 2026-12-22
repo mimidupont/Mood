@@ -122,6 +122,7 @@ class MainActivity : ComponentActivity() {
         PrivacyPrefs.apply(window, PrivacyPrefs.secure(this))
         ReminderScheduler.sync(applicationContext)
         WidgetMidnight.sync(applicationContext) // widgets placed before T35 never got onEnabled
+        MonthSkyScheduler.sync(applicationContext) // T41: alarms are gone after an update or a reboot
         // A shared month card is only needed while the share sheet reads it; remove leftovers older than an hour (T19).
         lifecycleScope.launch(Dispatchers.IO) {
             deleteShareFiles(shareCacheDir(applicationContext), System.currentTimeMillis(), SHARE_MAX_AGE_MS)

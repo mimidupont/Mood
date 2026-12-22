@@ -243,6 +243,11 @@
     <!-- Backup (T9) -->
     <string name="backup_title">Backup</string>
     <string name="backup_desc">A backup is a file with all your days, notes and tags. Where you save it is up to you – the app itself sends nothing anywhere. The file is not encrypted, so only save it somewhere safe.</string>
+    <!-- Month-end card and notification (T41) -->
+    <string name="month_ready">Your month in the sky is ready.</string> <!-- TODO: EN proofread -->
+    <string name="month_show">Show me</string> <!-- TODO: EN proofread -->
+    <string name="month_notif_label">Month in the sky</string> <!-- TODO: EN proofread -->
+    <string name="month_notif_desc">Once a month, when your constellation is ready.</string> <!-- TODO: EN proofread -->
     <!-- Suggestion card and backup reminder (T39) -->
     <string name="suggest_backup">Your days are only on this phone. Would you like to save a backup?</string> <!-- TODO: EN proofread -->
     <string name="suggest_later">Not now</string> <!-- TODO: EN proofread -->

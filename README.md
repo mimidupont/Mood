@@ -664,6 +664,27 @@ suggestion card, first week, month end, widget suggestion.
   - The Vzorce tab shows the T39 dot from the 7th saved day until Vzorce is opened. "Seen" (`tip_seen_insights`) and
     "closed" (`first_week_closed`) are in `DELETE_ALL_PREF_KEYS`. New `FirstWeekTest`.
   - NOT in this ticket: sharing the week as a picture. NOT checked on a device yet: see the phase A device checks below.
+- **T41: Month-end card and notification.** New `MonthSky.kt`.
+  - **Card (works without notifications):** `Suggestion.MONTH`, first in the order, in the first `MONTH_CARD_DAYS` (7)
+    days of a month when last month has at least `MONTH_MIN_DAYS` (5) saved days and its card was not opened or
+    dismissed (`month_seen`, the `yyyy-MM`). "Ukázat" switches Kalendář to that month and opens the existing
+    `RecapDialog`; "Teď ne" dismisses it. Either counts as seen.
+  - **Notification:** one inexact alarm on the 1st at `MONTH_NOTIF_HOUR` (10:00), built like `WidgetMidnight` and
+    `ReminderScheduler`: non-exported `MonthSkyReceiver`, `goAsync()`, request code 7003, notification id 2, and the
+    next month always scheduled in `finally`. Pure `nextMonthStart(now, hour)` and `monthOutcome(enabled, savedDays,
+    now)`: it posts only on the 1st between 10:00 and `MONTH_NOTIF_LAST_HOUR` (20:00) with at least 5 saved days last
+    month. If the phone was off all day, nothing posts and the card is still there. The alarm is set again in
+    `TimeChangeReceiver` and at app start.
+  - **Switch:** `ReminderCard` has a second switch, "Měsíc na obloze". It follows the daily reminder (on only while the
+    reminder is on, founder default) until the user touches it (`month_notif`, in `ReminderPrefs.KEYS`). It uses the
+    existing permission flow, which now remembers which switch asked, and never asks by itself.
+  - **Channel and tap:** its own channel `monthly_sky`; `Notifier.renameChannel` renames both channels. The lock
+    screen shows only `notif_public_text`. A tap resumes the app with `openAppPendingIntent(OPEN_APP_FROM_MONTH = 2)`:
+    no extras and no deep link (T32). The Kalendář dot and the card show the way.
+  - **Delete all:** "Smazat všechna data" also cancels this alarm, clears notification 2 and forgets `month_seen`.
+  - New `MonthSkyTest`. `ReminderFireTest` is unchanged and passes. Permissions unchanged.
+  - NOT checked on a device yet: an alarm on a real 1st of the month, the notification and its channel name, and the
+    card's "Ukázat". See the phase A device checks below.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

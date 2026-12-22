@@ -14,6 +14,7 @@ const val OPEN_APP_FLAGS = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY
 /** Request codes, one per place that opens the app, so their PendingIntents never replace each other. */
 const val OPEN_APP_FROM_REMINDER = 0
 const val OPEN_APP_FROM_WIDGET = 1
+const val OPEN_APP_FROM_MONTH = 2
 
 /** An immutable PendingIntent that resumes the app (see [OPEN_APP_FLAGS]). */
 fun Context.openAppPendingIntent(requestCode: Int): PendingIntent {
