@@ -6,12 +6,13 @@ Czech is the default language; Slovak and English are full second and third lang
 
 - Product context and history: `README.md` (one section per version; read it before changing behaviour).
 - Strategy and roadmap: `docs/Nalada-Strategy-and-Roadmap.md`.
-- **The work queue is `docs/IMPLEMENTATION_PLAN.md`.** Do tickets in order unless told otherwise.
+- **The work queue is `docs/Nalada-v1.9-ClaudeCode-tasks.md`** (v1.9, T38–T46; earlier tickets are in
+  `docs/IMPLEMENTATION_PLAN.md`). Do tickets in order unless told otherwise.
 
 ## Layout
 - All source: `app/src/main/java/cz/nalada/app/` (flat package; one file per screen or model).
 - Strings: `app/src/main/res/values/strings.xml` (Czech), `values-sk/strings.xml` (Slovak) and `values-en/strings.xml` (English).
-- Unit tests (JUnit 4, JVM only): `app/src/test/java/cz/nalada/app/`. 33 test files exist; keep them green.
+- Unit tests (JUnit 4, JVM only): `app/src/test/java/cz/nalada/app/`. 37 test files exist; keep them green.
 - Room schemas are exported to `app/schemas/` (DB is version 2; see `Db.kt`, `MIGRATION_1_2`).
 
 ## Build and test (Windows, run from the repo root)
@@ -43,7 +44,7 @@ Czech is the default language; Slovak and English are full second and third lang
 ## Working conventions
 - One ticket = one focused commit (message: `T<n>: <summary>`). Work on a branch, not directly on `main`.
 - After each ticket: run unit tests, build debug, and for tickets that touch the manifest, Gradle or R8, the release build.
-- Add a short entry to `README.md` under the current version heading (`## v1.7 - launch prep`), in the README's style:
+- Add a short entry to `README.md` under the current version heading (`## v1.9 - trust, habit, value`), in the README's style:
   what changed, where to tune it, what was NOT done.
 - Keep the code style already used: small composables, comments that explain *why*, constants in UPPER_SNAKE_CASE
   near the top of the file for anything tunable.

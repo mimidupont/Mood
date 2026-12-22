@@ -96,26 +96,49 @@ fun ReminderCard(resets: Int = 0) {
         allowed = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
     }
 
+    // "Měsíc na obloze" (T41): follows the daily reminder until the user touches it.
+    var monthStored by remember(resets) { mutableStateOf(MonthSkyPrefs.storedNotif(ctx)) }
+    val monthOn = monthNotifEnabled(monthStored, enabled)
+
     fun apply(on: Boolean) {
         enabled = on
         ReminderPrefs.setEnabled(ctx, on)
         ReminderScheduler.sync(ctx)
+        MonthSkyScheduler.sync(ctx) // while untouched, the month switch follows this one
     }
 
+    fun applyMonth(on: Boolean) {
+        monthStored = on
+        MonthSkyPrefs.setNotif(ctx, on)
+        MonthSkyScheduler.sync(ctx)
+    }
+
+    // Which switch asked for the permission, so the answer turns on that one. Never asked for automatically.
+    var askingForMonth by rememberSaveable { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         allowed = granted || NotificationManagerCompat.from(ctx).areNotificationsEnabled()
         ReminderPrefs.setNotifDenied(ctx, !granted)
-        if (granted) apply(true) else deniedOnce = true
-    }
-
-    fun onToggle(on: Boolean) {
         when {
-            !on -> apply(false)
-            allowed -> apply(true)
-            Build.VERSION.SDK_INT >= 33 -> permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-            else -> apply(true) // notifications are switched off in system settings; the hint below explains
+            !granted -> deniedOnce = true
+            askingForMonth -> applyMonth(true)
+            else -> apply(true)
         }
     }
+
+    fun toggle(on: Boolean, forMonth: Boolean) {
+        val set = { v: Boolean -> if (forMonth) applyMonth(v) else apply(v) }
+        when {
+            !on -> set(false)
+            allowed -> set(true)
+            Build.VERSION.SDK_INT >= 33 -> {
+                askingForMonth = forMonth
+                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            else -> set(true) // notifications are switched off in system settings; the hint below explains
+        }
+    }
+
+    fun onToggle(on: Boolean) = toggle(on, forMonth = false)
 
     if (picking) {
         ReminderTimeDialog(hour, minute, onDismiss = { picking = false }) { h, m ->
@@ -155,7 +178,20 @@ fun ReminderCard(resets: Int = 0) {
                     )
                 }
             }
-            if (!allowed && (enabled || deniedOnce)) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .toggleable(value = monthOn, role = Role.Switch, onValueChange = { toggle(it, forMonth = true) }),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(stringResource(R.string.month_notif_label), fontSize = 16.sp, color = Ink, modifier = Modifier.weight(1f))
+                Switch(checked = monthOn, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Indigo))
+            }
+            Text(
+                stringResource(R.string.month_notif_desc),
+                fontSize = 13.sp, lineHeight = 19.sp, color = Muted, modifier = Modifier.padding(bottom = 6.dp),
+            )
+            if (!allowed && (enabled || monthOn || deniedOnce)) {
                 Text(stringResource(R.string.notif_blocked), fontSize = 13.sp, lineHeight = 19.sp, color = Muted)
                 TextButton(
                     onClick = {

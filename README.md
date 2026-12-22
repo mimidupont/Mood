@@ -605,5 +605,114 @@ Work queue: `docs/Nalada-v1.8-ClaudeCode-tasks.md` (order at the top of the file
   7 is the first code above 1.7.0's 6. Tag the signed build `v1.8.0` (or `v1.8.0-ct1` for a closed-test upload) to run
   `release.yml`.
 
+## v1.9 - trust, habit, value
+
+Work queue: `docs/Nalada-v1.9-ClaudeCode-tasks.md`. Phase A (T38–T42, branch `v1.9-trust-habit`): app lock, one calm
+suggestion card, first week, month end, widget suggestion.
+
+- **Version 1.9.0 / versionCode 8** (`app/build.gradle.kts`). 8 assumes nothing above 7 (1.8.0) was uploaded to Play;
+  if it was, use the next free number before uploading.
+- **T38: App lock with the phone's own screen lock.** New switch "Zamykat Náladu" in Profil's privacy card, off by
+  default. When on, Nálada asks for the phone's PIN, pattern, password, fingerprint or face
+  (`KeyguardManager.createConfirmDeviceCredentialIntent`, deprecated since API 29 but working on 26–36; no
+  `androidx.biometric`, so no new permissions) on a cold start and after `LOCK_GRACE_MS` (1 minute, `AppLock.kt`) in the
+  background, measured with `elapsedRealtime` so changing the clock can't skip it. Rotation and a language change never
+  count as leaving. Nálada stores no secret: whoever knows the phone's PIN can open it too, and the description says so.
+  - While locked, none of the app is composed (sheets and dialogs are windows and would sit on top of an overlay);
+    everything after language setup sits in a `SaveableStateProvider("app")`, so an unsaved orb, an open note and a
+    pending file-picker result come back after unlocking.
+  - The lock screen shows only the default calm companion, the app name, "Odemknout" and "Potřebuji pomoc" (the crisis
+    dialog, no personal data). It asks once by itself while resumed; after a cancel it waits for the button. Back leaves.
+  - Turning the switch on or off needs a successful unlock first; cancelling leaves it unchanged. Turning it on also
+    turns on "Hide content in screenshots", visibly. Without a screen lock on the phone the switch is disabled with a
+    hint, and if the phone's lock is removed later Nálada simply opens. A missing or failing system screen counts as
+    "no screen lock", never as a crash.
+  - `app_lock` survives "Smazat všechna data", like the screenshot switch (`DataResetTest`). New `AppLockTest`.
+  - The lock also covers onboarding opened again from Profil (it shows the companion's name); the task file said
+    "after onboarding".
+  - NOT checked on a device yet (the phone was not connected): see the phase A device checks below.
+- **T39: One calm suggestion card, and a backup reminder.** New `Suggestions.kt`: `Suggestion { MONTH, BACKUP, WIDGET }`
+  and a pure `nextSuggestion(SuggestionState)` that returns at most one, in that order; only `BACKUP` exists so far.
+  Nothing is suggested on a day saved with a shade in `DIFFICULT_SHADES`.
+  - The card sits at the top of Kalendář, above the month: one sentence, "Uložit zálohu", and quiet "Teď ne" and
+    "Už nepřipomínat"; every button is at least 48 dp. The backup card shows with at least `BACKUP_MIN_DAYS` (14) saved
+    days, no backup in the last `BACKUP_EVERY_DAYS` (30) days or ever, something changed since the last backup, and no
+    snooze. "Teď ne" waits `BACKUP_SNOOZE_DAYS` (30).
+  - While a suggestion waits that Kalendář has not shown yet, its tab has a small Indigo dot, and TalkBack reads
+    "Kalendář, nový tip" (`tab_has_tip`). Opening the tab clears the dot; the card stays until used or dismissed. The
+    dot (`TabTips`, `TabIcon` in MainActivity) is built so Vzorce can use it in T40.
+  - "Uložit zálohu" on the card and in Profil share one picker (`rememberSaveBackup`). The last backup time
+    (`BackupPrefs`) is written only after the file was really written: a cancel, a failed write or a CSV never counts.
+    The result toast or dialog (`BackupNotices`) shows on the page that started it and is cleared there.
+  - Profil's Záloha card shows "Poslední záloha: 12. prosince 2026" or "Zatím bez zálohy", and a new switch
+    "Připomínat zálohu v Kalendáři" (`backup_remind_label`) that turns the card back on. The task file asked for a
+    switch but gave no text, so the Czech wording is mine too: please approve it. No notification for backups.
+  - "Smazat všechna data" forgets the last backup date, the snooze, the off switch and the seen tips
+    (`DELETE_ALL_PREF_KEYS`, exact set in `DataResetTest`). New `SuggestionsTest`.
+  - NOT tested automatically: that a cancelled or failed save does not count. It is two lines in
+    `MoodViewModel.exportBackup`, which unit tests can't reach. NOT checked on a device yet: see the phase A device
+    checks below.
+- **T40: "Your first week" card on Vzorce.** Pure `firstWeek(entries)` in `InsightsModel.kt` takes the first 7 saved
+  days by date (gaps allowed): their orbs, the most frequent `Shade` with its count (none on a tie: "Každý den trochu
+  jiný") and the most used tag if it appears at least twice. On a tie between tags, the first in `Trigger` order is
+  named; the task file did not say. `firstWeekVisible`: the card shows while there are `FIRST_WEEK_DAYS` (7–13) saved
+  days in total and it was not closed, so people who already have more never see it. It reads all entries, not the
+  30-day range.
+  - The card has the title, seven `MoodThumb`s in date order (TalkBack reads each as "4. ledna 2027: Klid"), one
+    sentence on the shade, one on the tag, the companion in its current growth stage with a calm face, and a close
+    button (48 dp).
+  - The Vzorce tab shows the T39 dot from the 7th saved day until Vzorce is opened. "Seen" (`tip_seen_insights`) and
+    "closed" (`first_week_closed`) are in `DELETE_ALL_PREF_KEYS`. New `FirstWeekTest`.
+  - NOT in this ticket: sharing the week as a picture. NOT checked on a device yet: see the phase A device checks below.
+- **T41: Month-end card and notification.** New `MonthSky.kt`.
+  - **Card (works without notifications):** `Suggestion.MONTH`, first in the order, in the first `MONTH_CARD_DAYS` (7)
+    days of a month when last month has at least `MONTH_MIN_DAYS` (5) saved days and its card was not opened or
+    dismissed (`month_seen`, the `yyyy-MM`). "Ukázat" switches Kalendář to that month and opens the existing
+    `RecapDialog`; "Teď ne" dismisses it. Either counts as seen.
+  - **Notification:** one inexact alarm on the 1st at `MONTH_NOTIF_HOUR` (10:00), built like `WidgetMidnight` and
+    `ReminderScheduler`: non-exported `MonthSkyReceiver`, `goAsync()`, request code 7003, notification id 2, and the
+    next month always scheduled in `finally`. Pure `nextMonthStart(now, hour)` and `monthOutcome(enabled, savedDays,
+    now)`: it posts only on the 1st between 10:00 and `MONTH_NOTIF_LAST_HOUR` (20:00) with at least 5 saved days last
+    month. If the phone was off all day, nothing posts and the card is still there. The alarm is set again in
+    `TimeChangeReceiver` and at app start.
+  - **Switch:** `ReminderCard` has a second switch, "Měsíc na obloze". It follows the daily reminder (on only while the
+    reminder is on, founder default) until the user touches it (`month_notif`, in `ReminderPrefs.KEYS`). It uses the
+    existing permission flow, which now remembers which switch asked, and never asks by itself.
+  - **Channel and tap:** its own channel `monthly_sky`; `Notifier.renameChannel` renames both channels. The lock
+    screen shows only `notif_public_text`. A tap resumes the app with `openAppPendingIntent(OPEN_APP_FROM_MONTH = 2)`:
+    no extras and no deep link (T32). The Kalendář dot and the card show the way.
+  - **Delete all:** "Smazat všechna data" also cancels this alarm, clears notification 2 and forgets `month_seen`.
+  - New `MonthSkyTest`. `ReminderFireTest` is unchanged and passes. Permissions unchanged.
+  - NOT checked on a device yet: an alarm on a real 1st of the month, the notification and its channel name, and the
+    card's "Ukázat". See the phase A device checks below.
+- **T42: Widget suggestion.** `Suggestion.WIDGET`, last in the order: at least `WIDGET_MIN_DAYS` (3) saved days, no
+  Nálada widget placed (`MoodWidget.placed`), the launcher can pin one (`MoodWidget.pinSupported`), and the card was
+  never answered. It is offered once: "Přidat widget na plochu" and "Teď ne" both end it for good
+  (`widget_offer_done`, in `DELETE_ALL_PREF_KEYS`).
+  - The card names the companion (nominative, as the user named it), says the widget shows today's face, and points
+    to the calm face in Profil.
+  - "Přidat" calls `MoodWidget.requestPin`, wrapped because some launchers return false or throw. In that case a short
+    dialog explains how to add it by hand (`widget_add_manual`). That dialog lives on the Kalendář screen, not in the
+    card, so it survives the card going away.
+  - Profil's privacy card has a permanent "Přidat widget na plochu" row under the calm-face switch, hidden when
+    pinning is not supported.
+  - The suggestions are read again on every resume, so a widget added from the home screen ends the offer at once.
+  - Tests cover the rule and the order MONTH, BACKUP, WIDGET (`SuggestionsTest`).
+  - NOT checked on a device yet: the system dialog, the widget's face and the midnight refresh after pinning
+    (`onEnabled`). See the phase A device checks below.
+- **End of phase A (T38–T42).** The full CI command passes on a clean build: `testDebugUnitTest lintRelease
+  assembleRelease bundleRelease` (194 tests, 1 skipped as before; lint 0 errors), and `ci/check.sh` passes with the
+  same 3 permissions. 37 test files (`CLAUDE.md` updated). Proofreading marks: 33 Slovak and 24 English strings.
+  - **Phase A device checks: NOT done.** The test phone was not connected while phase A was built. Still to do on a
+    device:
+    - the smoke test: update from 1.8.0 over existing data, save a day, lock and unlock, back up, restore, delete
+      everything;
+    - every T38 check: cold start locks; 2 minutes away with an open note sheet locks, shows nothing personal, and the
+      text is back after unlocking; rotation, a language change and a short file-picker trip don't lock; a restore
+      after more than a minute in the file picker works; cancelling doesn't loop; help works while locked; the diary
+      doesn't flash before the lock screen;
+    - T39–T42 on screen: the cards, the tab dots and TalkBack's "nový tip", the first-week card with TalkBack, the
+      month notification and its "Ukázat", and pinning the widget.
+
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

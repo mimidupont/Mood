@@ -1,5 +1,6 @@
 package cz.nalada.app
 
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import android.app.Activity
@@ -71,9 +72,34 @@ object PrivacyPrefs {
 }
 
 @Composable
-fun PrivacyCard() {
+fun PrivacyCard(vm: MoodViewModel) {
     val ctx = LocalContext.current
     var on by remember { mutableStateOf(PrivacyPrefs.secure(ctx)) }
+    var lockOn by remember { mutableStateOf(AppLockPrefs.enabled(ctx)) }
+    // Read again on every resume: the phone's screen lock can be set or removed in Settings while Profil is open.
+    var secureDevice by remember { mutableStateOf(deviceSecure(ctx)) }
+    LifecycleResumeEffect(Unit) {
+        secureDevice = deviceSecure(ctx)
+        onPauseOrDispose { }
+    }
+    // Turning the lock on or off first needs the phone's lock, so someone holding the phone can't just switch it off.
+    var wanted by remember { mutableStateOf(false) }
+    val confirm = rememberConfirmCredential(vm) { ok ->
+        when (ok) {
+            true -> {
+                lockOn = wanted
+                AppLockPrefs.set(ctx, wanted)
+                // A locked app still showed in the recent-apps view without this, so turn it on visibly (T38).
+                if (wanted && !on) {
+                    on = true
+                    PrivacyPrefs.set(ctx, true)
+                    ctx.findActivity()?.window?.let { PrivacyPrefs.apply(it, true) }
+                }
+            }
+            null -> secureDevice = false // no lock screen to ask with: show the hint
+            false -> Unit // cancelled: leave it as it was
+        }
+    }
     var calmWidget by remember { mutableStateOf(PrivacyPrefs.calmWidget(ctx)) }
     val scope = rememberCoroutineScope()
     SoftCard {
@@ -85,6 +111,31 @@ fun PrivacyCard() {
             Text(
                 stringResource(R.string.privacy_promise),
                 fontSize = 13.sp, lineHeight = 19.sp, color = Muted, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+            )
+            // Disabled without a screen lock on the phone, with a hint, instead of a switch that would do nothing.
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                    value = lockOn && secureDevice, role = Role.Switch, enabled = secureDevice,
+                    onValueChange = { v ->
+                        wanted = v
+                        confirm()
+                    },
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    stringResource(R.string.lock_label), fontSize = 16.sp,
+                    color = if (secureDevice) Ink else Muted, modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = lockOn && secureDevice, onCheckedChange = null, enabled = secureDevice,
+                    colors = SwitchDefaults.colors(checkedTrackColor = Indigo),
+                )
+            }
+            Text(
+                stringResource(if (secureDevice) R.string.lock_desc else R.string.lock_needs_device),
+                fontSize = 13.sp, lineHeight = 19.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp),
             )
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
@@ -125,6 +176,12 @@ fun PrivacyCard() {
                 stringResource(R.string.calm_widget_desc),
                 fontSize = 13.sp, lineHeight = 19.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp),
             )
+            // For people who said no to the card in Kalendář (T42). Hidden where the launcher can't pin widgets.
+            val canPin = remember { MoodWidget.pinSupported(ctx) }
+            if (canPin) {
+                val addWidget = rememberAddWidget()
+                LinkRow(stringResource(R.string.widget_add), addWidget)
+            }
         }
     }
 }

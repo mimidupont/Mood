@@ -20,6 +20,11 @@
     <string name="pick_day_hint">Ťukni na orb a uvidíš detail dňa.</string>
     <string name="tab_insights">Vzorce</string>
     <string name="this_week">Tento týždeň</string>
+    <!-- Your first week on Vzorce (T40) -->
+    <string name="week_title">Tvoj prvý týždeň</string> <!-- TODO: SK proofread -->
+    <string name="week_shade">Najčastejšie: %1$s (%2$d zo 7 dní).</string> <!-- TODO: SK proofread -->
+    <string name="week_mixed">Každý deň trochu iný.</string> <!-- TODO: SK proofread -->
+    <string name="week_tag">Často pri tom bolo: %1$s.</string> <!-- TODO: SK proofread -->
     <string name="noticed">Čo sme si všimli</string>
     <string name="top_mood_insight">Za posledných 30 dní sa najčastejšie objavuje: %1$s (%2$d z %3$d dní).</string>
     <string name="weekday_insight">Vzorec: %1$s – %2$s (%3$d z %4$d).</string>
@@ -75,6 +80,12 @@
     <string name="calendar_empty">Zatiaľ tu nič nie je. Prvý orb na teba čaká na karte Dnes.</string>
     <string name="notif_public_text">Máš nové pripomenutie.</string>
     <string name="privacy_title">Súkromie</string>
+    <!-- App lock (T38) -->
+    <string name="lock_label">Zamykať Náladu</string> <!-- TODO: SK proofread -->
+    <string name="lock_desc">Otvorí sa až po odomknutí odtlačkom, tvárou alebo kódom telefónu. Kto pozná kód telefónu, otvorí aj Náladu.</string> <!-- TODO: SK proofread -->
+    <string name="lock_needs_device">Najprv si v nastaveniach telefónu zapni zámok obrazovky.</string> <!-- TODO: SK proofread -->
+    <string name="lock_unlock">Odomknúť</string> <!-- TODO: SK proofread -->
+    <string name="lock_help">Potrebujem pomoc</string> <!-- TODO: SK proofread -->
     <string name="secure_label">Skryť obsah na snímkach obrazovky</string>
     <string name="secure_desc">Chráni obrazovky aplikácie pri snímkach a v prehľade posledných aplikácií.</string>
     <!-- Privacy card switch (T34, R6). -->
@@ -239,6 +250,23 @@
     <!-- Záloha (T9). TODO: SK proofread (backup_*, csv_*, cancel) -->
     <string name="backup_title">Záloha</string>
     <string name="backup_desc">Záloha je súbor so všetkými tvojimi dňami, poznámkami a štítkami. Kam ho uložíš, je na tebe – aplikácia sama nič nikam neposiela. Súbor nie je zašifrovaný, ukladaj ho len tam, kde je v bezpečí.</string>
+    <!-- Month-end card and notification (T41) -->
+    <string name="month_ready">Tvoj mesiac na oblohe je hotový.</string> <!-- TODO: SK proofread -->
+    <string name="month_show">Ukázať</string> <!-- TODO: SK proofread -->
+    <string name="month_notif_label">Mesiac na oblohe</string> <!-- TODO: SK proofread -->
+    <string name="month_notif_desc">Raz mesačne, keď je hotové tvoje súhvezdie.</string> <!-- TODO: SK proofread -->
+    <!-- Widget suggestion (T42); %1$s is the companion's name, in the nominative -->
+    <string name="suggest_widget">%1$s môže bývať aj na tvojej ploche. Ukazuje dnešnú tvár; pokojnú si zapneš v Profile.</string> <!-- TODO: SK proofread -->
+    <string name="widget_add">Pridať widget na plochu</string> <!-- TODO: SK proofread -->
+    <string name="widget_add_manual">Podrž prst na ploche telefónu a vyber Widgety, potom Nálada.</string> <!-- TODO: SK proofread -->
+    <!-- Suggestion card and backup reminder (T39) -->
+    <string name="suggest_backup">Tvoje dni sú len v tomto telefóne. Chceš si ich uložiť do zálohy?</string> <!-- TODO: SK proofread -->
+    <string name="suggest_later">Teraz nie</string> <!-- TODO: SK proofread -->
+    <string name="suggest_never">Už nepripomínať</string> <!-- TODO: SK proofread -->
+    <string name="backup_last">Posledná záloha: %1$s</string> <!-- TODO: SK proofread -->
+    <string name="backup_none">Zatiaľ bez zálohy</string> <!-- TODO: SK proofread -->
+    <string name="backup_remind_label">Pripomínať zálohu v Kalendári</string> <!-- TODO: SK proofread -->
+    <string name="tab_has_tip">%1$s, nový tip</string> <!-- TODO: SK proofread -->
     <string name="backup_save">Uložiť zálohu</string>
     <string name="backup_restore">Obnoviť zo zálohy</string>
     <string name="backup_csv">Uložiť ako tabuľku (CSV)</string>

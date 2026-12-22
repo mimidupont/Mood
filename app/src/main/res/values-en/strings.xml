@@ -22,6 +22,11 @@
     <string name="pick_day_hint">Tap an orb to see that day.</string>
     <string name="tab_insights">Patterns</string>
     <string name="this_week">This week</string>
+    <!-- Your first week on Vzorce (T40) -->
+    <string name="week_title">Your first week</string> <!-- TODO: EN proofread -->
+    <string name="week_shade">Most often: %1$s (%2$d of 7 days).</string> <!-- TODO: EN proofread -->
+    <string name="week_mixed">Every day a little different.</string> <!-- TODO: EN proofread -->
+    <string name="week_tag">Often alongside: %1$s.</string> <!-- TODO: EN proofread -->
     <string name="noticed">What we noticed</string>
     <string name="top_mood_insight">Over the last 30 days, the most frequent was: %1$s (%2$d of %3$d days).</string>
     <string name="weekday_insight">Pattern: %1$s – %2$s (%3$d of %4$d).</string>
@@ -76,6 +81,12 @@
     <string name="calendar_empty">Nothing here yet. Your first orb is waiting for you on the Today tab.</string>
     <string name="notif_public_text">You have a new reminder.</string>
     <string name="privacy_title">Privacy</string>
+    <!-- App lock (T38) -->
+    <string name="lock_label">Lock Nálada</string> <!-- TODO: EN proofread -->
+    <string name="lock_desc">Opens only after your phone\'s fingerprint, face or PIN. Anyone who knows the phone\'s PIN can open Nálada too.</string> <!-- TODO: EN proofread -->
+    <string name="lock_needs_device">First set a screen lock in your phone\'s settings.</string> <!-- TODO: EN proofread -->
+    <string name="lock_unlock">Unlock</string> <!-- TODO: EN proofread -->
+    <string name="lock_help">I need help</string> <!-- TODO: EN proofread -->
     <string name="secure_label">Hide content in screenshots</string>
     <string name="secure_desc">Protects the app’s screens in screenshots and in the recent apps view.</string>
     <!-- Privacy card switch (T34, R6). -->
@@ -232,6 +243,23 @@
     <!-- Backup (T9) -->
     <string name="backup_title">Backup</string>
     <string name="backup_desc">A backup is a file with all your days, notes and tags. Where you save it is up to you – the app itself sends nothing anywhere. The file is not encrypted, so only save it somewhere safe.</string>
+    <!-- Month-end card and notification (T41) -->
+    <string name="month_ready">Your month in the sky is ready.</string> <!-- TODO: EN proofread -->
+    <string name="month_show">Show me</string> <!-- TODO: EN proofread -->
+    <string name="month_notif_label">Month in the sky</string> <!-- TODO: EN proofread -->
+    <string name="month_notif_desc">Once a month, when your constellation is ready.</string> <!-- TODO: EN proofread -->
+    <!-- Widget suggestion (T42); %1$s is the companion's name, in the nominative -->
+    <string name="suggest_widget">%1$s can live on your home screen too. It shows today\'s face; you can choose a calm one in Profile.</string> <!-- TODO: EN proofread -->
+    <string name="widget_add">Add the widget to the home screen</string> <!-- TODO: EN proofread -->
+    <string name="widget_add_manual">Touch and hold your home screen, choose Widgets, then Nálada.</string> <!-- TODO: EN proofread -->
+    <!-- Suggestion card and backup reminder (T39) -->
+    <string name="suggest_backup">Your days are only on this phone. Would you like to save a backup?</string> <!-- TODO: EN proofread -->
+    <string name="suggest_later">Not now</string> <!-- TODO: EN proofread -->
+    <string name="suggest_never">Don\'t remind me</string> <!-- TODO: EN proofread -->
+    <string name="backup_last">Last backup: %1$s</string> <!-- TODO: EN proofread -->
+    <string name="backup_none">No backup yet</string> <!-- TODO: EN proofread -->
+    <string name="backup_remind_label">Remind me to back up in Calendar</string> <!-- TODO: EN proofread -->
+    <string name="tab_has_tip">%1$s, new tip</string> <!-- TODO: EN proofread -->
     <string name="backup_save">Save a backup</string>
     <string name="backup_restore">Restore from a backup</string>
     <string name="backup_csv">Save as a table (CSV)</string>

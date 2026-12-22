@@ -101,7 +101,7 @@ fun SettingsScreen(
         }
         val resets by vm.dataResets.collectAsStateWithLifecycle()
         ReminderCard(resets)
-        PrivacyCard()
+        PrivacyCard(vm)
         BackupCard(vm)
         HelpCard()
         AboutCard()

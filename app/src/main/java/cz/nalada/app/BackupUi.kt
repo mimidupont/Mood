@@ -1,5 +1,16 @@
 package cz.nalada.app
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.Row
+import java.time.format.FormatStyle
+import java.time.format.DateTimeFormatter
+import java.time.ZoneId
+import java.time.Instant
+import androidx.compose.runtime.remember
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -50,18 +61,30 @@ private fun Context.csvLabels() = CsvLabels(
  * "Záloha" in Nastavení: save a backup, restore from one, or save a readable table. Files go only where the user picks
  * them in the system file picker (Storage Access Framework): no storage permission, no network.
  */
+/**
+ * "Uložit zálohu": the system file picker, then [MoodViewModel.exportBackup]. Shared by the Záloha card and the backup
+ * suggestion in Kalendář (T39), so both save exactly the same way. The suggested name follows the in-app language (T21).
+ */
+@Composable
+fun rememberSaveBackup(vm: MoodViewModel): () -> Unit {
+    val backupPrefix = stringResource(R.string.backup_file_prefix)
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) vm.exportBackup(uri) // null: cancelled, which is not a backup
+    }
+    return { launcher.launch(backupFileName(backupPrefix, LocalDate.now())) }
+}
+
 @Composable
 fun BackupCard(vm: MoodViewModel) {
     val ctx = LocalContext.current
     val pending by vm.pendingImport.collectAsStateWithLifecycle()
-    val notice by vm.backupNotice.collectAsStateWithLifecycle()
-    // suggested file names follow the in-app language (T21)
-    val backupPrefix = stringResource(R.string.backup_file_prefix)
     val csvPrefix = stringResource(R.string.csv_file_prefix)
-
-    val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) vm.exportBackup(uri)
-    }
+    val saveBackup = rememberSaveBackup(vm)
+    val resets by vm.dataResets.collectAsStateWithLifecycle()
+    val notice by vm.backupNotice.collectAsStateWithLifecycle()
+    // read again after a backup or "delete all"
+    val lastAt = remember(resets, notice) { vm.lastBackupAt() }
+    var remind by remember(resets) { mutableStateOf(vm.backupReminderOn()) }
     val saveCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri != null) vm.exportCsv(uri, ctx.csvLabels())
     }
@@ -76,9 +99,28 @@ fun BackupCard(vm: MoodViewModel) {
                 stringResource(R.string.backup_desc),
                 fontSize = 13.sp, lineHeight = 19.sp, color = Muted, modifier = Modifier.padding(top = 4.dp),
             )
-            LinkRow(stringResource(R.string.backup_save)) { saveBackup.launch(backupFileName(backupPrefix, LocalDate.now())) }
+            Text(
+                lastAt?.let {
+                    val day = Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate()
+                    stringResource(R.string.backup_last, day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(appLocale())))
+                } ?: stringResource(R.string.backup_none),
+                fontSize = 13.sp, lineHeight = 19.sp, color = Muted, modifier = Modifier.padding(top = 6.dp),
+            )
+            LinkRow(stringResource(R.string.backup_save), saveBackup)
             LinkRow(stringResource(R.string.backup_restore)) { openBackup.launch(BACKUP_PICK_TYPES) }
             LinkRow(stringResource(R.string.backup_csv)) { saveCsv.launch(csvFileName(csvPrefix, LocalDate.now())) }
+            // Turns the Kalendář backup card back on after "Už nepřipomínat" (T39). No notification either way.
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
+                    value = remind, role = Role.Switch,
+                    onValueChange = { v -> remind = v; vm.setBackupReminder(v) },
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(stringResource(R.string.backup_remind_label), fontSize = 16.sp, color = Ink, modifier = Modifier.weight(1f))
+                Switch(checked = remind, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = Indigo))
+            }
         }
     }
 
@@ -97,15 +139,25 @@ fun BackupCard(vm: MoodViewModel) {
     }
     if (confirmDeleteAll) {
         DeleteAllDialog(
-            onBackupFirst = { confirmDeleteAll = false; saveBackup.launch(backupFileName(backupPrefix, LocalDate.now())) },
+            onBackupFirst = { confirmDeleteAll = false; saveBackup() },
             onConfirm = { confirmDeleteAll = false; vm.deleteAllData() },
             onCancel = { confirmDeleteAll = false },
         )
     }
 
     pending?.let { ImportConfirmDialog(it, onConfirm = vm::confirmImport, onCancel = vm::cancelImport) }
+    BackupNotices(vm)
+}
 
-    // Successes are a short toast; problems get a dialog, so the reason can be read in full.
+/**
+ * Shows the result of a backup action once, then clears it: on whichever page started it (Profil, or the backup
+ * card in Kalendář, T39), so it never reappears later on the other one.
+ * Successes are a short toast; problems get a dialog, so the reason can be read in full.
+ */
+@Composable
+fun BackupNotices(vm: MoodViewModel) {
+    val ctx = LocalContext.current
+    val notice by vm.backupNotice.collectAsStateWithLifecycle()
     val n = notice ?: return
     val problem = when (n) {
         BackupNotice.SaveFailed -> R.string.backup_save_failed

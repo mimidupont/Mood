@@ -1,5 +1,8 @@
 package cz.nalada.app
 
+import java.time.format.FormatStyle
+import java.time.format.DateTimeFormatter
+import androidx.compose.runtime.LaunchedEffect
 import android.widget.Toast
 import android.content.pm.ApplicationInfo
 import androidx.compose.foundation.BorderStroke
@@ -62,11 +65,19 @@ fun InsightsScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     var showHelp by rememberSaveable { mutableStateOf(false) }
     val debuggable = (LocalContext.current.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
+    // "Your first week" reads every entry from the start, not the 30-day range above (T40).
+    val firstWeekShown by vm.firstWeekShown.collectAsStateWithLifecycle()
+    LaunchedEffect(firstWeekShown) { vm.insightsOpened() }
+    val all by vm.all.collectAsStateWithLifecycle(initialValue = emptyList())
+    val week = if (firstWeekShown) remember(all) { firstWeek(all) } else null
+
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(stringResource(R.string.tab_insights), fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, color = Ink)
+
+        week?.let { FirstWeekCard(it, onClose = vm::closeFirstWeek) }
 
         InfoCard {
             Text(stringResource(R.string.this_week), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
@@ -257,6 +268,48 @@ private fun CallRow(name: String, number: String, description: Int?, onChat: (()
             modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = callLabel },
         ) {
             Text(stringResource(R.string.call), color = Indigo, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/**
+ * "Tvůj první týden" (T40): the first seven saved days as small orbs in date order, the most frequent shade, the most
+ * used tag, and the companion as it is now. It describes; it never rates the week.
+ */
+@Composable
+private fun FirstWeekCard(week: FirstWeek, onClose: () -> Unit) {
+    val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(appLocale())
+    InfoCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.week_title), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Ink,
+                modifier = Modifier.weight(1f),
+            )
+            val close = stringResource(R.string.close)
+            TextButton(onClick = onClose, modifier = Modifier.size(48.dp).semantics { contentDescription = close }) {
+                Text("×", fontSize = 22.sp, color = Muted)
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            week.days.forEach { e ->
+                // read as "15. prosince 2026: Klid", not as seven unnamed pictures
+                val desc = "${LocalDate.parse(e.date).format(dateFormat)}: ${stringResource(Shade.of(e.point()).label)}"
+                MoodThumb(e.point(), Modifier.size(34.dp).semantics { contentDescription = desc })
+            }
+        }
+        Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    week.shade?.let { stringResource(R.string.week_shade, stringResource(it.label), week.shadeCount) }
+                        ?: stringResource(R.string.week_mixed),
+                    fontSize = 14.sp, lineHeight = 21.sp, color = Ink,
+                )
+                week.tag?.let {
+                    Text(stringResource(R.string.week_tag, stringResource(it.label)), fontSize = 14.sp, lineHeight = 21.sp, color = Muted)
+                }
+            }
+            // the companion in its current growth stage (LocalMascotLook), with a calm face
+            Mascot(Mood.CALM, Modifier.size(64.dp))
         }
     }
 }

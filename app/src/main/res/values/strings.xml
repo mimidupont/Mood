@@ -21,6 +21,11 @@
     <string name="pick_day_hint">Klepni na orb a uvidíš detail dne.</string>
     <string name="tab_insights">Vzorce</string>
     <string name="this_week">Tento týden</string>
+    <!-- Your first week on Vzorce (T40) -->
+    <string name="week_title">Tvůj první týden</string>
+    <string name="week_shade">Nejčastěji: %1$s (%2$d ze 7 dnů).</string>
+    <string name="week_mixed">Každý den trochu jiný.</string>
+    <string name="week_tag">Často u toho bylo: %1$s.</string>
     <string name="noticed">Co jsme si všimli</string>
     <string name="top_mood_insight">Za posledních 30 dní se nejčastěji objevuje: %1$s (%2$d z %3$d dní).</string>
     <string name="weekday_insight">Vzorec: %1$s – %2$s (%3$d z %4$d).</string>
@@ -75,6 +80,12 @@
     <string name="calendar_empty">Zatím tu nic není. První orb na tebe čeká na záložce Dnes.</string>
     <string name="notif_public_text">Máš nové připomenutí.</string>
     <string name="privacy_title">Soukromí</string>
+    <!-- App lock (T38) -->
+    <string name="lock_label">Zamykat Náladu</string>
+    <string name="lock_desc">Otevře se až po odemčení otiskem, tváří nebo kódem telefonu. Kdo zná kód telefonu, otevře i Náladu.</string>
+    <string name="lock_needs_device">Nejdřív si v nastavení telefonu zapni zámek obrazovky.</string>
+    <string name="lock_unlock">Odemknout</string>
+    <string name="lock_help">Potřebuji pomoc</string>
     <string name="secure_label">Skrýt obsah na snímcích obrazovky</string>
     <string name="secure_desc">Chrání obrazovky aplikace při pořizování snímků a v přehledu posledních aplikací.</string>
     <!-- Privacy card switch (T34, R6). -->
@@ -237,6 +248,23 @@
     <!-- Záloha (T9) -->
     <string name="backup_title">Záloha</string>
     <string name="backup_desc">Záloha je soubor se všemi tvými dny, poznámkami a štítky. Kam ho uložíš, je na tobě – aplikace sama nic nikam neposílá. Soubor není zašifrovaný, ukládej ho jen tam, kde je v bezpečí.</string>
+    <!-- Month-end card and notification (T41) -->
+    <string name="month_ready">Tvůj měsíc na obloze je hotový.</string>
+    <string name="month_show">Ukázat</string>
+    <string name="month_notif_label">Měsíc na obloze</string>
+    <string name="month_notif_desc">Jednou měsíčně, když je hotové tvoje souhvězdí.</string>
+    <!-- Widget suggestion (T42); %1$s is the companion's name, in the nominative -->
+    <string name="suggest_widget">%1$s může bydlet i na tvé ploše. Ukazuje dnešní tvář; klidnou si zapneš v Profilu.</string>
+    <string name="widget_add">Přidat widget na plochu</string>
+    <string name="widget_add_manual">Podrž prst na ploše telefonu a vyber Widgety, potom Nálada.</string>
+    <!-- Suggestion card and backup reminder (T39) -->
+    <string name="suggest_backup">Tvoje dny jsou jen v tomto telefonu. Chceš si je uložit do zálohy?</string>
+    <string name="suggest_later">Teď ne</string>
+    <string name="suggest_never">Už nepřipomínat</string>
+    <string name="backup_last">Poslední záloha: %1$s</string>
+    <string name="backup_none">Zatím bez zálohy</string>
+    <string name="backup_remind_label">Připomínat zálohu v Kalendáři</string>
+    <string name="tab_has_tip">%1$s, nový tip</string>
     <string name="backup_save">Uložit zálohu</string>
     <string name="backup_restore">Obnovit ze zálohy</string>
     <string name="backup_csv">Uložit jako tabulku (CSV)</string>

@@ -42,6 +42,10 @@
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false" />
+        <!-- "Měsíc na obloze" on the 1st (T41); reached only through our own PendingIntent. -->
+        <receiver
+            android:name=".MonthSkyReceiver"
+            android:exported="false" />
         <!-- Sets the reminder alarm again after reboot, app update, time zone or clock change. -->
         <receiver
             android:name=".TimeChangeReceiver"

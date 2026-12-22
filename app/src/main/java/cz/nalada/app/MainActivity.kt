@@ -1,5 +1,11 @@
 package cz.nalada.app
 
+import androidx.compose.runtime.Composable
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import android.content.IntentFilter
 import android.content.Intent
@@ -68,6 +74,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Before the first frame, so the diary is never drawn and then covered (T38).
+        vm.checkLock(AppLockPrefs.enabled(this), deviceSecure(this), SystemClock.elapsedRealtime())
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
@@ -77,6 +85,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        // A rotation or language change is not leaving the app (T38).
+        if (!isChangingConfigurations) vm.leftApp(SystemClock.elapsedRealtime())
         unregisterReceiver(timeReceiver)
         super.onStop()
     }
@@ -85,6 +95,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         vm.refreshToday()
         vm.reloadCompanion()
+        vm.refreshSuggestions() // e.g. the widget was just added to the home screen (T42)
         // keep the home-screen widget in step (date change, language change)
         lifecycleScope.launch { MoodWidget.update(applicationContext) }
     }
@@ -112,6 +123,7 @@ class MainActivity : ComponentActivity() {
         PrivacyPrefs.apply(window, PrivacyPrefs.secure(this))
         ReminderScheduler.sync(applicationContext)
         WidgetMidnight.sync(applicationContext) // widgets placed before T35 never got onEnabled
+        MonthSkyScheduler.sync(applicationContext) // T41: alarms are gone after an update or a reboot
         // A shared month card is only needed while the share sheet reads it; remove leftovers older than an hour (T19).
         lifecycleScope.launch(Dispatchers.IO) {
             deleteShareFiles(shareCacheDir(applicationContext), System.currentTimeMillis(), SHARE_MAX_AGE_MS)
@@ -127,6 +139,15 @@ class MainActivity : ComponentActivity() {
                     }
                     return@MaterialTheme
                 }
+                // Locked: compose nothing of the app, not even under an overlay, because sheets and dialogs are
+                // windows of their own and would stay on top (T38). The holder stays composed, so an unsaved orb,
+                // an open note sheet and a pending file-picker result come back after unlocking.
+                val appState = rememberSaveableStateHolder()
+                if (vm.locked) {
+                    LockScreen(vm)
+                    return@MaterialTheme
+                }
+                appState.SaveableStateProvider("app") {
                 if (!onboarded) {
                     val companion by vm.companion.collectAsStateWithLifecycle()
                     OnboardingScreen(companion.name) { name ->
@@ -134,7 +155,7 @@ class MainActivity : ComponentActivity() {
                         OnboardingPrefs.setDone(this@MainActivity, true)
                         onboarded = true
                     }
-                    return@MaterialTheme
+                    return@SaveableStateProvider
                 }
 
                 var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -159,6 +180,10 @@ class MainActivity : ComponentActivity() {
                 val idle = if (dark) Color(0xFF8B86B8) else Muted
                 // every mascot in the app wears the companion's current growth stage and accessory
                 val look by vm.look.collectAsStateWithLifecycle()
+                // a suggestion waits in Kalendář that it has not shown yet (T39)
+                val calendarDot by vm.calendarDot.collectAsStateWithLifecycle()
+                val insightsDot by vm.insightsDot.collectAsStateWithLifecycle() // "Your first week" waits (T40)
+                val dots = mapOf(1 to calendarDot, 2 to insightsDot)
                 CompositionLocalProvider(LocalMascotLook provides look) {
                 Scaffold(
                     modifier = Modifier.background(AppGradient),
@@ -166,12 +191,16 @@ class MainActivity : ComponentActivity() {
                     bottomBar = {
                         NavigationBar(containerColor = if (dark) PlanetariumHall else Color.White.copy(alpha = 0.92f)) {
                             tabs.forEachIndexed { i, (label, icon) ->
+                                val dot = dots[i] == true
+                                val name = stringResource(label)
+                                val spoken = if (dot) stringResource(R.string.tab_has_tip, name) else name
                                 NavigationBarItem(
                                     selected = tab == i,
                                     onClick = { tab = i },
                                     // the label below names the tab for TalkBack, so the icon itself stays silent
-                                    icon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp)) },
-                                    label = { FitText(stringResource(label)) },
+                                    icon = { TabIcon(icon, dot) },
+                                    // "Kalendář, nový tip" while the dot shows
+                                    label = { FitText(name, Modifier.clearAndSetSemantics { contentDescription = spoken }) },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = accent,
                                         unselectedIconColor = idle,
@@ -208,7 +237,19 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 }
+                }
             }
         }
+    }
+}
+
+/**
+ * A tab icon, with a small Indigo dot when something new waits on that tab (T39; Vzorce uses it in T40).
+ * The dot is drawn only; TalkBack hears it through the tab's label.
+ */
+@Composable
+private fun TabIcon(icon: Int, dot: Boolean) {
+    BadgedBox(badge = { if (dot) Badge(containerColor = Indigo) }) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
     }
 }

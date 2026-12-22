@@ -1,5 +1,8 @@
 package cz.nalada.app
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import android.app.Application
 import android.net.Uri
 import androidx.room.withTransaction
@@ -76,6 +79,39 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun isOwnWrite(updatedAt: Long): Boolean = synchronized(ownWrites) { updatedAt in ownWrites }
+
+    /**
+     * App lock (T38). Kept here so it survives rotation and a language change; a new process gets a new view model,
+     * which [checkLock] always locks. [leftAt] is set in onStop (elapsedRealtime), [lockPrompting] while the system's
+     * lock screen is up, so going to it never counts as time away.
+     */
+    var locked by mutableStateOf(false)
+        private set
+    var lockPrompting = false
+    private var leftAt: Long? = null
+    private var lockChecked = false
+
+    fun leftApp(now: Long) {
+        if (!lockPrompting) leftAt = now
+    }
+
+    /** From onStart. The first call in a process treats it as fresh; after that only a recorded trip away counts. */
+    fun checkLock(enabled: Boolean, deviceSecure: Boolean, now: Long) {
+        if (lockPrompting) return
+        if (!deviceSecure || !enabled) {
+            locked = false // the phone's lock was removed, or the switch is off: never lock anyone out
+        } else if (!lockChecked) {
+            if (shouldLock(enabled, deviceSecure, null, now)) locked = true
+        } else {
+            leftAt?.let { if (shouldLock(enabled, deviceSecure, it, now)) locked = true }
+        }
+        lockChecked = true
+        leftAt = null
+    }
+
+    fun unlock() {
+        locked = false
+    }
 
     init {
         viewModelScope.launch {
@@ -176,7 +212,13 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
             val companion = CompanionPrefs.stored(getApplication())
             // off the main thread: years of notes make a big string (T21)
             val text = withContext(Dispatchers.Default) { encodeBackup(entries, companion, ZonedDateTime.now()) }
-            _backupNotice.value = if (writeTo(uri, text)) BackupNotice.BackupSaved else BackupNotice.SaveFailed
+            val ok = writeTo(uri, text)
+            // Only a file that was really written counts as a backup: not a cancel, a failure or a CSV (T39).
+            if (ok) {
+                BackupPrefs.setLastAt(getApplication(), System.currentTimeMillis())
+                tipsChanged()
+            }
+            _backupNotice.value = if (ok) BackupNotice.BackupSaved else BackupNotice.SaveFailed
         }
     }
 
@@ -248,7 +290,12 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         viewModelScope.launch {
             runDeleteAll(object : DeleteAllSteps {
-                override suspend fun cancelReminder() { ReminderScheduler.cancel(ctx); Notifier.clear(ctx) }
+                override suspend fun cancelReminder() {
+                    ReminderScheduler.cancel(ctx)
+                    Notifier.clear(ctx)
+                    MonthSkyScheduler.cancel(ctx) // the month notification (T41) acts on the user's behalf too
+                    MonthNotifier.clear(ctx)
+                }
                 override suspend fun clearPrefs() = clearUserPrefs(ctx)
                 override suspend fun clearShareCache() {
                     withContext(Dispatchers.IO) { deleteShareFiles(shareCacheDir(ctx), System.currentTimeMillis(), 0) }
@@ -296,6 +343,111 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Every saved entry, oldest first (the night sky). */
     val all: Flow<List<MoodEntry>> = dao.observeAll()
+
+    // ---- Suggestions (T39): one quiet card at a time, and the tab dot that points to it ----
+
+    private val _tipsTick = MutableStateFlow(0)
+
+    /** Settings the suggestions read have changed (a backup, a snooze, a tab opened): compute them again. */
+    private fun tipsChanged() {
+        _tipsTick.value += 1
+    }
+
+    private val allEntries: StateFlow<List<MoodEntry>> = dao.observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val suggestionState: StateFlow<SuggestionState?> =
+        combine(allEntries, _todayDate, _tipsTick, _dataResets) { entries, today, _, _ ->
+            val ctx = getApplication<Application>()
+            SuggestionState(
+                today = today,
+                zone = ZoneId.systemDefault(),
+                savedDays = entries.size,
+                todayShade = entries.lastOrNull { it.date == today.toString() }?.let { Shade.of(it.point()) },
+                lastBackupAt = BackupPrefs.lastAt(ctx),
+                lastChangeAt = entries.maxOfOrNull { it.updatedAt },
+                backupSnoozedUntil = BackupPrefs.snoozedUntil(ctx),
+                backupOff = BackupPrefs.off(ctx),
+                previousMonthDays = daysIn(YearMonth.from(today).minusMonths(1), entries.map { it.date }),
+                monthSeen = MonthSkyPrefs.seen(ctx),
+                widgetPlaced = MoodWidget.placed(ctx),
+                widgetPinSupported = MoodWidget.pinSupported(ctx),
+                widgetOfferDone = WidgetOfferPrefs.done(ctx),
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The card for the top of Kalendář, or null. */
+    val suggestion: StateFlow<Suggestion?> = suggestionState
+        .map { s -> s?.let(::nextSuggestion) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The Indigo dot on the Kalendář tab: a suggestion waits that the tab has not shown yet. */
+    val calendarDot: StateFlow<Boolean> = combine(suggestionState, _tipsTick) { s, _ ->
+        val sug = s?.let(::nextSuggestion) ?: return@combine false
+        TabTips.seen(getApplication(), TabTips.CALENDAR) != suggestionId(sug, s)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Opening Kalendář clears its dot; the card itself stays until it is used or dismissed. */
+    fun calendarOpened() {
+        val s = suggestionState.value ?: return
+        val sug = nextSuggestion(s) ?: return
+        TabTips.markSeen(getApplication(), TabTips.CALENDAR, suggestionId(sug, s))
+        tipsChanged()
+    }
+
+    /** "Teď ne" on the backup card. */
+    fun snoozeBackup() {
+        BackupPrefs.snooze(getApplication(), LocalDate.now().plusDays(BACKUP_SNOOZE_DAYS))
+        tipsChanged()
+    }
+
+    /** "Už nepřipomínat" on the card (false), or the switch in the Záloha card. */
+    fun setBackupReminder(on: Boolean) {
+        BackupPrefs.setOff(getApplication(), !on)
+        tipsChanged()
+    }
+
+    // ---- "Your first week" on Vzorce (T40) ----
+
+    /** The card shows: 7–13 saved days and not closed. */
+    val firstWeekShown: StateFlow<Boolean> = combine(dayCount, _tipsTick, _dataResets) { days, _, _ ->
+        firstWeekVisible(days, TabTips.firstWeekClosed(getApplication()))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** The dot on the Vzorce tab: the card shows and Vzorce has not been opened since. */
+    val insightsDot: StateFlow<Boolean> = combine(firstWeekShown, _tipsTick) { shown, _ ->
+        shown && TabTips.seen(getApplication(), TabTips.INSIGHTS) != TabTips.FIRST_WEEK_ID
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun insightsOpened() {
+        if (!firstWeekShown.value) return
+        TabTips.markSeen(getApplication(), TabTips.INSIGHTS, TabTips.FIRST_WEEK_ID)
+        tipsChanged()
+    }
+
+    fun closeFirstWeek() {
+        TabTips.closeFirstWeek(getApplication())
+        tipsChanged()
+    }
+
+    /** "Ukázat" or "Teď ne" on the month card: either way that month's card is done (T41). */
+    fun monthCardSeen(month: YearMonth) {
+        MonthSkyPrefs.setSeen(getApplication(), month)
+        tipsChanged()
+    }
+
+    /** Either button on the widget card: it is offered once (T42). */
+    fun widgetOfferDone() {
+        WidgetOfferPrefs.setDone(getApplication())
+        tipsChanged()
+    }
+
+    /** From onResume: a widget may have been placed or removed, a day may have changed, while the app was away. */
+    fun refreshSuggestions() = tipsChanged()
+
+    fun backupReminderOn(): Boolean = !BackupPrefs.off(getApplication())
+
+    fun lastBackupAt(): Long? = BackupPrefs.lastAt(getApplication())
 
     fun month(ym: YearMonth): Flow<List<MoodEntry>> = dao.observeMonth(ym.toString())
 

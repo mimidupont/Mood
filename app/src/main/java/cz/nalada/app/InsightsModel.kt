@@ -59,3 +59,36 @@ fun triggerPattern(
             .thenBy { it.total }
             .thenBy { -it.trigger.ordinal },
     )
+
+/** "Tvůj první týden" shows on Vzorce while there are this many saved days in total (T40); later, never. */
+val FIRST_WEEK_DAYS = 7..13
+
+/**
+ * The first seven saved days by date (not necessarily consecutive), for the "Your first week" card (T40).
+ * [shade] is the most frequent shade, null on a tie ("Každý den trochu jiný"). [tag] is the most used tag if it
+ * appears at least twice; on a tie between tags the first in [Trigger] order is named.
+ */
+data class FirstWeek(
+    val days: List<MoodEntry>,
+    val shade: Shade?,
+    val shadeCount: Int,
+    val tag: Trigger?,
+    val tagCount: Int,
+)
+
+fun firstWeek(entries: List<MoodEntry>): FirstWeek? {
+    if (entries.size < 7) return null
+    val days = entries.sortedBy { it.date }.take(7)
+    val shades = days.groupingBy { Shade.of(it.point()) }.eachCount()
+    val most = shades.values.max()
+    val leaders = shades.filterValues { it == most }.keys
+    val shade = leaders.singleOrNull()
+    val tags = days.flatMap { it.triggerSet() }.groupingBy { it }.eachCount()
+    val tag = tags.filterValues { it >= 2 }.entries
+        .sortedWith(compareByDescending<Map.Entry<Trigger, Int>> { it.value }.thenBy { it.key.ordinal })
+        .firstOrNull()
+    return FirstWeek(days, shade, if (shade != null) most else 0, tag?.key, tag?.value ?: 0)
+}
+
+/** Whether the card shows: 7–13 saved days in total and not closed. People who already have more never see it. */
+fun firstWeekVisible(savedDays: Int, dismissed: Boolean): Boolean = savedDays in FIRST_WEEK_DAYS && !dismissed
