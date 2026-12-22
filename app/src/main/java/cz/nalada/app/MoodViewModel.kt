@@ -212,7 +212,13 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
             val companion = CompanionPrefs.stored(getApplication())
             // off the main thread: years of notes make a big string (T21)
             val text = withContext(Dispatchers.Default) { encodeBackup(entries, companion, ZonedDateTime.now()) }
-            _backupNotice.value = if (writeTo(uri, text)) BackupNotice.BackupSaved else BackupNotice.SaveFailed
+            val ok = writeTo(uri, text)
+            // Only a file that was really written counts as a backup: not a cancel, a failure or a CSV (T39).
+            if (ok) {
+                BackupPrefs.setLastAt(getApplication(), System.currentTimeMillis())
+                tipsChanged()
+            }
+            _backupNotice.value = if (ok) BackupNotice.BackupSaved else BackupNotice.SaveFailed
         }
     }
 
@@ -332,6 +338,68 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Every saved entry, oldest first (the night sky). */
     val all: Flow<List<MoodEntry>> = dao.observeAll()
+
+    // ---- Suggestions (T39): one quiet card at a time, and the tab dot that points to it ----
+
+    private val _tipsTick = MutableStateFlow(0)
+
+    /** Settings the suggestions read have changed (a backup, a snooze, a tab opened): compute them again. */
+    private fun tipsChanged() {
+        _tipsTick.value += 1
+    }
+
+    private val allEntries: StateFlow<List<MoodEntry>> = dao.observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val suggestionState: StateFlow<SuggestionState?> =
+        combine(allEntries, _todayDate, _tipsTick, _dataResets) { entries, today, _, _ ->
+            val ctx = getApplication<Application>()
+            SuggestionState(
+                today = today,
+                zone = ZoneId.systemDefault(),
+                savedDays = entries.size,
+                todayShade = entries.lastOrNull { it.date == today.toString() }?.let { Shade.of(it.point()) },
+                lastBackupAt = BackupPrefs.lastAt(ctx),
+                lastChangeAt = entries.maxOfOrNull { it.updatedAt },
+                backupSnoozedUntil = BackupPrefs.snoozedUntil(ctx),
+                backupOff = BackupPrefs.off(ctx),
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The card for the top of Kalendář, or null. */
+    val suggestion: StateFlow<Suggestion?> = suggestionState
+        .map { s -> s?.let(::nextSuggestion) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The Indigo dot on the Kalendář tab: a suggestion waits that the tab has not shown yet. */
+    val calendarDot: StateFlow<Boolean> = combine(suggestionState, _tipsTick) { s, _ ->
+        val sug = s?.let(::nextSuggestion) ?: return@combine false
+        TabTips.seen(getApplication(), TabTips.CALENDAR) != suggestionId(sug, s)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Opening Kalendář clears its dot; the card itself stays until it is used or dismissed. */
+    fun calendarOpened() {
+        val s = suggestionState.value ?: return
+        val sug = nextSuggestion(s) ?: return
+        TabTips.markSeen(getApplication(), TabTips.CALENDAR, suggestionId(sug, s))
+        tipsChanged()
+    }
+
+    /** "Teď ne" on the backup card. */
+    fun snoozeBackup() {
+        BackupPrefs.snooze(getApplication(), LocalDate.now().plusDays(BACKUP_SNOOZE_DAYS))
+        tipsChanged()
+    }
+
+    /** "Už nepřipomínat" on the card (false), or the switch in the Záloha card. */
+    fun setBackupReminder(on: Boolean) {
+        BackupPrefs.setOff(getApplication(), !on)
+        tipsChanged()
+    }
+
+    fun backupReminderOn(): Boolean = !BackupPrefs.off(getApplication())
+
+    fun lastBackupAt(): Long? = BackupPrefs.lastAt(getApplication())
 
     fun month(ym: YearMonth): Flow<List<MoodEntry>> = dao.observeMonth(ym.toString())
 

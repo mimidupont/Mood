@@ -631,6 +631,27 @@ suggestion card, first week, month end, widget suggestion.
   - The lock also covers onboarding opened again from Profil (it shows the companion's name); the task file said
     "after onboarding".
   - NOT checked on a device yet (the phone was not connected): see the phase A device checks below.
+- **T39: One calm suggestion card, and a backup reminder.** New `Suggestions.kt`: `Suggestion { MONTH, BACKUP, WIDGET }`
+  and a pure `nextSuggestion(SuggestionState)` that returns at most one, in that order; only `BACKUP` exists so far.
+  Nothing is suggested on a day saved with a shade in `DIFFICULT_SHADES`.
+  - The card sits at the top of Kalendář, above the month: one sentence, "Uložit zálohu", and quiet "Teď ne" and
+    "Už nepřipomínat"; every button is at least 48 dp. The backup card shows with at least `BACKUP_MIN_DAYS` (14) saved
+    days, no backup in the last `BACKUP_EVERY_DAYS` (30) days or ever, something changed since the last backup, and no
+    snooze. "Teď ne" waits `BACKUP_SNOOZE_DAYS` (30).
+  - While a suggestion waits that Kalendář has not shown yet, its tab has a small Indigo dot, and TalkBack reads
+    "Kalendář, nový tip" (`tab_has_tip`). Opening the tab clears the dot; the card stays until used or dismissed. The
+    dot (`TabTips`, `TabIcon` in MainActivity) is built so Vzorce can use it in T40.
+  - "Uložit zálohu" on the card and in Profil share one picker (`rememberSaveBackup`). The last backup time
+    (`BackupPrefs`) is written only after the file was really written: a cancel, a failed write or a CSV never counts.
+    The result toast or dialog (`BackupNotices`) shows on the page that started it and is cleared there.
+  - Profil's Záloha card shows "Poslední záloha: 12. prosince 2026" or "Zatím bez zálohy", and a new switch
+    "Připomínat zálohu v Kalendáři" (`backup_remind_label`) that turns the card back on. The task file asked for a
+    switch but gave no text, so the Czech wording is mine too: please approve it. No notification for backups.
+  - "Smazat všechna data" forgets the last backup date, the snooze, the off switch and the seen tips
+    (`DELETE_ALL_PREF_KEYS`, exact set in `DataResetTest`). New `SuggestionsTest`.
+  - NOT tested automatically: that a cancelled or failed save does not count. It is two lines in
+    `MoodViewModel.exportBackup`, which unit tests can't reach. NOT checked on a device yet: see the phase A device
+    checks below.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

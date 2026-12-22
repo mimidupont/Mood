@@ -1,5 +1,10 @@
 package cz.nalada.app
 
+import androidx.compose.runtime.Composable
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import android.content.IntentFilter
@@ -173,6 +178,9 @@ class MainActivity : ComponentActivity() {
                 val idle = if (dark) Color(0xFF8B86B8) else Muted
                 // every mascot in the app wears the companion's current growth stage and accessory
                 val look by vm.look.collectAsStateWithLifecycle()
+                // a suggestion waits in Kalendář that it has not shown yet (T39)
+                val calendarDot by vm.calendarDot.collectAsStateWithLifecycle()
+                val dots = mapOf(1 to calendarDot)
                 CompositionLocalProvider(LocalMascotLook provides look) {
                 Scaffold(
                     modifier = Modifier.background(AppGradient),
@@ -180,12 +188,16 @@ class MainActivity : ComponentActivity() {
                     bottomBar = {
                         NavigationBar(containerColor = if (dark) PlanetariumHall else Color.White.copy(alpha = 0.92f)) {
                             tabs.forEachIndexed { i, (label, icon) ->
+                                val dot = dots[i] == true
+                                val name = stringResource(label)
+                                val spoken = if (dot) stringResource(R.string.tab_has_tip, name) else name
                                 NavigationBarItem(
                                     selected = tab == i,
                                     onClick = { tab = i },
                                     // the label below names the tab for TalkBack, so the icon itself stays silent
-                                    icon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp)) },
-                                    label = { FitText(stringResource(label)) },
+                                    icon = { TabIcon(icon, dot) },
+                                    // "Kalendář, nový tip" while the dot shows
+                                    label = { FitText(name, Modifier.clearAndSetSemantics { contentDescription = spoken }) },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = accent,
                                         unselectedIconColor = idle,
@@ -225,5 +237,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+}
+
+/**
+ * A tab icon, with a small Indigo dot when something new waits on that tab (T39; Vzorce uses it in T40).
+ * The dot is drawn only; TalkBack hears it through the tab's label.
+ */
+@Composable
+private fun TabIcon(icon: Int, dot: Boolean) {
+    BadgedBox(badge = { if (dot) Badge(containerColor = Indigo) }) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
     }
 }

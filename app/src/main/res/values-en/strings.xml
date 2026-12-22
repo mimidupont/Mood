@@ -238,6 +238,14 @@
     <!-- Backup (T9) -->
     <string name="backup_title">Backup</string>
     <string name="backup_desc">A backup is a file with all your days, notes and tags. Where you save it is up to you – the app itself sends nothing anywhere. The file is not encrypted, so only save it somewhere safe.</string>
+    <!-- Suggestion card and backup reminder (T39) -->
+    <string name="suggest_backup">Your days are only on this phone. Would you like to save a backup?</string> <!-- TODO: EN proofread -->
+    <string name="suggest_later">Not now</string> <!-- TODO: EN proofread -->
+    <string name="suggest_never">Don\'t remind me</string> <!-- TODO: EN proofread -->
+    <string name="backup_last">Last backup: %1$s</string> <!-- TODO: EN proofread -->
+    <string name="backup_none">No backup yet</string> <!-- TODO: EN proofread -->
+    <string name="backup_remind_label">Remind me to back up in Calendar</string> <!-- TODO: EN proofread -->
+    <string name="tab_has_tip">%1$s, new tip</string> <!-- TODO: EN proofread -->
     <string name="backup_save">Save a backup</string>
     <string name="backup_restore">Restore from a backup</string>
     <string name="backup_csv">Save as a table (CSV)</string>

@@ -245,6 +245,14 @@
     <!-- Záloha (T9). TODO: SK proofread (backup_*, csv_*, cancel) -->
     <string name="backup_title">Záloha</string>
     <string name="backup_desc">Záloha je súbor so všetkými tvojimi dňami, poznámkami a štítkami. Kam ho uložíš, je na tebe – aplikácia sama nič nikam neposiela. Súbor nie je zašifrovaný, ukladaj ho len tam, kde je v bezpečí.</string>
+    <!-- Suggestion card and backup reminder (T39) -->
+    <string name="suggest_backup">Tvoje dni sú len v tomto telefóne. Chceš si ich uložiť do zálohy?</string> <!-- TODO: SK proofread -->
+    <string name="suggest_later">Teraz nie</string> <!-- TODO: SK proofread -->
+    <string name="suggest_never">Už nepripomínať</string> <!-- TODO: SK proofread -->
+    <string name="backup_last">Posledná záloha: %1$s</string> <!-- TODO: SK proofread -->
+    <string name="backup_none">Zatiaľ bez zálohy</string> <!-- TODO: SK proofread -->
+    <string name="backup_remind_label">Pripomínať zálohu v Kalendári</string> <!-- TODO: SK proofread -->
+    <string name="tab_has_tip">%1$s, nový tip</string> <!-- TODO: SK proofread -->
     <string name="backup_save">Uložiť zálohu</string>
     <string name="backup_restore">Obnoviť zo zálohy</string>
     <string name="backup_csv">Uložiť ako tabuľku (CSV)</string>

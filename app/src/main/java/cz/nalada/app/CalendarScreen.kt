@@ -1,5 +1,6 @@
 package cz.nalada.app
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -66,9 +67,26 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     val title = month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
         .replaceFirstChar { it.titlecase(locale) }
 
+    // One quiet suggestion at most, above the month (T39). Seeing it here clears the tab dot; the card stays.
+    val suggestion by vm.suggestion.collectAsStateWithLifecycle()
+    LaunchedEffect(suggestion) { vm.calendarOpened() }
+    val saveBackup = rememberSaveBackup(vm)
+
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
     ) {
+        when (suggestion) {
+            Suggestion.BACKUP -> SuggestionCard(
+                text = stringResource(R.string.suggest_backup),
+                action = stringResource(R.string.backup_save),
+                onAction = saveBackup,
+                later = stringResource(R.string.suggest_later),
+                onLater = vm::snoozeBackup,
+                secondary = stringResource(R.string.suggest_never) to { vm.setBackupReminder(false) },
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
+            Suggestion.MONTH, Suggestion.WIDGET, null -> Unit
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             val prev = stringResource(R.string.prev_month)
             TextButton(
@@ -212,6 +230,8 @@ fun CalendarScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
     if (showRecap && entries.isNotEmpty()) {
         RecapDialog(monthRecap(month, entries), title, onDismiss = { showRecap = false })
     }
+    // the result of "Uložit zálohu" on the card is shown here and cleared, so Profil never shows it again (T39)
+    BackupNotices(vm)
 }
 
 @Composable

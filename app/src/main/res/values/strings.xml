@@ -243,6 +243,14 @@
     <!-- Záloha (T9) -->
     <string name="backup_title">Záloha</string>
     <string name="backup_desc">Záloha je soubor se všemi tvými dny, poznámkami a štítky. Kam ho uložíš, je na tobě – aplikace sama nic nikam neposílá. Soubor není zašifrovaný, ukládej ho jen tam, kde je v bezpečí.</string>
+    <!-- Suggestion card and backup reminder (T39) -->
+    <string name="suggest_backup">Tvoje dny jsou jen v tomto telefonu. Chceš si je uložit do zálohy?</string>
+    <string name="suggest_later">Teď ne</string>
+    <string name="suggest_never">Už nepřipomínat</string>
+    <string name="backup_last">Poslední záloha: %1$s</string>
+    <string name="backup_none">Zatím bez zálohy</string>
+    <string name="backup_remind_label">Připomínat zálohu v Kalendáři</string>
+    <string name="tab_has_tip">%1$s, nový tip</string>
     <string name="backup_save">Uložit zálohu</string>
     <string name="backup_restore">Obnovit ze zálohy</string>
     <string name="backup_csv">Uložit jako tabulku (CSV)</string>
