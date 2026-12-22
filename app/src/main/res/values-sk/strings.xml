@@ -272,6 +272,11 @@
     <string name="recap_image_description">%1$s: súhvezdie mesiaca, %2$s</string>
     <!-- Záloha (T9). TODO: SK proofread (backup_*, csv_*, cancel) -->
     <string name="backup_title">Záloha</string>
+    <!-- Dark theme (T46) -->
+    <string name="theme_title">Vzhľad</string> <!-- TODO: SK proofread -->
+    <string name="theme_system">Podľa telefónu</string> <!-- TODO: SK proofread -->
+    <string name="theme_light">Svetlý</string> <!-- TODO: SK proofread -->
+    <string name="theme_dark">Tmavý</string> <!-- TODO: SK proofread -->
     <!-- Tags of your own (T45) -->
     <string name="tag_add">+ Vlastný</string> <!-- TODO: SK proofread -->
     <string name="tag_hint">Napríklad skúšky alebo internát</string> <!-- TODO: SK proofread -->

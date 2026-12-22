@@ -22,7 +22,7 @@ class DataResetTest {
     @Test fun deleteAllKeepsLanguageOnboardingAndPrivacySwitch() {
         // keys owned by LanguagePrefs, OnboardingPrefs, PrivacyPrefs, ForYouHint and AppLockPrefs (T38: the lock
         // stays on after "delete all", like the screenshot switch)
-        listOf("lang", "onboarding_done_v1", "secure_screens", "calm_widget", "for_you_peek_done", AppLockPrefs.KEY).forEach {
+        listOf("lang", "onboarding_done_v1", "secure_screens", "calm_widget", "for_you_peek_done", AppLockPrefs.KEY, ThemePrefs.KEY).forEach {
             assertTrue("$it must survive", it !in DELETE_ALL_PREF_KEYS)
         }
     }

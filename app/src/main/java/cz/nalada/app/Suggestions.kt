@@ -151,7 +151,7 @@ fun rememberAddWidget(): () -> Unit {
     if (manual) {
         AlertDialog(
             onDismissRequest = { manual = false },
-            containerColor = Color.White,
+            containerColor = LocalNaladaColors.current.card,
             title = { Text(stringResource(R.string.widget_add), fontWeight = FontWeight.Bold, color = Ink) },
             text = { Text(stringResource(R.string.widget_add_manual), fontSize = 15.sp, lineHeight = 22.sp, color = Ink) },
             confirmButton = {
@@ -213,7 +213,7 @@ fun SuggestionCard(
                 onClick = onAction,
                 modifier = Modifier.padding(top = 12.dp).fillMaxWidth().heightIn(min = 48.dp),
                 shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = LocalNaladaColors.current.onAccent),
             ) { Text(action, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = onLater, modifier = Modifier.heightIn(min = 48.dp)) {

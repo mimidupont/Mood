@@ -220,7 +220,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                     TextButton(
                         onClick = { scope.launch { pager.animateScrollToPage(1) } },
                         modifier = Modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) { contentDescription = forYou },
-                        colors = if (gentle) ButtonDefaults.textButtonColors(containerColor = FOR_YOU_HIGHLIGHT, contentColor = Indigo) else linkColors,
+                        colors = if (gentle) ButtonDefaults.textButtonColors(containerColor = LocalNaladaColors.current.chip, contentColor = Indigo) else linkColors,
                     ) {
                         Text(stringResource(R.string.for_you_hint) + " ›", fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                     }
@@ -236,9 +236,9 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Indigo, contentColor = Color.White,
+                    containerColor = Indigo, contentColor = LocalNaladaColors.current.onAccent,
                     // still readable when disabled: Muted on lavender is about 5.2:1
-                    disabledContainerColor = SAVE_DISABLED_BG, disabledContentColor = Muted,
+                    disabledContainerColor = LocalNaladaColors.current.disabled, disabledContentColor = Muted,
                 ),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
             ) {
@@ -308,8 +308,7 @@ fun HomeScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
 }
 
 private val PAGE_PADDING = 24.dp
-private val SAVE_DISABLED_BG = Color(0xFFE3E0F5)
-private val FOR_YOU_HIGHLIGHT = Color(0xFFE9E6FB) // the app's soft lavender; Indigo text on it is about 7:1
+// Save's disabled fill and the "Pro tebe" highlight are theme roles now (disabled, chip; T46).
 
 /** Lets this element extend [by] past the parent's horizontal padding on both sides (e.g. a glow up to the screen edges). */
 private fun Modifier.bleed(by: Dp) = layout { measurable, constraints ->
@@ -326,7 +325,7 @@ private fun PageDots(current: Int, count: Int = 2) {
         repeat(count) { i ->
             Box(
                 Modifier.height(6.dp).width(if (i == current) 16.dp else 6.dp).clip(CircleShape)
-                    .background(if (i == current) Indigo else Color(0xFFCFCBE6)),
+                    .background(if (i == current) Indigo else LocalNaladaColors.current.outline),
             )
         }
     }

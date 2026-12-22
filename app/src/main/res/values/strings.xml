@@ -270,6 +270,11 @@
     <string name="recap_image_description">%1$s: souhvězdí měsíce, %2$s</string>
     <!-- Záloha (T9) -->
     <string name="backup_title">Záloha</string>
+    <!-- Dark theme (T46) -->
+    <string name="theme_title">Vzhled</string>
+    <string name="theme_system">Podle telefonu</string>
+    <string name="theme_light">Světlý</string>
+    <string name="theme_dark">Tmavý</string>
     <!-- Tags of your own (T45) -->
     <string name="tag_add">+ Vlastní</string>
     <string name="tag_hint">Třeba zkoušky nebo kolej</string>

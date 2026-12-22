@@ -817,6 +817,36 @@ suggestion card, first week, month end, widget suggestion.
     the tag. NOT checked: rename on the device, the 12-tag limit, Vzorce and Obloha with own tags, the CSV and a backup
     round trip on the phone.
   - **Not done:** the import preview still counts only days, not tags.
+- **T46: Dark theme.** Every screen colour is now a named role in `Theme.kt` (`NaladaColors`: ink, muted, accent, card,
+  chip, track, danger, gradient and so on), with a light and a dark set. `Ink`, `Muted`, `Indigo`, `DANGER` and
+  `AppGradient` read the current set, so call sites did not change. `NaladaTheme` also gives Material a dark scheme for
+  dialogs, menus, the time picker and text fields. To tune the dark look, change `DarkNaladaColors`.
+  - **Profil › "Vzhled":** Podle telefonu (default), Světlý, Tmavý (`ThemePrefs`, key `theme_mode`). It stays on
+    "Smazat všechna data".
+  - **Unchanged on purpose:** mood colours, the companion's drawing, the orb, Obloha and the shared month picture.
+  - **System bars:** light icons when the theme is dark or Obloha is open.
+  - **Splash and window background:** `values-night/colors.xml`. On Android 12+ the choice in Profil is also passed to
+    the system, so the splash follows it. Below that the splash follows the phone, so it can briefly differ.
+  - **Widget:** its colours are resources with night versions. It is meant to follow the phone; the choice in Profil
+    is for the app. On Android 12+ the system may apply that choice to the widget's colours as well (NOT checked).
+  - **`ci/check.sh`** fails on `Color.White` or `Color(0x` outside `Theme.kt` and the drawing files. A line that must
+    keep a fixed colour says `fixed colour` in a comment.
+  - **Found on the phone and fixed before the commit:** the first version rebuilt the whole screen on a theme switch
+    and lost an unsaved orb. `ThemeSwitchTest` now guards this.
+  - **Tests:** `ThemeContrastTest` checks the text pairs at 4.5:1 and controls at 3:1 in both sets. Decorative colours
+    (`outline`, `track`, `hairline`) are not checked.
+  - **Light theme unchanged:** 26 renders of screens, dialogs and the widget were compared with the T45 commit. 24 are
+    byte-identical; Profil differs by the new card, and the widget's night version is new.
+  - **Looked at in both themes, as renders on the computer** (Robolectric, not the phone, because the app blocks
+    screenshots): language setup, the first onboarding page, Dnes with a disabled Save and after saving, "Chvilka pro
+    tebe" on a good and a hard day, a tool's intro, Kalendář, the day editor, Vzorce, Obloha, Profil, the details,
+    companion and month-picture screens, the line, tag-name, delete-line, help and time dialogs, the lock screen, and
+    the widget's text and background. The orb's glow and the companion are clearly visible on the dark background.
+  - **Checked on the Huawei** (Android 10): switching Tmavý and Světlý in Profil keeps an unsaved orb; a screen
+    restart (rotation) keeps the orb and an open sheet.
+  - **NOT checked:** the dark theme by eye on a real screen; following the phone's own dark mode (the test phone refuses the
+    adb command); Android 12+ (splash, widget); onboarding pages 2–5; a running tool; and in dark, the delete-all,
+    import, delete-tag, discard, licences and no-dialler dialogs, which use the same roles as the ones above.
 
 ## Next steps
 Database encryption and an app lock, the final icon artwork.

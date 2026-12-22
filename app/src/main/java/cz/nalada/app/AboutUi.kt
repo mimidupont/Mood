@@ -161,7 +161,7 @@ internal fun LinkRow(text: String, onClick: () -> Unit) {
 private fun LicensesDialog(onOpenLicense: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = LocalNaladaColors.current.card,
         title = { Text(stringResource(R.string.licenses_title), fontWeight = FontWeight.Bold, color = Ink) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {

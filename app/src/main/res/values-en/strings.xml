@@ -259,6 +259,11 @@
     <string name="recap_image_description">%1$s: the month’s constellation, %2$s</string>
     <!-- Backup (T9) -->
     <string name="backup_title">Backup</string>
+    <!-- Dark theme (T46) -->
+    <string name="theme_title">Appearance</string> <!-- TODO: EN proofread -->
+    <string name="theme_system">Same as phone</string> <!-- TODO: EN proofread -->
+    <string name="theme_light">Light</string> <!-- TODO: EN proofread -->
+    <string name="theme_dark">Dark</string> <!-- TODO: EN proofread -->
     <!-- Tags of your own (T45) -->
     <string name="tag_add">+ Your own</string> <!-- TODO: EN proofread -->
     <string name="tag_hint">For example exams or dorm</string> <!-- TODO: EN proofread -->

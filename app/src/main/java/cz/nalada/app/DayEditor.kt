@@ -154,8 +154,8 @@ fun DayEditorDialog(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Indigo, contentColor = Color.White,
-                    disabledContainerColor = Color(0xFFE3E0F5), disabledContentColor = Muted,
+                    containerColor = Indigo, contentColor = LocalNaladaColors.current.onAccent,
+                    disabledContainerColor = LocalNaladaColors.current.disabled, disabledContentColor = Muted,
                 ),
             ) { Text(stringResource(R.string.day_save), fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
         }

@@ -46,7 +46,7 @@ fun SelfNoteDialog(initial: String, onSave: (String) -> Unit, onDismiss: () -> U
     var text by rememberSaveable { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = LocalNaladaColors.current.card,
         title = { Text(stringResource(R.string.selfnote_title), fontWeight = FontWeight.Bold, color = Ink) },
         text = {
             Column {
@@ -79,7 +79,7 @@ fun SelfNoteDialog(initial: String, onSave: (String) -> Unit, onDismiss: () -> U
 fun SelfNoteDeleteDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = LocalNaladaColors.current.card,
         title = { Text(stringResource(R.string.selfnote_delete_title), fontWeight = FontWeight.Bold, color = Ink) },
         text = { Text(stringResource(R.string.selfnote_delete_body), fontSize = 15.sp, lineHeight = 22.sp, color = Ink) },
         confirmButton = {

@@ -64,7 +64,7 @@ fun DetailsSheet(
     onDismiss: () -> Unit,
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = LocalNaladaColors.current.card) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -113,7 +113,7 @@ fun DetailsSheet(
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(26.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = LocalNaladaColors.current.onAccent),
             ) { Text(stringResource(R.string.done), fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
         }
     }
@@ -131,8 +131,8 @@ fun DetailsSheet(
 
 @Composable
 private fun tagChipColors() = FilterChipDefaults.filterChipColors(
-    selectedContainerColor = Color(0xFFE9E6FB),
-    selectedLabelColor = Color(0xFF2E2594),
+    selectedContainerColor = LocalNaladaColors.current.chip,
+    selectedLabelColor = LocalNaladaColors.current.chipText,
     labelColor = Ink,
 )
 
@@ -165,7 +165,7 @@ fun TagNameDialog(title: String, initial: String, confirm: String, submit: (Stri
     var refused by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = LocalNaladaColors.current.card,
         title = { Text(title, fontWeight = FontWeight.Bold, color = Ink) },
         text = {
             NoKeyboardLearning {

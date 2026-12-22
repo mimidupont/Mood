@@ -171,7 +171,7 @@ fun BackupNotices(vm: MoodViewModel) {
     if (problem != null) {
         AlertDialog(
             onDismissRequest = vm::clearBackupNotice,
-            containerColor = Color.White,
+            containerColor = LocalNaladaColors.current.card,
             title = { Text(stringResource(R.string.backup_title), fontWeight = FontWeight.Bold, color = Ink) },
             text = { Text(stringResource(problem), fontSize = 15.sp, lineHeight = 22.sp, color = Ink) },
             confirmButton = { TextButton(onClick = vm::clearBackupNotice) { Text(stringResource(R.string.close), color = Indigo) } },
@@ -194,14 +194,14 @@ fun BackupNotices(vm: MoodViewModel) {
 }
 
 /** A deep red for destructive actions (about 6.5:1 on white). */
-internal val DANGER = Color(0xFFB3261E)
+// DANGER lives in Theme.kt (T46).
 
 /** Everything that will go, a way to save a backup first, and a clearly worded confirm. */
 @Composable
 private fun DeleteAllDialog(onBackupFirst: () -> Unit, onConfirm: () -> Unit, onCancel: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancel,
-        containerColor = Color.White,
+        containerColor = LocalNaladaColors.current.card,
         title = { Text(stringResource(R.string.delete_all_confirm_title), fontWeight = FontWeight.Bold, color = Ink) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -225,7 +225,7 @@ private fun ImportConfirmDialog(preview: ImportPreview, onConfirm: () -> Unit, o
     val plan = preview.plan
     AlertDialog(
         onDismissRequest = onCancel,
-        containerColor = Color.White,
+        containerColor = LocalNaladaColors.current.card,
         title = { Text(stringResource(R.string.backup_restore), fontWeight = FontWeight.Bold, color = Ink) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {

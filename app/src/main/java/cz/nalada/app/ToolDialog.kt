@@ -110,7 +110,7 @@ fun ToolDialog(point: OrbPoint, onDismiss: () -> Unit, onAddToNote: (String) -> 
                             AssistChip(
                                 onClick = { toolName = t.name },
                                 label = { Text(stringResource(t.title)) },
-                                colors = AssistChipDefaults.assistChipColors(containerColor = Color.White, labelColor = Ink),
+                                colors = AssistChipDefaults.assistChipColors(containerColor = LocalNaladaColors.current.pill, labelColor = Ink),
                             )
                         }
                     }
@@ -214,7 +214,7 @@ private fun PrimaryButton(text: String, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp).heightIn(min = 52.dp),
         shape = RoundedCornerShape(26.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = Color.White),
+        colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = LocalNaladaColors.current.onAccent),
     ) { Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
 }
 
@@ -222,20 +222,22 @@ private fun PrimaryButton(text: String, onClick: () -> Unit) {
 @Composable
 private fun BreathingOrb(point: OrbPoint, scale: Float, progress: Float, modifier: Modifier) {
     val color = MoodBlend.blendedColor(point)
+    val arc = Indigo
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val max = size.minDimension / 2f * 0.86f
             val r = max * scale
             drawCircle(color.copy(alpha = 0.18f), r * 1.18f, center)
             drawCircle(
-                Brush.radialGradient(listOf(Color.White.copy(alpha = 0.9f), color), center = center - Offset(r * 0.3f, r * 0.35f), radius = r * 1.4f),
+                // the orb's gloss is drawing, like the mood colours: it stays the same in both themes
+                Brush.radialGradient(listOf(Color.White.copy(alpha = 0.9f), color), center = center - Offset(r * 0.3f, r * 0.35f), radius = r * 1.4f), // fixed colour
                 r, center,
             )
             val stroke = 4.dp.toPx()
             val ring = size.minDimension / 2f - stroke
-            drawCircle(Color.White.copy(alpha = 0.7f), ring, center, style = Stroke(stroke))
+            drawCircle(Color.White.copy(alpha = 0.7f), ring, center, style = Stroke(stroke)) // fixed colour: orb drawing
             drawArc(
-                Indigo, -90f, 360f * progress.coerceIn(0f, 1f), useCenter = false,
+                arc, -90f, 360f * progress.coerceIn(0f, 1f), useCenter = false,
                 topLeft = center - Offset(ring, ring), size = Size(ring * 2f, ring * 2f), style = Stroke(stroke, cap = StrokeCap.Round),
             )
         }

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Repository checks for CI (T17). Run after `./gradlew assembleRelease` from the repo root; works in Git Bash too.
 # Fails (exit 1) on: a permission or <queries> entry not on the allow-lists, INTERNET in any form, android.util.Log or
-# println in app sources, use of Compose's LocalUriHandler, more @Ignore than allowed. Warns on proofreading TODOs.
+# println in app sources, use of Compose's LocalUriHandler, hard-coded colours outside Theme.kt (T46), more @Ignore than
+# allowed. Warns on proofreading TODOs.
 set -u
 cd "$(dirname "$0")/.."
 fail=0
@@ -42,6 +43,13 @@ if [ -n "$logs" ]; then err "Logging in app sources (android.util.Log / println)
 # LocalUriHandler throws when no browser is installed (T15); ExternalIntents.kt has the safe helpers.
 uri=$(grep -rnE 'import androidx\.compose\.ui\.platform\.LocalUriHandler|LocalUriHandler\.current' app/src/main)
 if [ -n "$uri" ]; then err "LocalUriHandler used; open links with ExternalIntents.kt instead:"; echo "$uri"; fi
+
+# Theme (T46): screens take colours from Theme.kt's roles, so the dark theme cannot miss one. Files that keep fixed
+# colours on purpose: the theme itself, the mood colours, the companion's drawing, the orb, Obloha and the shared month
+# picture. Anywhere else a line needs "fixed colour" in a comment that says why.
+COLOR_FILES='/(Theme|MoodBlend|Mascot|OrbPicker|SkyScreen|SkyModel|Recap)\.kt:'
+colors=$(grep -rnE 'Color\.White|Color\(0x' app/src/main --include='*.kt' | grep -vE "$COLOR_FILES" | grep -v 'fixed colour')
+if [ -n "$colors" ]; then err "Hard-coded colour outside Theme.kt; use a LocalNaladaColors role:"; echo "$colors"; fi
 
 ignored=$(grep -rn '@Ignore' app/src/test --include='*.kt' | grep -v '^\s*//' | grep -c '@Ignore(')
 if [ "$ignored" -gt "$MAX_IGNORED" ]; then

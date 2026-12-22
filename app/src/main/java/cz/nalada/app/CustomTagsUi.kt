@@ -93,7 +93,7 @@ fun CustomTagsCard(vm: MoodViewModel) {
             val days = daysWithTag(entries, id)
             AlertDialog(
                 onDismissRequest = { deleting = null },
-                containerColor = Color.White,
+                containerColor = LocalNaladaColors.current.card,
                 title = { Text(stringResource(R.string.tag_delete_title, t.label), fontWeight = FontWeight.Bold, color = Ink) },
                 text = {
                     Text(

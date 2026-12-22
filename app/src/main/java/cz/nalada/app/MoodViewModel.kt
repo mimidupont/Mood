@@ -89,6 +89,15 @@ class MoodViewModel(app: Application) : AndroidViewModel(app) {
      */
     var locked by mutableStateOf(false)
         private set
+
+    /** Profil › Vzhled (T46). Read once; changed only here, so every screen follows at once. */
+    var themeMode by mutableStateOf(ThemePrefs.mode(app))
+        private set
+
+    fun chooseTheme(mode: ThemeMode) {
+        ThemePrefs.setMode(getApplication(), mode)
+        themeMode = mode
+    }
     var lockPrompting = false
     private var leftAt: Long? = null
     private var lockChecked = false

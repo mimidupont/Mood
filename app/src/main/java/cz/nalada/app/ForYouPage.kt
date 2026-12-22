@@ -88,7 +88,7 @@ fun ForYouPage(
                     onClick = { onTool(suggested) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(top = 4.dp),
                     shape = RoundedCornerShape(26.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = LocalNaladaColors.current.onAccent),
                 ) { Text(stringResource(R.string.tool_start), fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
             }
         }
@@ -100,7 +100,7 @@ fun ForYouPage(
                     AssistChip(
                         onClick = { onTool(t) },
                         label = { Text(stringResource(t.title)) },
-                        colors = AssistChipDefaults.assistChipColors(containerColor = Color.White, labelColor = Ink),
+                        colors = AssistChipDefaults.assistChipColors(containerColor = LocalNaladaColors.current.pill, labelColor = Ink),
                     )
                 }
             }
@@ -115,7 +115,7 @@ fun ForYouPage(
                 Button(
                     onClick = onHelp,
                     modifier = Modifier.heightIn(min = 48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE9E6FB), contentColor = Color(0xFF2E2594)),
+                    colors = ButtonDefaults.buttonColors(containerColor = LocalNaladaColors.current.chip, contentColor = LocalNaladaColors.current.chipText),
                 ) { Text(stringResource(R.string.crisis_button), fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             }
         }

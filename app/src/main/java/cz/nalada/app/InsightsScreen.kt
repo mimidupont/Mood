@@ -1,5 +1,6 @@
 package cz.nalada.app
 
+import androidx.compose.runtime.ReadOnlyComposable
 import kotlin.math.roundToInt
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -58,8 +59,9 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
 
-private val Track = Color(0xFFEEEAF8)
-private val Hairline = Color(0xFFE3E1F0)
+// Empty bar parts and the chart grid follow the theme (T46).
+private val Track: Color @Composable @ReadOnlyComposable get() = LocalNaladaColors.current.track
+private val Hairline: Color @Composable @ReadOnlyComposable get() = LocalNaladaColors.current.hairline
 
 @Composable
 fun InsightsScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
@@ -166,7 +168,7 @@ fun InsightsScreen(vm: MoodViewModel, modifier: Modifier = Modifier) {
                 Button(
                     onClick = { showHelp = true },
                     modifier = Modifier.heightIn(min = 48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE9E6FB), contentColor = Color(0xFF2E2594)),
+                    colors = ButtonDefaults.buttonColors(containerColor = LocalNaladaColors.current.chip, contentColor = LocalNaladaColors.current.chipText),
                 ) { Text(stringResource(R.string.crisis_button), fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             }
         }
@@ -216,7 +218,7 @@ internal fun HelpDialog(onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = LocalNaladaColors.current.card,
         title = { Text(stringResource(R.string.crisis_title), fontWeight = FontWeight.Bold, color = Ink) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -248,7 +250,7 @@ private fun NoDialerDialog(name: String, number: String, onDismiss: () -> Unit) 
     val shown = numberToShow(number)
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = LocalNaladaColors.current.card,
         title = { Text(name, fontWeight = FontWeight.Bold, color = Ink) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -357,14 +359,14 @@ private fun RangeSelector(range: Int, onChange: (Int) -> Unit) {
             val on = days == range
             Box(
                 Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp))
-                    .background(if (on) Indigo else Color.White.copy(alpha = 0.7f))
+                    .background(if (on) Indigo else LocalNaladaColors.current.toggleOff)
                     .selectable(selected = on, role = Role.RadioButton) { onChange(days) }
                     .padding(horizontal = 18.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     pluralStringResource(R.plurals.days_n, days, days),
-                    fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (on) Color.White else Ink,
+                    fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (on) LocalNaladaColors.current.onAccent else Ink,
                 )
             }
         }
